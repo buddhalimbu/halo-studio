@@ -22,11 +22,15 @@ import app.halostudio.core.LayerKind
 import app.halostudio.core.OutputFormat
 import app.halostudio.core.Scene
 import app.halostudio.core.Shape
+import app.halostudio.core.SourceIds
 import app.halostudio.core.TextStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.ConcurrentHashMap
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.FutureTask
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -147,6 +151,8 @@ class Compositor {
             egl.makeCurrent()
             egl.destroy(encoderSurface); egl.destroy(previewSurface)
             oesProgram?.release(); bitmapProgram?.release()
+            if (probeFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(probeFbo), 0)
+            if (probeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(probeTex), 0)
             egl.release()
         }
         thread.quitSafely()
@@ -171,6 +177,7 @@ class Compositor {
                 _stats.value = Stats(ticks * 1000f / (now - statsWindowStart), late)
                 ticks = 0; statsWindowStart = now
                 sinks.values.forEach { it.rollFps(now) }
+                probeTrims()
             }
             handler.postAtTime(this, nextTickMs)
         }
@@ -217,22 +224,28 @@ class Compositor {
 
         val scale = min(w, h) / 1080f
         for (layer in s.layers) {
-            if (!layer.visible || layer.opacity <= 0f) continue
+            if (layer.opacity <= 0f) continue
             when (layer.kind) {
                 LayerKind.VIDEO -> {
-                    val sink = sinks[layer.sourceId] ?: continue
-                    if (!sink.hasFrame) continue
-                    val plan = Geometry.plan(layer, sink.contentW, sink.contentH, w, h)
-                    oesProgram?.draw(sink.texture, sink.matrix, plan, layer.rotation, w, h,
-                        radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
+                    val sink = sinks[layer.sourceId]
+                    if (layer.visible && sink != null && sink.hasFrame) {
+                        drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim)
+                    } else if (layer.sourceId == SourceIds.FACECAM) {
+                        // facecam hidden or camera off: show the chosen photo in the same box and shape
+                        val photo = images[SourceIds.FACECAM_PHOTO] ?: continue
+                        val asPhoto = layer.copy(crop = NRect.FULL, zoom = 1f, panX = 0f, panY = 0f, rotation = 0,
+                            mirror = false, filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false)
+                        drawPicture(asPhoto, bitmapProgram, photo.texture, identity, photo.width, photo.height, w, h, scale, null)
+                    }
                 }
                 LayerKind.IMAGE -> {
+                    if (!layer.visible) continue
                     val img = images[layer.sourceId] ?: continue
-                    val plan = Geometry.plan(layer, img.width, img.height, w, h)
-                    bitmapProgram?.draw(img.texture, identity, plan, layer.rotation, w, h,
-                        radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
+                    drawPicture(layer.copy(filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false),
+                        bitmapProgram, img.texture, identity, img.width, img.height, w, h, scale, null)
                 }
                 LayerKind.TEXT -> {
+                    if (!layer.visible) continue
                     val style = layer.textStyle ?: continue
                     val img = textImage(layer, style, w, h)
                     val plan = Geometry.plan(layer.copy(fit = FitMode.STRETCH, crop = NRect.FULL,
@@ -243,6 +256,104 @@ class Compositor {
             }
         }
         GLES30.glDisable(GLES30.GL_BLEND)
+    }
+
+    /**
+     * Draws a video or picture inside its own layer box. FIT keeps the true shape of the picture;
+     * the spare space in the box gets a blurred, darker copy (or stays empty), never the rest of
+     * the canvas. FILL crops evenly. STRETCH fills the box exactly.
+     */
+    private fun drawPicture(
+        layer: Layer, program: LayerProgram?, texture: Int, matrix: FloatArray, srcW: Int, srcH: Int,
+        w: Int, h: Int, scale: Float, trim: NRect?,
+    ) {
+        val prog = program ?: return
+        var l = layer
+        if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
+        val step = 1f / max(1, min(srcW, srcH)).toFloat()
+        val border = l.borderWidth * scale
+        if (l.fit == FitMode.FIT && l.blurBars && srcW > 0 && srcH > 0) {
+            val box = Geometry.plan(l.copy(fit = FitMode.FILL), srcW, srcH, w, h)
+            val pic = Geometry.plan(l, srcW, srcH, w, h)
+            if (pic.width < box.width - 1f || pic.height < box.height - 1f) {
+                prog.draw(texture, matrix, box, l.rotation, w, h, radius(l, box, scale), border, l.borderColor, l.opacity,
+                    l.filter, blur = 0.06f, dim = 0.4f, step = step)
+                val inner = if (l.shape == Shape.RECTANGLE) 0f else min(radius(l, box, scale), min(pic.width, pic.height) / 2f)
+                prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity, l.filter, step = step)
+                return
+            }
+        }
+        val plan = Geometry.plan(l, srcW, srcH, w, h)
+        prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
+            l.filter, step = step)
+    }
+
+    /** [inner] is a crop inside the picture; [outer] the part of the picture that is not black bars. */
+    private fun within(outer: NRect, inner: NRect) = NRect(
+        outer.left + inner.left * outer.width, outer.top + inner.top * outer.height,
+        outer.left + inner.right * outer.width, outer.top + inner.bottom * outer.height)
+
+    // ------------------------------------------------------------------ black-bar finder
+
+    private var probeFbo = 0
+    private var probeTex = 0
+    private val probeBuf: ByteBuffer = ByteBuffer.allocateDirect(PROBE * PROBE * 4).order(ByteOrder.nativeOrder())
+
+    /**
+     * Once a second, for each live source shown with "remove black bars" on, draws its newest
+     * frame into a tiny 64 x 64 picture and finds the area that is not black. Mirroring senders
+     * often pad their picture with black; that padding is then left out of Fit and Fill.
+     */
+    private fun probeTrims() {
+        val prog = oesProgram ?: return
+        val s = scene ?: return
+        val wanted = s.layers.filter { it.kind == LayerKind.VIDEO && it.visible && it.autoTrim }.map { it.sourceId }.toSet()
+        if (wanted.isEmpty()) return
+        try {
+            egl.makeCurrent()
+            if (probeFbo == 0) {
+                val ids = IntArray(1)
+                GLES30.glGenTextures(1, ids, 0); probeTex = ids[0]
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, probeTex)
+                GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, PROBE, PROBE, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
+                GLES30.glGenFramebuffers(1, ids, 0); probeFbo = ids[0]
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
+                GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, probeTex, 0)
+            }
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
+            GLES30.glViewport(0, 0, PROBE, PROBE)
+            GLES30.glDisable(GLES30.GL_BLEND)
+            val full = DrawPlan(0f, 0f, PROBE.toFloat(), PROBE.toFloat(), 0f, 0f, 1f, 1f)
+            for (id in wanted) {
+                val sink = sinks[id] ?: continue
+                if (!sink.hasFrame) continue
+                GLES30.glClearColor(0f, 0f, 0f, 1f)
+                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                prog.draw(sink.texture, sink.matrix, full, 0, PROBE, PROBE, 0f, 0f, 0, 1f)
+                probeBuf.clear()
+                GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, probeBuf)
+                var minX = PROBE; var maxX = -1; var minY = PROBE; var maxY = -1
+                for (y in 0 until PROBE) for (x in 0 until PROBE) {
+                    val i = (y * PROBE + x) * 4
+                    val r = probeBuf.get(i).toInt() and 0xFF
+                    val g = probeBuf.get(i + 1).toInt() and 0xFF
+                    val b = probeBuf.get(i + 2).toInt() and 0xFF
+                    if (max(r, max(g, b)) > 22) {
+                        val py = PROBE - 1 - y   // GL rows start at the bottom; the picture's top is row 0
+                        if (x < minX) minX = x; if (x > maxX) maxX = x
+                        if (py < minY) minY = py; if (py > maxY) maxY = py
+                    }
+                }
+                if (maxX >= 0) sink.learnContent(minX / PROBE.toFloat(), minY / PROBE.toFloat(),
+                    (maxX + 1) / PROBE.toFloat(), (maxY + 1) / PROBE.toFloat())
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "black-bar probe", e)
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        }
     }
 
     private fun radius(layer: Layer, plan: DrawPlan, scale: Float) = when (layer.shape) {
@@ -319,7 +430,22 @@ class Compositor {
             surface = Surface(st)
         }
 
+        /** Part of the picture that is not black padding, learned by [probeTrims]; null = all of it. */
+        @Volatile var trim: NRect? = null; private set
+        private var seen: FloatArray? = null
+
+        fun learnContent(l: Float, t: Float, r: Float, b: Float) {
+            // only ever grows until the picture changes size, so dark scenes never zoom in
+            val s = seen?.let { floatArrayOf(min(it[0], l), min(it[1], t), max(it[2], r), max(it[3], b)) } ?: floatArrayOf(l, t, r, b)
+            seen = s
+            fun side(v: Float) = if (v < 0.025f) 0f else v.coerceAtMost(0.42f)
+            val left = side(s[0]); val top = side(s[1])
+            val right = 1f - side(1f - s[2]); val bottom = 1f - side(1f - s[3])
+            trim = if (left == 0f && top == 0f && right == 1f && bottom == 1f) null else NRect(left, top, right, bottom)
+        }
+
         override fun setContentSize(width: Int, height: Int, bufferWidth: Int, bufferHeight: Int) {
+            if (width != contentW || height != contentH) { trim = null; seen = null }
             contentW = width; contentH = height
             if (bufferWidth > 0 && bufferHeight > 0) st.setDefaultBufferSize(bufferWidth, bufferHeight)
         }
@@ -335,7 +461,8 @@ class Compositor {
             }
         }
 
-        override fun clearFrame() { hasFrame = false; contentW = 0; contentH = 0 }
+        // keeps the last known size: Fit and Fill then never fall back to stretching while a source reconnects
+        override fun clearFrame() { hasFrame = false; trim = null; seen = null }
 
         fun rollFps(now: Long) {
             fps = arrived * 1000f / (now - windowStart).coerceAtLeast(1)
@@ -348,5 +475,8 @@ class Compositor {
         }
     }
 
-    private companion object { const val TAG = "Compositor" }
+    private companion object {
+        const val TAG = "Compositor"
+        const val PROBE = 64
+    }
 }

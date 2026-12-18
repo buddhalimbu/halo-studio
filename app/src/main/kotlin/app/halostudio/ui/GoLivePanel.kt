@@ -1,8 +1,5 @@
 package app.halostudio.ui
 
-import android.content.ContentValues
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,21 +21,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 import app.halostudio.streaming.RtmpOutput
 
 @Composable
 fun GoLivePanel(studio: Studio) {
-    val ctx = LocalContext.current
     val dests by studio.destinations.collectAsState()
     val state by studio.engine.state.collectAsState()
     val format by studio.format.collectAsState()
     var record by remember { mutableStateOf(false) }
     var bitrateMbps by remember { mutableStateOf(if (format.resolution.shortSide >= 1080) 6f else 4f) }
     var error by remember { mutableStateOf("") }
-    val running = studio.engine.isRunning
+    var busy by remember { mutableStateOf(0) }
+    val running = remember(state, busy) { studio.engine.isRunning }
+    val brb by studio.brb.collectAsState()
+    var elapsed by remember { mutableStateOf(0L) }
+    LaunchedEffect(running) {
+        while (running) {
+            elapsed = (System.currentTimeMillis() - studio.engine.startedAtMs).coerceAtLeast(0L)
+            delay(1000)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         dests.forEachIndexed { i, d ->
@@ -70,21 +76,25 @@ fun GoLivePanel(studio: Studio) {
         }
         if (error.isNotEmpty()) Text(error, color = LiveRed, style = MaterialTheme.typography.bodySmall)
         if (!running) Button(onClick = {
-            val pfd = if (record) {
-                val values = ContentValues().apply {
-                    put(MediaStore.Video.Media.DISPLAY_NAME, "HaloStudio_${System.currentTimeMillis()}.mp4")
-                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                    put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Halo Studio")
-                }
-                ctx.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)?.let { ctx.contentResolver.openFileDescriptor(it, "rw") }
-            } else null
-            error = studio.goLive((bitrateMbps * 1_000_000).toInt(), pfd) ?: ""
-            if (error.isNotEmpty()) pfd?.close()
+            error = studio.goLive((bitrateMbps * 1_000_000).toInt(), record) ?: ""
+            busy++
         }, modifier = Modifier.fillMaxWidth()) { Text(if (dests.any { it.enabled }) "Go live" else "Start recording") }
-        else Button(onClick = { studio.stopLive() }, colors = ButtonDefaults.buttonColors(containerColor = LiveRed), modifier = Modifier.fillMaxWidth()) {
-            Text("End stream (${state.videoKbps} kbps)")
+        else Button(onClick = { studio.stopLive(); busy++ }, colors = ButtonDefaults.buttonColors(containerColor = LiveRed), modifier = Modifier.fillMaxWidth()) {
+            Text("End stream  ${clock(elapsed)}  ${state.videoKbps} kbps")
         }
+        if (!running && studio.lastRecording.isNotEmpty())
+            Text("Last recording saved to ${studio.lastRecording}", style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Be right back screen", modifier = Modifier.weight(1f))
+            Switch(brb, { studio.setBeRightBack(it) })
+        }
+        Text("Covers the whole stream, for breaks or when you type a password.", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun clock(ms: Long): String {
+    val t = ms / 1000
+    return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
 }
 
 private fun phaseWord(p: RtmpOutput.Phase) = when (p) {

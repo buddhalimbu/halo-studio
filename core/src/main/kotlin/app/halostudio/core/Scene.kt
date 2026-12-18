@@ -21,7 +21,7 @@ data class OutputFormat(
 enum class FitMode {
     /** Cover the whole box and crop what does not fit. No black bars. */
     FILL,
-    /** Show the whole picture inside the box, leaving transparent bars. */
+    /** Show the whole picture inside the box. The spare space shows a blurred copy, or stays empty. */
     FIT,
     /** Distort the picture to exactly the box. No bars, nothing cropped. */
     STRETCH,
@@ -44,6 +44,34 @@ enum class LayerKind {
     IMAGE,
     /** Text drawn by the compositor. */
     TEXT,
+}
+
+/**
+ * Colour and beauty adjustments for a video layer, done on the GPU. All 0 = untouched.
+ * [smooth] 0..1 skin smoothing; the others -1..1.
+ */
+data class VideoFilter(
+    val smooth: Float = 0f,
+    val brightness: Float = 0f,
+    val contrast: Float = 0f,
+    val saturation: Float = 0f,
+    val warmth: Float = 0f,
+) {
+    val isNone get() = smooth == 0f && brightness == 0f && contrast == 0f && saturation == 0f && warmth == 0f
+
+    companion object {
+        val NONE = VideoFilter()
+        /** Named looks for the facecam. */
+        val presets = listOf(
+            "Natural" to NONE,
+            "Soft skin" to VideoFilter(smooth = 0.6f, brightness = 0.08f),
+            "Beauty" to VideoFilter(smooth = 0.85f, brightness = 0.12f, contrast = -0.05f, saturation = 0.08f, warmth = 0.15f),
+            "Warm" to VideoFilter(smooth = 0.3f, warmth = 0.45f, saturation = 0.1f),
+            "Cool" to VideoFilter(smooth = 0.3f, warmth = -0.4f),
+            "Vivid" to VideoFilter(contrast = 0.15f, saturation = 0.35f),
+            "Black and white" to VideoFilter(saturation = -1f, contrast = 0.1f),
+        )
+    }
 }
 
 data class TextStyle(
@@ -87,6 +115,12 @@ data class Layer(
     val visible: Boolean = true,
     val locked: Boolean = false,
     val textStyle: TextStyle? = null,
+    /** In FIT mode, fill the spare space in the box with a blurred, darker copy of the picture. */
+    val blurBars: Boolean = true,
+    /** Video only: find black borders the sender adds around its picture and leave them out. */
+    val autoTrim: Boolean = false,
+    /** Video only: colour and beauty adjustments. */
+    val filter: VideoFilter = VideoFilter.NONE,
 )
 
 /** Layers draw in list order: first = bottom. */

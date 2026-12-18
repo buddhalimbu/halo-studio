@@ -72,13 +72,16 @@ class VideoEncoder(
         runCatching { codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
     }
 
+    /** Safe to call more than once. Waits for the drain thread so nothing touches the codec after release. */
     fun stop() {
+        if (!running && thread == null) return
         running = false
         runCatching { codec.signalEndOfInputStream() }
-        thread?.join(1000)
+        runCatching { thread?.join(2000) }
+        thread = null
         runCatching { codec.stop() }
-        codec.release()
-        inputSurface.release()
+        runCatching { codec.release() }
+        if (::inputSurface.isInitialized) runCatching { inputSurface.release() }
     }
 }
 
@@ -102,23 +105,31 @@ class AudioEncoder(
         running = true
     }
 
-    /** Called on the mixer thread with interleaved int16 PCM. */
-    fun encode(pcm: ShortArray, frames: Int, ptsUs: Long) {
-        if (!running) return
-        val bytesPerFrame = channels * 2
-        var offsetFrames = 0
-        while (offsetFrames < frames) {
-            val idx = codec.dequeueInputBuffer(10_000)
-            if (idx < 0) { drainOnce(); continue }
-            val buf = codec.getInputBuffer(idx) ?: return
-            buf.clear()
-            val n = minOf(frames - offsetFrames, buf.remaining() / bytesPerFrame)
-            buf.asShortBuffer().put(pcm, offsetFrames * channels, n * channels)
-            val pts = ptsUs + offsetFrames * 1_000_000L / sampleRate
-            codec.queueInputBuffer(idx, 0, n * bytesPerFrame, pts, 0)
-            offsetFrames += n
+    private val lock = Any()
+
+    /** Called on the mixer thread with interleaved int16 PCM. Ignored once [stop] has run. */
+    fun encode(pcm: ShortArray, frames: Int, ptsUs: Long) = synchronized(lock) {
+        if (!running) return@synchronized
+        try {
+            val bytesPerFrame = channels * 2
+            var offsetFrames = 0
+            var waits = 0
+            while (offsetFrames < frames && running) {
+                val idx = codec.dequeueInputBuffer(10_000)
+                if (idx < 0) { drainOnce(); if (++waits > 20) return@synchronized; continue }   // encoder stuck: drop this block
+                val buf = codec.getInputBuffer(idx) ?: return@synchronized
+                buf.clear()
+                val n = minOf(frames - offsetFrames, buf.remaining() / bytesPerFrame)
+                buf.asShortBuffer().put(pcm, offsetFrames * channels, n * channels)
+                val pts = ptsUs + offsetFrames * 1_000_000L / sampleRate
+                codec.queueInputBuffer(idx, 0, n * bytesPerFrame, pts, 0)
+                offsetFrames += n
+            }
+            drainOnce()
+        } catch (e: Exception) {
+            // the codec was stopped or failed; never take the audio thread (and the app) down with it
+            android.util.Log.w("AudioEncoder", "encode", e)
         }
-        drainOnce()
     }
 
     private fun drainOnce() {
@@ -139,29 +150,35 @@ class AudioEncoder(
         }
     }
 
-    fun stop() {
+    fun stop() = synchronized(lock) {
+        if (!running) return@synchronized
         running = false
         runCatching { codec.stop() }
-        codec.release()
+        runCatching { codec.release() }
     }
 }
 
 private fun drain(codec: MediaCodec, sink: EncodedSink, alive: () -> Boolean) {
     val info = MediaCodec.BufferInfo()
-    while (alive()) {
-        val idx = try { codec.dequeueOutputBuffer(info, 10_000) } catch (_: IllegalStateException) { return }
-        when {
-            idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> sink.onFormat(codec.outputFormat)
-            idx >= 0 -> {
-                val out = codec.getOutputBuffer(idx)
-                // codec config (SPS/PPS) arrives through the output format; skip the in-band copy
-                if (out != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
-                    out.position(info.offset); out.limit(info.offset + info.size)
-                    sink.onSample(out, info)
+    try {
+        while (alive()) {
+            val idx = codec.dequeueOutputBuffer(info, 10_000)
+            when {
+                idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> sink.onFormat(codec.outputFormat)
+                idx >= 0 -> {
+                    val out = codec.getOutputBuffer(idx)
+                    // codec config (SPS/PPS) arrives through the output format; skip the in-band copy
+                    if (out != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                        out.position(info.offset); out.limit(info.offset + info.size)
+                        sink.onSample(out, info)
+                    }
+                    codec.releaseOutputBuffer(idx, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
                 }
-                codec.releaseOutputBuffer(idx, false)
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
             }
         }
+    } catch (e: Exception) {
+        // stopping releases the codec under us; this thread must end quietly, not crash the app
+        android.util.Log.w("VideoEncoder", "drain ended", e)
     }
 }

@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 
-private val tabs = listOf("Sources", "Layer", "Audio", "Go live", "Layouts")
+private val tabs = listOf("Sources", "Layer", "Audio", "Go live", "Chat", "Layouts")
 
 @Composable
 fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPermissions: () -> Unit) {
@@ -42,7 +42,7 @@ fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPerm
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val preview: @Composable (Modifier) -> Unit = { m ->
             Column(m, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                if (live.live) Text("● LIVE", color = LiveRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(4.dp))
+                if (live.live || live.recording) Text(if (live.live) "● LIVE" else "● REC", color = LiveRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(4.dp))
                 PreviewEditor(studio.compositor, format, scene, selected,
                     onSelect = { selected = it; if (it != null) tab = 1 },
                     onBoxChange = { id, box -> studio.updateLayer(id) { it.copy(box = box) } },
@@ -60,6 +60,7 @@ fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPerm
                         1 -> LayerPanel(studio, selected) { selected = it }
                         2 -> AudioPanel(studio)
                         3 -> GoLivePanel(studio)
+                        4 -> ChatPanel(studio)
                         else -> LayoutsPanel(studio)
                     }
                 }

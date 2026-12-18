@@ -51,7 +51,8 @@ class RtmpOutput(val destination: Destination) : ConnectChecker {
     fun disconnect() {
         stopping = true
         ready = false
-        client.disconnect()
+        onLive = null
+        runCatching { client.disconnect() }
         _status.value = Status(Phase.STOPPED, "Stopped")
     }
 

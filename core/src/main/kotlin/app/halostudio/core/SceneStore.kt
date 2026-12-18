@@ -44,6 +44,10 @@ class SceneStore(private val dir: File) {
             .put("cornerRadius", l.cornerRadius.toDouble()).put("borderWidth", l.borderWidth.toDouble())
             .put("borderColor", l.borderColor).put("opacity", l.opacity.toDouble())
             .put("visible", l.visible).put("locked", l.locked)
+            .put("blurBars", l.blurBars).put("autoTrim", l.autoTrim)
+            .put("filter", JSONObject().put("smooth", l.filter.smooth.toDouble()).put("brightness", l.filter.brightness.toDouble())
+                .put("contrast", l.filter.contrast.toDouble()).put("saturation", l.filter.saturation.toDouble())
+                .put("warmth", l.filter.warmth.toDouble()))
             .apply {
                 l.textStyle?.let { t ->
                     put("text", JSONObject().put("text", t.text).put("color", t.colorArgb)
@@ -66,6 +70,12 @@ class SceneStore(private val dir: File) {
             borderColor = o.optInt("borderColor", 0xFFFFFFFF.toInt()),
             opacity = o.optDouble("opacity", 1.0).toFloat(),
             visible = o.optBoolean("visible", true), locked = o.optBoolean("locked", false),
+            blurBars = o.optBoolean("blurBars", true),
+            autoTrim = o.optBoolean("autoTrim", o.getString("sourceId") == SourceIds.GAME),
+            filter = o.optJSONObject("filter")?.let { f ->
+                VideoFilter(f.optDouble("smooth", 0.0).toFloat(), f.optDouble("brightness", 0.0).toFloat(),
+                    f.optDouble("contrast", 0.0).toFloat(), f.optDouble("saturation", 0.0).toFloat(), f.optDouble("warmth", 0.0).toFloat())
+            } ?: VideoFilter.NONE,
             textStyle = o.optJSONObject("text")?.let { t ->
                 TextStyle(t.optString("text"), t.optInt("color", -1), t.optDouble("size", 0.6).toFloat(),
                     t.optBoolean("bold", true), t.optInt("bg", 0), t.optBoolean("shadow", true))

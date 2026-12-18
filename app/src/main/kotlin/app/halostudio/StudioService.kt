@@ -1,6 +1,7 @@
 package app.halostudio
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,18 +12,37 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjectionManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import app.halostudio.Studio.Companion.studio
 import app.halostudio.core.Trail
 
 /**
- * Keeps camera, microphone, AirPlay and the live stream running when the screen turns off or
- * the user switches to the game. Android requires a visible notification for this.
+ * Keeps camera, microphone, AirPlay, phone mirroring and the live stream running when the screen
+ * turns off or the user switches to the game. Android requires a visible notification for this.
+ *
+ * The receivers, decoders and network live in the Studio (not the screen), and this service holds
+ * a CPU wake lock and a Wi-Fi lock for as long as it runs, so mirroring keeps going while the app
+ * is in the background.
  */
 class StudioService : Service() {
 
+    private var wake: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
+    private var multicast: WifiManager.MulticastLock? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = true
+        holdLocks()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val projectionResult = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
@@ -33,52 +53,77 @@ class StudioService : Service() {
         }
         val withProjection = projectionData != null
         Trail.mark("Service: startForeground")
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification(), types(withProjection || hasProjection))
-        else startForeground(NOTIFICATION_ID, notification())
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), types(withProjection || hasProjection))
+        } catch (t: Throwable) {
+            // Android 14+ refuses some types if a permission was taken back; keep the rest running
+            Trail.mark("Service: startForeground failed $t")
+            runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), baseType()) }
+        }
         if (withProjection) {
             // must come after startForeground with the mediaProjection type (Android 14+)
-            val mpm = getSystemService(MediaProjectionManager::class.java)
-            mpm.getMediaProjection(projectionResult, projectionData!!)?.let {
+            val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            runCatching { mpm.getMediaProjection(projectionResult, projectionData!!) }.getOrNull()?.let {
                 hasProjection = true
                 studio().screen.setProjection(it)
             }
         }
         if (intent?.action == ACTION_STOP) {
-            studio().stopLive()
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (studio().engine.isRunning) {
+                // "End stream" from the notification: stop the stream, keep the studio and mirroring running
+                studio().stopLive()
+                refresh(this)
+            } else {
+                studio().stopStudio()
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
     }
 
-    @androidx.annotation.RequiresApi(29)
+    private fun baseType(): Int = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+
     private fun types(projection: Boolean): Int {
-        var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        if (Build.VERSION.SDK_INT < 29) return 0
+        var t = baseType()
         // camera and microphone service types exist from Android 11; on 10 they are covered by the manifest
-        if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        if (Build.VERSION.SDK_INT >= 30 && granted(Manifest.permission.CAMERA)) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (Build.VERSION.SDK_INT >= 30 && granted(Manifest.permission.RECORD_AUDIO)) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         if (projection) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         return t
     }
 
-    private fun notification(): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Studio running", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val stop = PendingIntent.getService(this, 1, Intent(this, StudioService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-        val live = studio().engine.isRunning
-        return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle(if (live) "You're live" else "Halo Studio is ready")
-            .setContentText(if (live) "Tap to open the studio" else "Camera, mic and game input are running")
-            .setContentIntent(open)
-            .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, if (live) "End stream" else "Stop", stop).build())
-            .build()
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
+
+    @SuppressLint("WakelockTimeout")
+    @Suppress("DEPRECATION")
+    private fun holdLocks() {
+        runCatching {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HaloStudio:studio").apply { setReferenceCounted(false); acquire() }
+        }
+        runCatching {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            wifi = wm.createWifiLock(mode, "HaloStudio:wifi").apply { setReferenceCounted(false); acquire() }
+            // AirPlay and the phone finder are found through multicast, which some phones drop in the background
+            multicast = wm.createMulticastLock("HaloStudio:mdns").apply { setReferenceCounted(false); acquire() }
+        }
     }
 
+    private fun releaseLocks() {
+        runCatching { wake?.release() }; wake = null
+        runCatching { wifi?.release() }; wifi = null
+        runCatching { multicast?.release() }; multicast = null
+    }
+
+    private fun notification(): Notification = build(this)
+
     override fun onDestroy() {
+        running = false
         hasProjection = false
+        releaseLocks()
         super.onDestroy()
     }
 
@@ -89,14 +134,49 @@ class StudioService : Service() {
         private const val EXTRA_RESULT_CODE = "code"
         private const val EXTRA_RESULT_DATA = "data"
         @Volatile private var hasProjection = false
+        @Volatile var running = false; private set
 
-        fun start(context: Context) = context.startForegroundService(Intent(context, StudioService::class.java))
+        fun start(context: Context) {
+            runCatching { ContextCompat.startForegroundService(context, Intent(context, StudioService::class.java)) }
+                .onFailure { Trail.mark("Service start refused: $it") }
+        }
 
-        /** Refreshes the notification (live or not). */
-        fun update(context: Context) = start(context)
+        /**
+         * Refreshes the notification (live or not). Never starts the service: Android 12+ forbids
+         * starting a foreground service from the background, which crashed stop and restart.
+         */
+        fun update(context: Context) { if (running) refresh(context) }
 
-        fun startWithProjection(context: Context, resultCode: Int, data: Intent) =
-            context.startForegroundService(Intent(context, StudioService::class.java)
-                .putExtra(EXTRA_RESULT_CODE, resultCode).putExtra(EXTRA_RESULT_DATA, data))
+        private fun refresh(context: Context) = runCatching {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NOTIFICATION_ID, build(context))
+        }
+
+        private fun build(context: Context): Notification {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, "Studio running", NotificationManager.IMPORTANCE_LOW))
+            }
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), flags)
+            val stop = PendingIntent.getService(context, 1, Intent(context, StudioService::class.java).setAction(ACTION_STOP), flags)
+            val live = context.studio().engine.isRunning
+            return NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle(if (live) "You're live" else "Halo Studio is ready")
+                .setContentText(if (live) "Tap to open the studio" else "Camera, mic and game input keep running in the background")
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .addAction(0, if (live) "End stream" else "Stop studio", stop)
+                .build()
+        }
+
+        fun startWithProjection(context: Context, resultCode: Int, data: Intent) {
+            runCatching {
+                ContextCompat.startForegroundService(context, Intent(context, StudioService::class.java)
+                    .putExtra(EXTRA_RESULT_CODE, resultCode).putExtra(EXTRA_RESULT_DATA, data))
+            }
+        }
     }
 }

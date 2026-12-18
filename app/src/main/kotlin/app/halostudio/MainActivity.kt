@@ -107,9 +107,18 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    override fun onStart() {
+        super.onStart()
+        // the studio may have been stopped from the notification while the screen was away
+        if (studioOpen && !studio().isStarted) startStudio()
+    }
+
+    private var studioOpen = false
+
     private fun startStudio() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        studioOpen = true
         Trail.mark("Starting foreground service")
         StudioService.start(this)
         Trail.mark("Starting studio")

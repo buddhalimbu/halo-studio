@@ -9,6 +9,10 @@ object SourceIds {
     const val GAME = "game"
     const val FACECAM = "facecam"
     const val BANNER = "banner"
+    /** Photo shown in the facecam box while the facecam is hidden or the camera is off. */
+    const val FACECAM_PHOTO = "facecam-photo"
+    /** Viewer chat drawn on the stream. */
+    const val CHAT = "chat"
 }
 
 enum class ConnectionState { OFF, WAITING, CONNECTING, CONNECTED, ERROR }

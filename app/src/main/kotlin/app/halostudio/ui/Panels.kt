@@ -43,25 +43,46 @@ import app.halostudio.core.Orientation
 import app.halostudio.core.Presets
 import app.halostudio.core.Resolution
 import app.halostudio.core.Shape
+import app.halostudio.core.SourceIds
+import app.halostudio.core.VideoFilter
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 
 // ---------------------------------------------------------------- Sources
 
 @Composable
 fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
     val game by studio.gameInput.collectAsState()
-    val airplay by studio.airplay.status.collectAsState()
+    val airplay by (if (Studio.GameInput.AIRPLAY.available) studio.airplay.status else studio.mirror.status).collectAsState()
+    val mirror by studio.mirror.status.collectAsState()
     val hdmi by studio.hdmi.status.collectAsState()
     val screen by studio.screen.status.collectAsState()
     val face by studio.facecam.status.collectAsState()
+    val cameraOn by studio.cameraOn.collectAsState()
+    val hasPhoto by studio.facecamPhoto.collectAsState()
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.setFacecamPhoto(it) } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Game screen input", style = MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Studio.GameInput.entries.forEach { g ->
-                FilterChip(selected = game == g, onClick = { studio.selectGame(g) }, label = { Text(g.label) })
+                FilterChip(selected = game == g, onClick = { studio.selectGame(g) }, enabled = g.available, label = { Text(g.label) })
             }
         }
+        if (!Studio.GameInput.AIRPLAY.available)
+            Text("iPhone mirroring (AirPlay) needs Android 8.0 or newer on this phone.", style = MaterialTheme.typography.bodySmall)
         when (game) {
             Studio.GameInput.AIRPLAY -> SourceStatusCard("iPhone screen mirroring", airplay, onReconnect = studio::reconnectGame)
+            Studio.GameInput.ANDROID -> {
+                SourceStatusCard("Android phone over Wi-Fi", mirror, onReconnect = studio::reconnectGame)
+                Text("On the game phone, install this same app and open the Halo Send icon. Both phones need the same Wi-Fi " +
+                    "(or the game phone can join this phone's hotspot). Pick this phone in the list and tap Start sending.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Studio.GameInput.HDMI -> SourceStatusCard("HDMI capture card", hdmi, onReconnect = studio::reconnectGame)
             Studio.GameInput.SCREEN -> SourceStatusCard("This phone's screen", screen,
                 onReconnect = { if (studio.screen.needsPermission) onRequestScreenCapture() else studio.reconnectGame() },
@@ -69,6 +90,48 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
             Studio.GameInput.NONE -> Text("No game input. Pick one above.", style = MaterialTheme.typography.bodySmall)
         }
         SourceStatusCard("Front camera", face, onReconnect = studio.facecam::restart)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Camera on", modifier = Modifier.weight(1f))
+            Switch(cameraOn, { studio.setCameraOn(it) })
+        }
+        Label("Facecam photo")
+        Text("Shows in the facecam box when you hide the facecam or turn the camera off.", style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text(if (hasPhoto) "Change photo" else "Choose photo")
+            }
+            if (hasPhoto) TextButton(onClick = { studio.setFacecamPhoto(null) }) { Text("Remove photo") }
+        }
+        BackgroundCard()
+    }
+}
+
+/** Phones (Xiaomi above all) stop apps in the background unless battery saving is turned off for them. */
+@Composable
+private fun BackgroundCard() {
+    val context = LocalContext.current
+    var tick by remember { mutableStateOf(0) }
+    val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val free = remember(tick) { pm.isIgnoringBatteryOptimizations(context.packageName) }
+    Label("Keep running in the background")
+    Text(if (free) "Battery saving is off for Halo Studio, so mirroring and the stream keep going when you switch apps."
+         else "Turn off battery saving for Halo Studio so mirroring doesn't stop when you switch to the game. " +
+              "On Xiaomi also set Battery saver to No restrictions and turn on Autostart in the app's settings.",
+        style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!free) Button(onClick = {
+            @SuppressLint("BatteryLife")
+            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+            runCatching { context.startActivity(i) }.onFailure {
+                runCatching { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            }
+            tick++
+        }) { Text("Allow background") }
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
+            tick++
+        }) { Text("App settings") }
+        if (!free) TextButton(onClick = { tick++ }) { Text("Check again") }
     }
 }
 
@@ -116,8 +179,24 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
                     FilterChip(l.fit == m, { set { it.copy(fit = m) } }, label = { Text(when (m) { FitMode.FILL -> "Fill (crop)"; FitMode.FIT -> "Fit"; FitMode.STRETCH -> "Stretch" }) })
                 }
             }
+            if (l.fit == FitMode.FIT && l.kind == LayerKind.VIDEO) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Blurred picture in the empty space", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Switch(l.blurBars, { v -> set { it.copy(blurBars = v) } })
+            }
+            if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.GAME) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Remove black borders automatically", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Switch(l.autoTrim, { v -> set { it.copy(autoTrim = v) } })
+            }
+            if (l.kind == LayerKind.IMAGE) {
+                val format by studio.format.collectAsState()
+                val (w, h) = Presets.pixelSize(l.box, format)
+                val (w1080, h1080) = Presets.pixelSize(l.box, format.copy(resolution = Resolution.FHD_1080))
+                Text("Best image size for this box: $w1080 × $h1080 px (1080p) or $w × $h px at ${format.resolution.label}. " +
+                    "Other sizes are fitted inside the box without stretching.", style = MaterialTheme.typography.bodySmall)
+            }
             OutlinedButton(onClick = { set { it.copy(box = NRect.FULL, fit = FitMode.FILL) } }) { Text("Fill the whole canvas") }
         }
+        if (l.kind == LayerKind.VIDEO) FilterControls(l) { f -> set { it.copy(filter = f) } }
         if (l.kind == LayerKind.VIDEO || l.kind == LayerKind.IMAGE) {
             SliderRow("Zoom", l.zoom, 1f..8f) { v -> set { it.copy(zoom = v) } }
             SliderRow("Move picture left/right", l.panX, -1f..1f) { v -> set { it.copy(panX = v) } }
@@ -144,6 +223,20 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             if (l.kind != LayerKind.VIDEO) TextButton(onClick = { studio.removeLayer(l.id); onRemoved() }) { Text("Remove") }
         }
     }
+}
+
+@Composable
+private fun FilterControls(l: Layer, onChange: (VideoFilter) -> Unit) {
+    val f = l.filter
+    Label(if (l.sourceId == SourceIds.FACECAM) "Facecam filters" else "Picture filters")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        VideoFilter.presets.forEach { (name, p) -> FilterChip(f == p, { onChange(p) }, label = { Text(name) }) }
+    }
+    SliderRow("Smooth skin", f.smooth, 0f..1f) { onChange(f.copy(smooth = it)) }
+    SliderRow("Brightness", f.brightness, -1f..1f) { onChange(f.copy(brightness = it)) }
+    SliderRow("Contrast", f.contrast, -1f..1f) { onChange(f.copy(contrast = it)) }
+    SliderRow("Colour", f.saturation, -1f..1f) { onChange(f.copy(saturation = it)) }
+    SliderRow("Warmth", f.warmth, -1f..1f) { onChange(f.copy(warmth = it)) }
 }
 
 @Composable
@@ -189,6 +282,12 @@ fun LayoutsPanel(studio: Studio) {
             Orientation.entries.forEach { o -> FilterChip(format.orientation == o, { studio.setFormat(format.copy(orientation = o)) }, label = { Text(if (o == Orientation.LANDSCAPE) "16:9" else "9:16") }) }
             Resolution.entries.forEach { r -> FilterChip(format.resolution == r, { studio.setFormat(format.copy(resolution = r)) }, label = { Text(r.label) }) }
             listOf(30, 60).forEach { f -> FilterChip(format.fps == f, { studio.setFormat(format.copy(fps = f)) }, label = { Text("$f fps") }) }
+        }
+        val scene by studio.scene.collectAsState()
+        if (Presets.hasSplit(scene)) {
+            Label("Game and facecam split")
+            val split = Presets.splitOf(scene)
+            SliderRow("Game ${Math.round(split * 100)}% / Cam ${100 - Math.round(split * 100)}%", split, 0.2f..0.8f) { studio.setSplit(it) }
         }
         Label("Ready-made layouts")
         (Presets.all + saved).forEach { s ->

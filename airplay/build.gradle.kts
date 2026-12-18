@@ -12,7 +12,8 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 26
+        // AirPlay needs Android 8.0 (the app merges it with overrideLibrary and turns it off below that)
+        minSdk = maxOf(26, (findProperty("halo.minSdk") as String?)?.toInt() ?: 26)
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=c++_shared"

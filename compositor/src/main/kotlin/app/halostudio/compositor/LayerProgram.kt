@@ -2,6 +2,7 @@ package app.halostudio.compositor
 
 import android.opengl.GLES11Ext
 import android.opengl.GLES30
+import app.halostudio.core.VideoFilter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -23,6 +24,14 @@ class LayerProgram(private val external: Boolean) {
     private val uBorder: Int
     private val uBorderColor: Int
     private val uOpacity: Int
+    private val uSmooth: Int
+    private val uBright: Int
+    private val uContrast: Int
+    private val uSat: Int
+    private val uWarm: Int
+    private val uBlur: Int
+    private val uStep: Int
+    private val uDim: Int
     private val vao: Int
 
     init {
@@ -61,6 +70,14 @@ uniform float uRadius;
 uniform float uBorder;
 uniform vec4 uBorderColor;   // premultiplied
 uniform float uOpacity;
+uniform float uSmooth;       // 0..1 skin smoothing (edge-preserving)
+uniform float uBright;       // -1..1
+uniform float uContrast;     // -1..1
+uniform float uSat;          // -1..1
+uniform float uWarm;         // -1..1
+uniform float uBlur;         // blur radius in texture units, 0 = off (the bars beside a fitted picture)
+uniform float uStep;         // about one source pixel in texture units
+uniform float uDim;          // 0..1 darkening, used with the blur
 out vec4 outColor;
 void main() {
     vec2 size = uQuad.zw - uQuad.xy;
@@ -70,6 +87,45 @@ void main() {
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;   // signed distance, <0 inside
     float mask = clamp(0.5 - d, 0.0, 1.0);
     vec4 c = texture(sTex, vTex);                                   // premultiplied (bitmaps) or opaque (video)
+    if (uBlur > 0.0) {
+        // 25-tap disc with a per-pixel turn, so a few taps read as a soft blur instead of copies
+        float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+        vec4 sum = c;
+        float n = 1.0;
+        for (int ring = 1; ring <= 3; ring++) {
+            float rr = uBlur * float(ring) / 3.0;
+            for (int k = 0; k < 8; k++) {
+                float ang = a + float(k) * 0.7853982 + float(ring) * 0.39;
+                sum += texture(sTex, vTex + vec2(cos(ang), sin(ang)) * rr);
+                n += 1.0;
+            }
+        }
+        c = sum / n;
+        c.rgb *= (1.0 - uDim);
+    } else if (uSmooth > 0.0) {
+        vec3 base = c.rgb;
+        vec3 acc = base;
+        float wsum = 1.0;
+        for (int ring = 1; ring <= 2; ring++) {
+            float rr = uStep * 3.0 * float(ring);
+            for (int k = 0; k < 8; k++) {
+                float ang = float(k) * 0.7853982 + float(ring) * 0.39;
+                vec3 t = texture(sTex, vTex + vec2(cos(ang), sin(ang)) * rr).rgb;
+                float w = 1.0 - smoothstep(0.03, 0.16, distance(t, base));   // skip edges: eyes, hair, mouth stay sharp
+                acc += t * w;
+                wsum += w;
+            }
+        }
+        c.rgb = mix(base, acc / wsum, uSmooth);
+    }
+    if (uBright != 0.0 || uContrast != 0.0 || uSat != 0.0 || uWarm != 0.0) {
+        vec3 rgb = c.rgb + uBright * 0.3;
+        rgb = (rgb - 0.5) * (1.0 + uContrast) + 0.5;
+        float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
+        rgb = mix(vec3(lum), rgb, 1.0 + uSat);
+        rgb += vec3(0.08, 0.02, -0.08) * uWarm;
+        c.rgb = clamp(rgb, 0.0, 1.0) * c.a;
+    }
     if (uBorder > 0.0) c = mix(c, uBorderColor, clamp(d + uBorder + 0.5, 0.0, 1.0));
     outColor = c * (mask * uOpacity);
 }"""
@@ -84,6 +140,14 @@ void main() {
         uBorder = GLES30.glGetUniformLocation(program, "uBorder")
         uBorderColor = GLES30.glGetUniformLocation(program, "uBorderColor")
         uOpacity = GLES30.glGetUniformLocation(program, "uOpacity")
+        uSmooth = GLES30.glGetUniformLocation(program, "uSmooth")
+        uBright = GLES30.glGetUniformLocation(program, "uBright")
+        uContrast = GLES30.glGetUniformLocation(program, "uContrast")
+        uSat = GLES30.glGetUniformLocation(program, "uSat")
+        uWarm = GLES30.glGetUniformLocation(program, "uWarm")
+        uBlur = GLES30.glGetUniformLocation(program, "uBlur")
+        uStep = GLES30.glGetUniformLocation(program, "uStep")
+        uDim = GLES30.glGetUniformLocation(program, "uDim")
 
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(corners)
@@ -102,6 +166,7 @@ void main() {
     fun draw(
         texture: Int, texMatrix: FloatArray, plan: DrawPlan, rotation: Int, canvasW: Int, canvasH: Int,
         radiusPx: Float, borderPx: Float, borderArgb: Int, opacity: Float,
+        filter: VideoFilter = VideoFilter.NONE, blur: Float = 0f, dim: Float = 0f, step: Float = 0.0015f,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -119,6 +184,14 @@ void main() {
             ((borderArgb shr 16) and 0xFF) / 255f * a, ((borderArgb shr 8) and 0xFF) / 255f * a,
             (borderArgb and 0xFF) / 255f * a, a)
         GLES30.glUniform1f(uOpacity, opacity)
+        GLES30.glUniform1f(uSmooth, filter.smooth.coerceIn(0f, 1f))
+        GLES30.glUniform1f(uBright, filter.brightness.coerceIn(-1f, 1f))
+        GLES30.glUniform1f(uContrast, filter.contrast.coerceIn(-1f, 1f))
+        GLES30.glUniform1f(uSat, filter.saturation.coerceIn(-1f, 1f))
+        GLES30.glUniform1f(uWarm, filter.warmth.coerceIn(-1f, 1f))
+        GLES30.glUniform1f(uBlur, blur)
+        GLES30.glUniform1f(uStep, step)
+        GLES30.glUniform1f(uDim, dim)
         GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)

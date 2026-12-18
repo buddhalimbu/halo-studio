@@ -1,0 +1,320 @@
+package app.halostudio.capture.mirror
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
+import android.content.Context
+import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioPlaybackCaptureConfiguration
+import android.media.AudioRecord
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.projection.MediaProjection
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.util.DisplayMetrics
+import android.util.Log
+import android.view.Display
+import android.view.Surface
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.BufferedOutputStream
+import java.io.DataOutputStream
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+
+/**
+ * The game phone's side of phone-to-phone mirroring: captures the screen (and, on Android 10+,
+ * the game's sound), encodes it and sends it to a Halo Studio phone on the same Wi-Fi.
+ * Follows rotation, and reconnects by itself if the Wi-Fi drops for a moment.
+ */
+class MirrorSender(
+    context: Context,
+    private val projection: MediaProjection,
+    private val host: String,
+    private val port: Int,
+    private val name: String,
+    private val settings: Settings,
+) {
+    data class Settings(val shortSide: Int = 1080, val fps: Int = 60, val bitrate: Int = 8_000_000, val sound: Boolean = true)
+
+    enum class Phase { CONNECTING, SENDING, RETRYING, STOPPED, FAILED }
+    data class State(val phase: Phase = Phase.CONNECTING, val message: String = "", val width: Int = 0, val height: Int = 0, val sound: Boolean = false)
+
+    private val _state = MutableStateFlow(State(message = "Connecting to $host"))
+    val state: StateFlow<State> = _state
+
+    private val ctx = context.applicationContext
+    private val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+    private val thread = HandlerThread("MirrorSender").apply { start() }
+    private val handler = Handler(thread.looper)
+    @Volatile private var running = true
+    @Volatile private var out: DataOutputStream? = null
+    private var socket: Socket? = null
+    private val writeLock = Any()
+
+    private var display: VirtualDisplay? = null
+    @Volatile private var encoder: MediaCodec? = null
+    private var encoderSurface: Surface? = null
+    private var drainThread: Thread? = null
+    private var curW = 0
+    private var curH = 0
+    private var record: AudioRecord? = null
+    private var audioThread: Thread? = null
+
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() { handler.post { finish(Phase.STOPPED, "Screen sharing was stopped on this phone") } }
+    }
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            val (w, h) = size()
+            if (w != curW || h != curH) handler.post { if (running && display != null) startEncoder(w, h) }
+        }
+    }
+
+    fun start() {
+        projection.registerCallback(projectionCallback, handler)
+        dm.registerDisplayListener(displayListener, handler)
+        handler.post { connect() }
+    }
+
+    fun stop() = handler.post { finish(Phase.STOPPED, "Stopped") }
+
+    // ------------------------------------------------------------------ network
+
+    private fun connect() {
+        if (!running) return
+        try {
+            _state.value = _state.value.copy(phase = Phase.CONNECTING, message = "Connecting to $host")
+            val s = Socket()
+            s.tcpNoDelay = true
+            s.sendBufferSize = 1 shl 20
+            s.connect(InetSocketAddress(host, port), 5000)
+            socket = s
+            val o = DataOutputStream(BufferedOutputStream(s.getOutputStream(), 1 shl 16))
+            synchronized(writeLock) {
+                MirrorProtocol.writeHeader(o)
+                MirrorProtocol.write(o, MirrorProtocol.HELLO, 0, 0, name.toByteArray(Charsets.UTF_8))
+                o.flush()
+            }
+            out = o
+            if (display == null) {
+                val (w, h) = size()
+                startEncoder(w, h)
+                startSound()
+            } else {
+                // reconnected: ask for a keyframe so the studio can start decoding at once
+                encoder?.let { e -> resendConfig(e); keyframe(e) }
+            }
+            _state.value = _state.value.copy(phase = Phase.SENDING, message = "Sending to the studio")
+        } catch (e: Exception) {
+            Log.w(TAG, "connect", e)
+            retry("Can't reach the studio phone: ${e.message}")
+        }
+    }
+
+    private fun retry(why: String) {
+        if (!running) return
+        out = null
+        runCatching { socket?.close() }; socket = null
+        _state.value = _state.value.copy(phase = Phase.RETRYING, message = "$why. Trying again")
+        handler.postDelayed({ connect() }, 2000)
+    }
+
+    private fun send(type: Int, flags: Int, pts: Long, data: ByteArray, off: Int = 0, len: Int = data.size) {
+        val o = out ?: return
+        try {
+            synchronized(writeLock) {
+                MirrorProtocol.write(o, type, flags, pts, data, off, len)
+                o.flush()
+            }
+        } catch (e: Exception) {
+            if (out === o) handler.post { if (out === o) retry("Connection lost") }
+        }
+    }
+
+    // ------------------------------------------------------------------ video
+
+    /** Screen size now, scaled so the short side is at most the chosen quality; even numbers. */
+    private fun size(): Pair<Int, Int> {
+        val m = DisplayMetrics()
+        @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        val scale = minOf(1f, settings.shortSide.toFloat() / minOf(m.widthPixels, m.heightPixels))
+        return ((m.widthPixels * scale).toInt() and 1.inv()) to ((m.heightPixels * scale).toInt() and 1.inv())
+    }
+
+    private fun startEncoder(w: Int, h: Int) {
+        val old = encoder
+        val oldSurface = encoderSurface
+        val oldDrain = drainThread
+        curW = w; curH = h
+        val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            setInteger(MediaFormat.KEY_BIT_RATE, settings.bitrate)
+            setInteger(MediaFormat.KEY_FRAME_RATE, settings.fps)
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / settings.fps)
+        }
+        val e = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        try {
+            e.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        } catch (x: Exception) {
+            // some encoders refuse very large sizes: fall back to 720p
+            e.reset()
+            val s = 720f / minOf(w, h)
+            curW = (w * s).toInt() and 1.inv(); curH = (h * s).toInt() and 1.inv()
+            e.configure(MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, curW, curH).apply {
+                setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                setInteger(MediaFormat.KEY_BIT_RATE, minOf(settings.bitrate, 5_000_000))
+                setInteger(MediaFormat.KEY_FRAME_RATE, 30)
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+            }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        }
+        val surface = e.createInputSurface()
+        e.start()
+        encoder = e; encoderSurface = surface
+        val m = DisplayMetrics()
+        @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        val d = display
+        if (d == null) {
+            display = projection.createVirtualDisplay("HaloSend", curW, curH, m.densityDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, handler)
+        } else {
+            // a projection can make only one virtual display (Android 14+): reuse it for the new shape
+            d.resize(curW, curH, m.densityDpi)
+            d.surface = surface
+        }
+        drainThread = Thread({ drain(e) }, "MirrorEncoder").also { it.start() }
+        _state.value = _state.value.copy(width = curW, height = curH)
+        if (old != null) {
+            runCatching { old.signalEndOfInputStream() }
+            runCatching { oldDrain?.join(500) }
+            runCatching { old.stop() }; runCatching { old.release() }
+            runCatching { oldSurface?.release() }
+        }
+    }
+
+    private var sps: ByteArray? = null
+    private var pps: ByteArray? = null
+
+    private fun drain(e: MediaCodec) {
+        val info = MediaCodec.BufferInfo()
+        var buf = ByteArray(256 * 1024)
+        try {
+            while (running && encoder === e) {
+                val idx = e.dequeueOutputBuffer(info, 20_000)
+                if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val f = e.outputFormat
+                    sps = f.getByteBuffer("csd-0")?.let { bytesOf(it) }
+                    pps = f.getByteBuffer("csd-1")?.let { bytesOf(it) }
+                    resendConfig(e)
+                } else if (idx >= 0) {
+                    val ob = e.getOutputBuffer(idx)
+                    if (ob != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                        if (buf.size < info.size) buf = ByteArray(info.size * 2)
+                        ob.position(info.offset); ob.get(buf, 0, info.size)
+                        val key = if (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) MirrorProtocol.FLAG_KEY else 0
+                        send(MirrorProtocol.FRAME, key, info.presentationTimeUs, buf, 0, info.size)
+                    }
+                    e.releaseOutputBuffer(idx, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
+                }
+            }
+        } catch (x: Exception) {
+            Log.i(TAG, "encoder ended: $x")
+        }
+    }
+
+    private fun resendConfig(e: MediaCodec) {
+        val s = sps ?: return
+        val p = pps ?: return
+        if (encoder !== e) return
+        val b = ByteBuffer.allocate(12 + s.size + p.size)
+        b.putInt(curW); b.putInt(curH); b.putInt(s.size); b.put(s); b.put(p)
+        send(MirrorProtocol.CONFIG, 0, 0, b.array())
+    }
+
+    private fun keyframe(e: MediaCodec) =
+        runCatching { e.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) }) }
+
+    private fun bytesOf(b: ByteBuffer): ByteArray { val d = b.duplicate(); d.position(0); return ByteArray(d.remaining()).also { d.get(it) } }
+
+    // ------------------------------------------------------------------ sound
+
+    @SuppressLint("MissingPermission")
+    private fun startSound() {
+        if (!settings.sound || Build.VERSION.SDK_INT < 29) return
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        try {
+            val r = captureRecord() ?: return
+            r.startRecording()
+            record = r
+            _state.value = _state.value.copy(sound = true)
+            audioThread = Thread({
+                val block = ShortArray(441 * 2)
+                val bytes = ByteArray(block.size * 2)
+                while (running && record === r) {
+                    val n = r.read(block, 0, block.size)
+                    if (n <= 0) continue
+                    for (i in 0 until n) { bytes[2 * i] = block[i].toInt().toByte(); bytes[2 * i + 1] = (block[i].toInt() shr 8).toByte() }
+                    send(MirrorProtocol.AUDIO, 0, System.nanoTime() / 1000, bytes, 0, n * 2)
+                }
+            }, "MirrorSound").also { it.start() }
+        } catch (e: Exception) {
+            Log.w(TAG, "game sound capture", e)
+        }
+    }
+
+    @TargetApi(29)
+    @SuppressLint("MissingPermission")
+    private fun captureRecord(): AudioRecord? {
+        val cfg = AudioPlaybackCaptureConfiguration.Builder(projection)
+            .addMatchingUsage(AudioAttributes.USAGE_GAME)
+            .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+            .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+            .build()
+        val fmt = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(44_100)
+            .setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build()
+        val min = AudioRecord.getMinBufferSize(44_100, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+        val r = AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(maxOf(min, 441 * 4 * 8))
+            .setAudioPlaybackCaptureConfig(cfg).build()
+        if (r.state != AudioRecord.STATE_INITIALIZED) { r.release(); return null }
+        return r
+    }
+
+    // ------------------------------------------------------------------ end
+
+    private fun finish(phase: Phase, message: String) {
+        if (!running) return
+        running = false
+        handler.removeCallbacksAndMessages(null)
+        runCatching { out?.let { o -> synchronized(writeLock) { MirrorProtocol.write(o, MirrorProtocol.BYE, 0, 0, ByteArray(0)); o.flush() } } }
+        out = null
+        runCatching { socket?.close() }
+        record?.let { r -> record = null; runCatching { r.stop() }; runCatching { r.release() } }
+        val e = encoder; encoder = null
+        runCatching { drainThread?.join(500) }
+        runCatching { e?.stop() }; runCatching { e?.release() }
+        runCatching { display?.release() }; display = null
+        runCatching { encoderSurface?.release() }
+        runCatching { dm.unregisterDisplayListener(displayListener) }
+        runCatching { projection.unregisterCallback(projectionCallback) }
+        runCatching { projection.stop() }
+        _state.value = State(phase, message)
+        thread.quitSafely()
+    }
+
+    private companion object { const val TAG = "MirrorSender" }
+}
