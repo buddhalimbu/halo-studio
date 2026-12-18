@@ -14,5 +14,5 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    implementation(libs.rootencoder.rtmp)
+    api(libs.rootencoder.rtmp)
 }
