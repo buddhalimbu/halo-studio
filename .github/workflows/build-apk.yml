@@ -1,0 +1,74 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK 37 and NDK 27.0.12077973
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --list 2>/dev/null | grep -E "platforms;android-3[6-9]|build-tools;3[6-9]|cmake;" | sort -u | head -40 || true
+          sdkmanager "platforms;android-37" "ndk;27.0.12077973" "cmake;3.22.1" || sdkmanager "platforms;android-37.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
+      - name: Cache native third-party sources
+        uses: actions/cache@v4
+        with:
+          path: airplay/src/main/cpp/third_party
+          key: airplay-native-${{ hashFiles('scripts/setup_native.sh') }}
+
+      - name: Fetch AirPlay native sources
+        run: bash scripts/setup_native.sh
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --continue --stacktrace
+
+      - name: Name the APK
+        id: apk
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          NAME="HaloStudio-${VERSION}-build${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
+            --target "${{ github.sha }}" \
+            --title "Halo Studio ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
+            --notes "Debug-signed APK built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."

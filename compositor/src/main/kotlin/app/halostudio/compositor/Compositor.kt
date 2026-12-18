@@ -1,0 +1,340 @@
+package app.halostudio.compositor
+
+import android.graphics.Bitmap
+import android.graphics.SurfaceTexture
+import android.opengl.EGL14
+import android.opengl.EGLSurface
+import android.opengl.GLES11Ext
+import android.opengl.GLES30
+import android.opengl.GLUtils
+import android.opengl.Matrix
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import android.view.Surface
+import app.halostudio.core.FitMode
+import app.halostudio.core.FrameSink
+import app.halostudio.core.NRect
+import app.halostudio.core.Layer
+import app.halostudio.core.LayerKind
+import app.halostudio.core.OutputFormat
+import app.halostudio.core.Scene
+import app.halostudio.core.Shape
+import app.halostudio.core.TextStyle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.FutureTask
+import kotlin.math.min
+
+/**
+ * Real-time GPU compositor.
+ *
+ * Every live video source (AirPlay, HDMI capture, camera, screen) renders into its own
+ * SurfaceTexture owned here. Each tick the current [Scene] is drawn once per output: into the
+ * encoder's input surface at full output resolution, and into the on-screen preview,
+ * letterboxed. Both outputs show the same pixels, so the preview is what viewers get.
+ */
+class Compositor {
+
+    data class Stats(val renderFps: Float = 0f, val lateTicks: Int = 0)
+
+    private val thread = HandlerThread("Compositor").apply { start() }
+    private val handler = Handler(thread.looper)
+    private lateinit var egl: EglCore
+    private lateinit var oesProgram: LayerProgram
+    private lateinit var bitmapProgram: LayerProgram
+
+    @Volatile var scene: Scene? = null
+    @Volatile var format = OutputFormat()
+        private set
+
+    private val sinks = ConcurrentHashMap<String, Sink>()
+    private val images = ConcurrentHashMap<String, GlImage>()
+    private val texts = HashMap<String, Pair<TextKey, GlImage>>()   // GL thread only
+
+    private var encoderSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var previewSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var previewW = 0
+    private var previewH = 0
+    private var running = false
+    private var nextTickMs = 0L
+    private var ticks = 0
+    private var late = 0
+    private var statsWindowStart = 0L
+
+    private val _stats = MutableStateFlow(Stats())
+    val stats: StateFlow<Stats> = _stats
+
+    private val identity = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+
+    init {
+        runSync {
+            egl = EglCore()
+            oesProgram = LayerProgram(external = true)
+            bitmapProgram = LayerProgram(external = false)
+        }
+    }
+
+    // ------------------------------------------------------------------ inputs
+
+    /** The frame sink a video source should render into. Created on first request, kept until [removeSink]. */
+    fun sinkFor(sourceId: String): FrameSink = sinks[sourceId] ?: runSync { sinks.getOrPut(sourceId) { Sink() } }
+
+    fun removeSink(sourceId: String) = runSync { sinks.remove(sourceId)?.release() }
+
+    /** Picture for IMAGE layers (banner, logo, overlay). null removes it. */
+    fun setImage(sourceId: String, bitmap: Bitmap?) {
+        handler.post {
+            images.remove(sourceId)?.delete()
+            if (bitmap != null) images[sourceId] = GlImage.upload(bitmap)
+        }
+    }
+
+    // ------------------------------------------------------------------ outputs
+
+    fun setFormat(f: OutputFormat) { format = f }
+
+    /** MediaCodec input surface, or null to detach. */
+    fun setEncoderSurface(surface: Surface?) = runSync {
+        egl.makeCurrent()
+        egl.destroy(encoderSurface)
+        encoderSurface = surface?.let { egl.windowSurface(it) } ?: EGL14.EGL_NO_SURFACE
+    }
+
+    /** SurfaceView surface for the on-screen preview, or null when hidden. */
+    fun setPreviewSurface(surface: Surface?, width: Int = 0, height: Int = 0) = runSync {
+        egl.makeCurrent()
+        egl.destroy(previewSurface)
+        previewSurface = EGL14.EGL_NO_SURFACE
+        if (surface != null && surface.isValid) {
+            previewSurface = egl.windowSurface(surface)
+            previewW = if (width > 0) width else egl.query(previewSurface, EGL14.EGL_WIDTH)
+            previewH = if (height > 0) height else egl.query(previewSurface, EGL14.EGL_HEIGHT)
+        }
+    }
+
+    fun start() = handler.post {
+        if (running) return@post
+        running = true
+        nextTickMs = SystemClock.uptimeMillis()
+        statsWindowStart = nextTickMs
+        handler.post(tick)
+    }
+
+    fun stop() = runSync { running = false; handler.removeCallbacks(tick) }
+
+    fun release() {
+        runSync {
+            running = false
+            handler.removeCallbacks(tick)
+            sinks.values.forEach { it.release() }; sinks.clear()
+            images.values.forEach { it.delete() }; images.clear()
+            texts.values.forEach { it.second.delete() }; texts.clear()
+            egl.makeCurrent()
+            egl.destroy(encoderSurface); egl.destroy(previewSurface)
+            oesProgram.release(); bitmapProgram.release()
+            egl.release()
+        }
+        thread.quitSafely()
+    }
+
+    // ------------------------------------------------------------------ render loop
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val now = SystemClock.uptimeMillis()
+            try {
+                renderFrame()
+            } catch (e: Exception) {
+                Log.e(TAG, "render failed", e)
+            }
+            val period = 1000L / format.fps.coerceIn(10, 60)
+            nextTickMs += period
+            if (nextTickMs < now) { late++; nextTickMs = now + period }   // fell behind: skip, don't burst
+            ticks++
+            if (now - statsWindowStart >= 1000) {
+                _stats.value = Stats(ticks * 1000f / (now - statsWindowStart), late)
+                ticks = 0; statsWindowStart = now
+                sinks.values.forEach { it.rollFps(now) }
+            }
+            handler.postAtTime(this, nextTickMs)
+        }
+    }
+
+    private fun renderFrame() {
+        // latch the newest frame of every live source once per tick
+        // (even with no output attached, so producers such as MediaCodec never stall)
+        egl.makeCurrent()
+        sinks.values.forEach { it.latch() }
+        val s = scene ?: return
+        val f = format
+
+        if (encoderSurface != EGL14.EGL_NO_SURFACE) {
+            egl.makeCurrent(encoderSurface)
+            GLES30.glViewport(0, 0, f.width, f.height)
+            drawScene(s, f.width, f.height)
+            egl.setPresentationTime(encoderSurface, System.nanoTime())
+            egl.swap(encoderSurface)
+        }
+        if (previewSurface != EGL14.EGL_NO_SURFACE) {
+            egl.makeCurrent(previewSurface)
+            GLES30.glViewport(0, 0, previewW, previewH)
+            GLES30.glClearColor(0.07f, 0.07f, 0.08f, 1f)
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            val vp = Geometry.fitViewport(f.width, f.height, previewW, previewH)
+            GLES30.glViewport(vp[0], vp[1], vp[2], vp[3])
+            drawScene(s, f.width, f.height)
+            egl.swap(previewSurface)
+        }
+    }
+
+    private fun drawScene(s: Scene, w: Int, h: Int) {
+        val bg = s.background
+        GLES30.glClearColor(((bg shr 16) and 0xFF) / 255f, ((bg shr 8) and 0xFF) / 255f, (bg and 0xFF) / 255f, 1f)
+        // clear only the viewport area (scissor) so preview letterbox bars stay dark grey
+        val vp = IntArray(4); GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, vp, 0)
+        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glScissor(vp[0], vp[1], vp[2], vp[3])
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+
+        val scale = min(w, h) / 1080f
+        for (layer in s.layers) {
+            if (!layer.visible || layer.opacity <= 0f) continue
+            when (layer.kind) {
+                LayerKind.VIDEO -> {
+                    val sink = sinks[layer.sourceId] ?: continue
+                    if (!sink.hasFrame) continue
+                    val plan = Geometry.plan(layer, sink.contentW, sink.contentH, w, h)
+                    oesProgram.draw(sink.texture, sink.matrix, plan, layer.rotation, w, h,
+                        radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
+                }
+                LayerKind.IMAGE -> {
+                    val img = images[layer.sourceId] ?: continue
+                    val plan = Geometry.plan(layer, img.width, img.height, w, h)
+                    bitmapProgram.draw(img.texture, identity, plan, layer.rotation, w, h,
+                        radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
+                }
+                LayerKind.TEXT -> {
+                    val style = layer.textStyle ?: continue
+                    val img = textImage(layer, style, w, h)
+                    val plan = Geometry.plan(layer.copy(fit = FitMode.STRETCH, crop = NRect.FULL,
+                        zoom = 1f, rotation = 0, mirror = false), img.width, img.height, w, h)
+                    bitmapProgram.draw(img.texture, identity, plan, 0, w, h,
+                        radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
+                }
+            }
+        }
+        GLES30.glDisable(GLES30.GL_BLEND)
+    }
+
+    private fun radius(layer: Layer, plan: DrawPlan, scale: Float) = when (layer.shape) {
+        Shape.RECTANGLE -> 0f
+        Shape.ROUNDED -> layer.cornerRadius * scale
+        Shape.CIRCLE -> min(plan.width, plan.height) / 2f
+    }
+
+    private data class TextKey(val style: TextStyle, val w: Int, val h: Int)
+
+    private fun textImage(layer: Layer, style: TextStyle, canvasW: Int, canvasH: Int): GlImage {
+        val key = TextKey(style, (layer.box.width * canvasW).toInt(), (layer.box.height * canvasH).toInt())
+        texts[layer.id]?.let { (k, img) -> if (k == key) return img else img.delete() }
+        val bmp = TextRenderer.render(style, key.w, key.h)
+        val img = GlImage.upload(bmp)
+        bmp.recycle()
+        texts[layer.id] = key to img
+        return img
+    }
+
+    private fun <T> runSync(block: () -> T): T {
+        if (Thread.currentThread() == thread) return block()
+        val task = FutureTask(block)
+        handler.post(task)
+        return task.get()
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private class GlImage(val texture: Int, val width: Int, val height: Int) {
+        fun delete() = GLES30.glDeleteTextures(1, intArrayOf(texture), 0)
+
+        companion object {
+            fun upload(bitmap: Bitmap): GlImage {
+                val ids = IntArray(1)
+                GLES30.glGenTextures(1, ids, 0)
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+                // GLUtils uploads premultiplied RGBA, row 0 at t = 0, which matches the shader
+                GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+                return GlImage(ids[0], bitmap.width, bitmap.height)
+            }
+        }
+    }
+
+    /** A live input: GL texture + SurfaceTexture + the Surface a producer writes into. GL thread. */
+    private inner class Sink : FrameSink {
+        val texture: Int
+        private val st: SurfaceTexture
+        override val surface: Surface
+        val matrix = FloatArray(16).also { Matrix.setIdentityM(it, 0) }
+        @Volatile var contentW = 0; private set
+        @Volatile var contentH = 0; private set
+        @Volatile var hasFrame = false; private set
+        @Volatile private var pending = 0
+        @Volatile private var arrived = 0
+        @Volatile private var windowStart = SystemClock.uptimeMillis()
+        @Volatile override var fps = 0f; private set
+
+        init {
+            val ids = IntArray(1)
+            GLES30.glGenTextures(1, ids, 0)
+            texture = ids[0]
+            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            st = SurfaceTexture(texture)
+            st.setOnFrameAvailableListener({ pending++; arrived++ }, handler)
+            surface = Surface(st)
+        }
+
+        override fun setContentSize(width: Int, height: Int, bufferWidth: Int, bufferHeight: Int) {
+            contentW = width; contentH = height
+            if (bufferWidth > 0 && bufferHeight > 0) st.setDefaultBufferSize(bufferWidth, bufferHeight)
+        }
+
+        /** Consumes queued buffers so the texture shows the newest one. */
+        fun latch() {
+            var n = pending.coerceAtMost(4)
+            pending = 0
+            while (n-- > 0) {
+                try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return }
+                st.getTransformMatrix(matrix)
+                hasFrame = true
+            }
+        }
+
+        override fun clearFrame() { hasFrame = false; contentW = 0; contentH = 0 }
+
+        fun rollFps(now: Long) {
+            fps = arrived * 1000f / (now - windowStart).coerceAtLeast(1)
+            arrived = 0; windowStart = now
+        }
+
+        fun release() {
+            surface.release(); st.release()
+            GLES30.glDeleteTextures(1, intArrayOf(texture), 0)
+        }
+    }
+
+    private companion object { const val TAG = "Compositor" }
+}
