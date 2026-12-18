@@ -1,5 +1,6 @@
 package app.halostudio.airplay
 
+import app.halostudio.core.Trail
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
@@ -143,6 +144,7 @@ class AirPlayReceiver(
         try {
             wakeLock = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HaloStudio:AirPlay").apply { acquire() }
+            Trail.mark("AirPlay: loading native code")
             val nsd = NsdServiceManager(ctx).also { this.nsd = it }
             nsd.acquireMulticastLock()
 
@@ -152,6 +154,7 @@ class AirPlayReceiver(
             NativeBridge.nativeSetDefaultStreamValues(sr, burst)
 
             val keyFile = ctx.filesDir.resolve("airplay.pem").absolutePath
+            Trail.mark("AirPlay: native init")
             val h = NativeBridge.nativeInit(this, hardwareAddress(), deviceName, keyFile, true, requirePin)
             if (h == 0L) error("The AirPlay receiver could not start")
             handleLock.write { handle = h }
@@ -159,6 +162,7 @@ class AirPlayReceiver(
             // keep iPhone audio inside the app for the mixer instead of the speaker
             NativeBridge.nativeServerAudioSetCapture(h, true)
 
+            Trail.mark("AirPlay: choosing decoders")
             val h265 = video.selectDecoders(maxWidth, maxHeight, maxFps, null)
             NativeBridge.nativeSetH265Enabled(h, h265)
             NativeBridge.nativeSetCodecs(h, true, true)
@@ -171,6 +175,7 @@ class AirPlayReceiver(
             video.setResolution(maxWidth, maxHeight)
             NativeBridge.nativeSetDisplaySize(h, maxWidth, maxHeight, maxFps)
 
+            Trail.mark("AirPlay: native start")
             val port = NativeBridge.nativeStart(h, 0)
             if (port < 0) error("The AirPlay receiver could not open a network port")
             val raopTxt = NativeBridge.nativeGetRaopTxtRecords(h) ?: emptyMap()
@@ -181,9 +186,11 @@ class AirPlayReceiver(
                 MdnsService(raopName, "_raop._tcp", port, raopTxt),
                 MdnsService(name, "_airplay._tcp", port, apTxt),
             ))
+            Trail.mark("AirPlay: advertising on port $port")
             connections = 0
             _state.value = State(Phase.ADVERTISING, port = port)
         } catch (t: Throwable) {
+            Trail.mark("AirPlay: start failed: $t")
             Log.e(TAG, "start failed", t)
             stopBlocking(Phase.FAILED)
             _state.value = _state.value.copy(error = t.message ?: "The AirPlay receiver stopped")

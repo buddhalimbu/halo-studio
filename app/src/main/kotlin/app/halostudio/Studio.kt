@@ -28,6 +28,7 @@ import app.halostudio.core.SceneStore
 import app.halostudio.core.SourceIds
 import app.halostudio.core.SourceStatus
 import app.halostudio.core.TextStyle
+import app.halostudio.core.Trail
 import app.halostudio.core.VideoSource
 import app.halostudio.streaming.BroadcastEngine
 import app.halostudio.streaming.Destination
@@ -101,13 +102,17 @@ class Studio(private val context: Context) {
         started = true
         compositor.setFormat(_format.value)
         compositor.scene = _scene.value
+        Trail.mark("compositor start")
         compositor.start()
+        Trail.mark("facecam bind")
         facecam.bind(compositor.sinkFor(SourceIds.FACECAM))
         mixer.add(mic)
         mixer.add(airplay.audioInput)
         mixer.setOutput { pcm, frames, ptsUs -> engine.onPcm(pcm, frames, ptsUs) }
+        Trail.mark("mixer start")
         mixer.start()
         restoreBanner()
+        Trail.mark("game input select")
         selectGame(GameInput.entries.getOrNull(prefs.getInt("game", GameInput.AIRPLAY.ordinal)) ?: GameInput.AIRPLAY)
     }
 
@@ -132,6 +137,7 @@ class Studio(private val context: Context) {
         prefs.edit().putInt("game", input.ordinal).apply()
         // capture card sound joins the mix only with the HDMI input
         if (input == GameInput.HDMI) mixer.add(usbAudio) else mixer.remove(usbAudio.id)
+        Trail.mark("game input: $input bind")
         next?.bind(compositor.sinkFor(SourceIds.GAME))
     }
 

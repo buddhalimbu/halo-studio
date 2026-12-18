@@ -10,10 +10,11 @@ android {
 
     defaultConfig {
         applicationId = "app.halostudio"
-        minSdk = 29
+        minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 29
         targetSdk = 37
         versionCode = 1
         versionName = "0.2.0"
+        buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
@@ -38,7 +39,15 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    lint {
+        // CI reads the report; it must not stop the APK from being built
+        abortOnError = false
+        checkReleaseBuilds = false
+        checkDependencies = true
+        checkOnly += setOf("NewApi", "InlinedApi", "MissingPermission")
+        xmlReport = true
+    }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 

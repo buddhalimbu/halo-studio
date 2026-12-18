@@ -8,6 +8,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import app.halostudio.core.Trail
 import app.halostudio.Studio.Companion.studio
 import app.halostudio.airplay.AirPlayReceiver
 import app.halostudio.ui.StudioScreen
@@ -33,6 +44,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Trail.mark("Main screen: onCreate")
+        CrashReport.pending(this)?.let { showCrashReport(it); return }
+        openStudio()
+    }
+
+    private fun openStudio() {
+        Trail.mark("Main screen: building UI")
         setContent {
             StudioTheme {
                 StudioScreen(
@@ -45,14 +63,57 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        Trail.mark("Main screen: UI set, checking permissions")
         if (permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) startStudio()
         else askPermissions.launch(permissions)
+    }
+
+    /** Shown instead of the studio after the app closed by itself, so the report can be copied. */
+    private fun showCrashReport(report: String) {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val text = TextView(this).apply {
+            setText(report)
+            setTextIsSelectable(true)
+            typeface = Typeface.MONOSPACE
+            textSize = 12f
+            setTextColor(Color.WHITE)
+        }
+        val title = TextView(this).apply {
+            setText("Halo Studio closed unexpectedly last time. Copy this report and send it so it can be fixed.")
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(0, 0, 0, pad)
+        }
+        val copy = Button(this).apply {
+            setText("Copy report")
+            setOnClickListener {
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Halo Studio crash report", report))
+                Toast.makeText(this@MainActivity, "Report copied", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val open = Button(this).apply {
+            setText("Open the studio")
+            setOnClickListener { CrashReport.clear(this@MainActivity); recreate() }
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad * 2, pad, pad)
+            addView(title); addView(copy); addView(open); addView(text)
+        }
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(Color.rgb(16, 19, 24))
+            fitsSystemWindows = true
+            addView(column, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        })
     }
 
     private fun startStudio() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        Trail.mark("Starting foreground service")
         StudioService.start(this)
+        Trail.mark("Starting studio")
         studio().startStudio()
+        Trail.mark("Studio started")
     }
 }

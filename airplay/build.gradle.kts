@@ -12,7 +12,7 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        minSdk = 29
+        minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 29
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=c++_shared"

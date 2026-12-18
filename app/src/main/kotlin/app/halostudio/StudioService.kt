@@ -14,6 +14,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
 import app.halostudio.Studio.Companion.studio
+import app.halostudio.core.Trail
 
 /**
  * Keeps camera, microphone, AirPlay and the live stream running when the screen turns off or
@@ -31,6 +32,7 @@ class StudioService : Service() {
             else -> @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_RESULT_DATA)
         }
         val withProjection = projectionData != null
+        Trail.mark("Service: startForeground")
         startForeground(NOTIFICATION_ID, notification(), types(withProjection || hasProjection))
         if (withProjection) {
             // must come after startForeground with the mediaProjection type (Android 14+)

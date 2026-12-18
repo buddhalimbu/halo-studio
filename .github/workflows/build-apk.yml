@@ -50,6 +50,30 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --continue --stacktrace
 
+      - name: Check API levels used without a version check
+        continue-on-error: true
+        run: |
+          for MIN in 29 24; do
+            echo "::group::lint with minSdk $MIN"
+            ./gradlew :app:lintDebug -Phalo.minSdk=$MIN --continue > lint-$MIN.log 2>&1 || true
+            tail -30 lint-$MIN.log
+            python3 .github/lint_summary.py app/build/reports/lint-results-debug.xml | tee lint-summary-$MIN.txt || true
+            cp app/build/reports/lint-results-debug.xml lint-results-$MIN.xml 2>/dev/null || true
+            rm -f app/build/reports/lint-results-debug.xml
+            echo "::endgroup::"
+          done
+
+      - name: Upload lint results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-results
+          path: |
+            lint-*.txt
+            lint-*.xml
+            lint-*.log
+          if-no-files-found: ignore
+
       - name: Name the APK
         id: apk
         run: |
