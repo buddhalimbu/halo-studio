@@ -385,23 +385,9 @@ class Compositor {
                 GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
                 val mapped = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, PROBE * PROBE * 4, GLES30.GL_MAP_READ_BIT) as? ByteBuffer
                 if (mapped != null) {
-                    val buf = mapped.order(ByteOrder.nativeOrder())
-                    var minX = PROBE; var maxX = -1; var minY = PROBE; var maxY = -1
-                    for (y in 0 until PROBE) for (x in 0 until PROBE) {
-                        val i = (y * PROBE + x) * 4
-                        val r = buf.get(i).toInt() and 0xFF
-                        val g = buf.get(i + 1).toInt() and 0xFF
-                        val b = buf.get(i + 2).toInt() and 0xFF
-                        if (max(r, max(g, b)) > 22) {
-                            val py = PROBE - 1 - y   // GL rows start at the bottom; the picture's top is row 0
-                            if (x < minX) minX = x; if (x > maxX) maxX = x
-                            if (py < minY) minY = py; if (py > maxY) maxY = py
-                        }
-                    }
-                    GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
                     val sink = sinks[id]
-                    if (sink != null && sink.hasFrame && maxX >= 0) sink.learnContent(minX / PROBE.toFloat(), minY / PROBE.toFloat(),
-                        (maxX + 1) / PROBE.toFloat(), (maxY + 1) / PROBE.toFloat())
+                    if (sink != null && sink.hasFrame) learnFrom(mapped.order(ByteOrder.nativeOrder()), sink)
+                    GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
                 }
                 GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
             }
@@ -417,15 +403,40 @@ class Compositor {
             GLES30.glClearColor(0f, 0f, 0f, 1f)
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             prog.draw(sink.texture, sink.matrix, full, 0, PROBE, PROBE, 0f, 0f, 0, 1f)
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
-            GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, 0)
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
-            probePending = id
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
+                GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, 0)
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+                probePending = id
+            } else {
+                // Android 6 has no pixel-buffer read in Java: read directly (a short wait, once a second)
+                val direct = ByteBuffer.allocateDirect(PROBE * PROBE * 4).order(ByteOrder.nativeOrder())
+                GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, direct)
+                learnFrom(direct, sink)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "black-bar probe", e)
         } finally {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         }
+    }
+
+    /** Finds the part of a 64 x 64 copy of the picture that isn't black and tells the source. */
+    private fun learnFrom(buf: ByteBuffer, sink: Sink) {
+        var minX = PROBE; var maxX = -1; var minY = PROBE; var maxY = -1
+        for (y in 0 until PROBE) for (x in 0 until PROBE) {
+            val i = (y * PROBE + x) * 4
+            val r = buf.get(i).toInt() and 0xFF
+            val g = buf.get(i + 1).toInt() and 0xFF
+            val b = buf.get(i + 2).toInt() and 0xFF
+            if (max(r, max(g, b)) > 22) {
+                val py = PROBE - 1 - y   // GL rows start at the bottom; the picture's top is row 0
+                if (x < minX) minX = x; if (x > maxX) maxX = x
+                if (py < minY) minY = py; if (py > maxY) maxY = py
+            }
+        }
+        if (maxX >= 0) sink.learnContent(minX / PROBE.toFloat(), minY / PROBE.toFloat(),
+            (maxX + 1) / PROBE.toFloat(), (maxY + 1) / PROBE.toFloat())
     }
 
     private fun radius(layer: Layer, plan: DrawPlan, scale: Float) = when (layer.shape) {
