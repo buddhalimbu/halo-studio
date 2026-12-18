@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+airplay/src/main/cpp/third_party/*/
+!airplay/src/main/cpp/third_party/.gitkeep
