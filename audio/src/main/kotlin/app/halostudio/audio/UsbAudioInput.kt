@@ -39,7 +39,7 @@ class UsbAudioInput(private val context: Context) : AudioInput {
         if (min <= 0) return false
         val r = runCatching {
             AudioRecord.Builder()
-                .setAudioSource(MediaRecorder.AudioSource.UNPROCESSED)
+                .setAudioSource(if (android.os.Build.VERSION.SDK_INT >= 24) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.MIC)
                 .setAudioFormat(AudioFormat.Builder().setSampleRate(PcmFormat.SAMPLE_RATE)
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(mask).build())
                 .setBufferSizeInBytes(maxOf(min, PcmFormat.BLOCK_FRAMES * 4 * 8))

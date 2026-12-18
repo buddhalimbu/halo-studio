@@ -11,7 +11,8 @@ server at the same time, with an optional MP4 copy on the phone.
 |---|---|---|
 | **iPhone (AirPlay)** | iPhone > Control Center > Screen Mirroring > "Halo Studio …" | Built-in receiver. Same Wi-Fi for both phones. iPhone sound is captured too. GPL-3.0, see below. |
 | **HDMI capture card** | USB-C HDMI capture card (UVC) on this phone; console, PC or iPhone HDMI adapter into the card | Lowest, steadiest latency. Card sound joins the mix when the phone allows a second recording. |
-| **This phone's screen** | Android screen capture prompt | For games on the same phone. |
+| **Android phone (Wi-Fi)** | Install this same app on the game phone and open the **Halo Send** icon; it finds the studio phone on the same Wi-Fi (or type the IP and port shown in the studio) | Screen as H.264 over the local network. Game sound on Android 10+ (games that block capture stay silent). |
+| **This phone's screen** | Android screen capture prompt | For games on the same phone. Follows rotation. |
 
 Whichever input is chosen feeds the **Game screen** layer, a real video layer in the scene
 editor: drag and resize it on the preview, and use Fill (crop) / Fit / Stretch, zoom, pan,
@@ -19,10 +20,33 @@ crop edges, rotate, mirror, shape, border and opacity. "Fill the whole canvas" m
 the full frame. The Sources tab shows a status card for the selected input and the facecam:
 connection, received resolution, FPS, audio and a Reconnect button.
 
+Fit keeps the picture's real shape inside the layer's own box (blurred copy in the empty space,
+can be turned off), Fill crops evenly, Stretch only when chosen. Black borders that mirrored
+screens send are found and removed automatically on the Game screen layer.
+
+## Banner sizes (pixels, 1080p canvas; for 720p multiply by 2/3)
+
+| Layout | Banner box |
+|---|---|
+| 16:9 Game + cam beside | 500 × 450 (right column, above the facecam) |
+| 16:9 Full game | 640 × 160 (top left) |
+| 9:16 Game top, cam bottom | 960 × 140 (on the divider) |
+| 9:16 Floating | 960 × 160 (top) |
+
+The Layer tab shows the exact size for any image box. Other sizes are fitted without stretching.
+
+## Viewer chat
+
+Chat tab: YouTube live chat with your own YouTube Data API v3 key (channel @handle or video link),
+Facebook live comments with a Graph API access token. Can be shown on the stream and read aloud.
+TikTok has no public API for live comments.
+
 ## Android versions
 
-Runs on Android 8.0 (API 26) and newer. Everything in the app works from Android 8.0; Android 8.0 and 8.1
-pick photos for banners with the older image decoder.
+Runs on Android 6.0 (API 23) and newer. Below that is not possible: the Jetpack Compose UI
+libraries need API 23. iPhone mirroring (AirPlay) needs Android 8.0+ and is turned off below it.
+Game sound from Halo Send needs Android 10+ on the game phone. Gallery recordings need Android 10+;
+before that the MP4 goes to Android/data/app.halostudio/files/Movies/Halo Studio.
 
 ## Modules
 
