@@ -43,9 +43,11 @@ import kotlin.math.min
  */
 class Compositor {
 
-    data class Stats(val renderFps: Float = 0f, val lateTicks: Int = 0)
+    /** [droppedFrames] counts frames skipped because the phone was too busy, since the encoder was attached. */
+    data class Stats(val renderFps: Float = 0f, val lateTicks: Int = 0, val droppedFrames: Long = 0)
 
-    private val thread = HandlerThread("Compositor").apply { start() }
+    // display priority: drawing the stream must not wait behind background work
+    private val thread = HandlerThread("Compositor", android.os.Process.THREAD_PRIORITY_DISPLAY).apply { start() }
     private val handler = Handler(thread.looper)
     private lateinit var egl: EglCore
     private var oesProgram: LayerProgram? = null
@@ -67,9 +69,15 @@ class Compositor {
     private var previewW = 0
     private var previewH = 0
     private var running = false
-    private var nextTickMs = 0L
+    // frame clock: frame N is due at tickBaseNs + N * period, so frames are evenly spaced and
+    // stamped with their due time (constant frame rate), however long each one took to draw
+    private var tickBaseNs = 0L
+    private var tickIndex = 0L
+    private var tickFps = 0
+    private var previewEvery = 1
     private var ticks = 0
     private var late = 0
+    @Volatile private var dropped = 0L
     private var statsWindowStart = 0L
 
     private val _stats = MutableStateFlow(Stats())
@@ -130,6 +138,9 @@ class Compositor {
         egl.makeCurrent()
         egl.destroy(encoderSurface)
         encoderSurface = surface?.let { egl.windowSurface(it) } ?: EGL14.EGL_NO_SURFACE
+        dropped = 0
+        // preview at about 20 fps while the encoder runs (every 2nd frame at 30 fps, every 3rd at 60)
+        previewEvery = ((format.fps + 19) / 20).coerceAtLeast(1)
     }
 
     /** SurfaceView surface for the on-screen preview, or null when hidden. */
@@ -139,6 +150,7 @@ class Compositor {
         previewSurface = EGL14.EGL_NO_SURFACE
         if (surface != null && surface.isValid) {
             previewSurface = egl.windowSurface(surface)
+            runCatching { egl.noWait(previewSurface) }
             previewW = if (width > 0) width else egl.query(previewSurface, EGL14.EGL_WIDTH)
             previewH = if (height > 0) height else egl.query(previewSurface, EGL14.EGL_HEIGHT)
         }
@@ -147,8 +159,8 @@ class Compositor {
     fun start() = handler.post {
         if (running) return@post
         running = true
-        nextTickMs = SystemClock.uptimeMillis()
-        statsWindowStart = nextTickMs
+        tickFps = 0
+        statsWindowStart = SystemClock.uptimeMillis()
         handler.post(tick)
     }
 
@@ -166,6 +178,7 @@ class Compositor {
             oesProgram?.release(); bitmapProgram?.release()
             if (probeFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(probeFbo), 0)
             if (probeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(probeTex), 0)
+            if (probePbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(probePbo), 0)
             egl.release()
         }
         thread.quitSafely()
@@ -176,27 +189,44 @@ class Compositor {
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
-            val now = SystemClock.uptimeMillis()
+            val fps = format.fps.coerceIn(10, 60)
+            val periodNs = 1_000_000_000L / fps
+            var nowNs = System.nanoTime()
+            if (fps != tickFps) { tickFps = fps; tickBaseNs = nowNs; tickIndex = 0 }
+            val dueNs = tickBaseNs + tickIndex * periodNs
+            if (nowNs - dueNs > periodNs) {
+                // fell more than a frame behind: skip the missed frames instead of bursting them out
+                val behind = (nowNs - tickBaseNs) / periodNs
+                val skipped = (behind - tickIndex).toInt()
+                late += skipped
+                if (encoderSurface != EGL14.EGL_NO_SURFACE) dropped += skipped
+                tickIndex = behind
+            }
+            val ptsNs = tickBaseNs + tickIndex * periodNs
             try {
-                renderFrame()
+                renderFrame(ptsNs)
             } catch (e: Exception) {
                 Log.e(TAG, "render failed", e)
             }
-            val period = 1000L / format.fps.coerceIn(10, 60)
-            nextTickMs += period
-            if (nextTickMs < now) { late++; nextTickMs = now + period }   // fell behind: skip, don't burst
+            tickIndex++
             ticks++
+            val now = SystemClock.uptimeMillis()
             if (now - statsWindowStart >= 1000) {
-                _stats.value = Stats(ticks * 1000f / (now - statsWindowStart), late)
-                ticks = 0; statsWindowStart = now
+                _stats.value = Stats(ticks * 1000f / (now - statsWindowStart), late, dropped)
+                ticks = 0; late = 0; statsWindowStart = now
                 sinks.values.forEach { it.rollFps(now) }
                 probeTrims()
             }
-            handler.postAtTime(this, nextTickMs)
+            nowNs = System.nanoTime()
+            val waitNs = tickBaseNs + tickIndex * periodNs - nowNs
+            // Handler timing is whole milliseconds: wake on time or a little early, never a frame late
+            handler.postDelayed(this, (waitNs / 1_000_000L).coerceAtLeast(0L))
         }
     }
 
-    private fun renderFrame() {
+    private var frameNo = 0L
+
+    private fun renderFrame(ptsNs: Long) {
         // latch the newest frame of every live source once per tick
         // (even with no output attached, so producers such as MediaCodec never stall)
         egl.makeCurrent()
@@ -208,10 +238,14 @@ class Compositor {
             egl.makeCurrent(encoderSurface)
             GLES30.glViewport(0, 0, f.width, f.height)
             drawScene(s, f.width, f.height)
-            egl.setPresentationTime(encoderSurface, System.nanoTime())
+            egl.setPresentationTime(encoderSurface, ptsNs)
             egl.swap(encoderSurface)
         }
-        if (previewSurface != EGL14.EGL_NO_SURFACE) {
+        frameNo++
+        // while recording or live the encoder comes first: the on-screen preview is drawn at a
+        // lower rate (about 20 fps) so the phone has time for every frame that viewers see
+        val previewDue = encoderSurface == EGL14.EGL_NO_SURFACE || frameNo % previewEvery == 0L
+        if (previewSurface != EGL14.EGL_NO_SURFACE && previewDue) {
             egl.makeCurrent(previewSurface)
             GLES30.glViewport(0, 0, previewW, previewH)
             GLES30.glClearColor(0.07f, 0.07f, 0.08f, 1f)
@@ -310,7 +344,9 @@ class Compositor {
 
     private var probeFbo = 0
     private var probeTex = 0
-    private val probeBuf: ByteBuffer = ByteBuffer.allocateDirect(PROBE * PROBE * 4).order(ByteOrder.nativeOrder())
+    private var probePbo = 0
+    private var probePending: String? = null
+    private var probeTurn = 0
 
     /**
      * Once a second, for each live source shown with "remove black bars" on, draws its newest
@@ -335,33 +371,56 @@ class Compositor {
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
                 GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, probeTex, 0)
             }
+            // Read last second's picture first. It was copied into a pixel buffer a second ago, so
+            // the graphics chip finished long ago and reading it never makes the render loop wait.
+            if (probePbo == 0) {
+                val ids = IntArray(1)
+                GLES30.glGenBuffers(1, ids, 0); probePbo = ids[0]
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
+                GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, PROBE * PROBE * 4, null, GLES30.GL_STREAM_READ)
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            }
+            probePending?.let { id ->
+                probePending = null
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
+                val mapped = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, PROBE * PROBE * 4, GLES30.GL_MAP_READ_BIT) as? ByteBuffer
+                if (mapped != null) {
+                    val buf = mapped.order(ByteOrder.nativeOrder())
+                    var minX = PROBE; var maxX = -1; var minY = PROBE; var maxY = -1
+                    for (y in 0 until PROBE) for (x in 0 until PROBE) {
+                        val i = (y * PROBE + x) * 4
+                        val r = buf.get(i).toInt() and 0xFF
+                        val g = buf.get(i + 1).toInt() and 0xFF
+                        val b = buf.get(i + 2).toInt() and 0xFF
+                        if (max(r, max(g, b)) > 22) {
+                            val py = PROBE - 1 - y   // GL rows start at the bottom; the picture's top is row 0
+                            if (x < minX) minX = x; if (x > maxX) maxX = x
+                            if (py < minY) minY = py; if (py > maxY) maxY = py
+                        }
+                    }
+                    GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
+                    val sink = sinks[id]
+                    if (sink != null && sink.hasFrame && maxX >= 0) sink.learnContent(minX / PROBE.toFloat(), minY / PROBE.toFloat(),
+                        (maxX + 1) / PROBE.toFloat(), (maxY + 1) / PROBE.toFloat())
+                }
+                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            }
+            // then copy this second's picture of one source (they take turns) into the pixel buffer
+            val list = wanted.filter { sinks[it]?.hasFrame == true }
+            if (list.isEmpty()) return
+            val id = list[(probeTurn++ % list.size)]
+            val sink = sinks[id] ?: return
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
             GLES30.glViewport(0, 0, PROBE, PROBE)
             GLES30.glDisable(GLES30.GL_BLEND)
             val full = DrawPlan(0f, 0f, PROBE.toFloat(), PROBE.toFloat(), 0f, 0f, 1f, 1f)
-            for (id in wanted) {
-                val sink = sinks[id] ?: continue
-                if (!sink.hasFrame) continue
-                GLES30.glClearColor(0f, 0f, 0f, 1f)
-                GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-                prog.draw(sink.texture, sink.matrix, full, 0, PROBE, PROBE, 0f, 0f, 0, 1f)
-                probeBuf.clear()
-                GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, probeBuf)
-                var minX = PROBE; var maxX = -1; var minY = PROBE; var maxY = -1
-                for (y in 0 until PROBE) for (x in 0 until PROBE) {
-                    val i = (y * PROBE + x) * 4
-                    val r = probeBuf.get(i).toInt() and 0xFF
-                    val g = probeBuf.get(i + 1).toInt() and 0xFF
-                    val b = probeBuf.get(i + 2).toInt() and 0xFF
-                    if (max(r, max(g, b)) > 22) {
-                        val py = PROBE - 1 - y   // GL rows start at the bottom; the picture's top is row 0
-                        if (x < minX) minX = x; if (x > maxX) maxX = x
-                        if (py < minY) minY = py; if (py > maxY) maxY = py
-                    }
-                }
-                if (maxX >= 0) sink.learnContent(minX / PROBE.toFloat(), minY / PROBE.toFloat(),
-                    (maxX + 1) / PROBE.toFloat(), (maxY + 1) / PROBE.toFloat())
-            }
+            GLES30.glClearColor(0f, 0f, 0f, 1f)
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            prog.draw(sink.texture, sink.matrix, full, 0, PROBE, PROBE, 0f, 0f, 0, 1f)
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, probePbo)
+            GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, 0)
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            probePending = id
         } catch (e: Exception) {
             Log.w(TAG, "black-bar probe", e)
         } finally {

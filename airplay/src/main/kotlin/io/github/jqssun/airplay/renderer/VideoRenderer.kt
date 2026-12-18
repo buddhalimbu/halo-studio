@@ -274,12 +274,18 @@ class VideoRenderer(ctx: Context) {
             _recordOutputFrameTime()
             if (scheduledOutputBufferRelease) {
                 // schedule frame at VSYNC matching its NTP presentation time
+                // Sajilo Live: frames are shown at the iPhone's own timing plus a short steadying
+                // delay, so frames that arrive in Wi-Fi bursts still come out evenly spaced.
+                // If the network falls further behind (or the clock jumps), the timing restarts.
                 val ptsUs = info.presentationTimeUs
-                if (_ptsBaseUs == Long.MIN_VALUE) {
+                val nowNs = System.nanoTime()
+                var dueNs = if (_ptsBaseUs == Long.MIN_VALUE) Long.MIN_VALUE else _wallBaseNs + (ptsUs - _ptsBaseUs) * 1000L
+                if (_ptsBaseUs == Long.MIN_VALUE || dueNs < nowNs - STEADY_RESYNC_NS || dueNs > nowNs + 500_000_000L) {
                     _ptsBaseUs = ptsUs
-                    _wallBaseNs = System.nanoTime()
+                    _wallBaseNs = nowNs + STEADY_DELAY_NS
+                    dueNs = _wallBaseNs
                 }
-                c.releaseOutputBuffer(idx, _wallBaseNs + (ptsUs - _ptsBaseUs) * 1000L)
+                c.releaseOutputBuffer(idx, dueNs)
             } else {
                 c.releaseOutputBuffer(idx, true)
             }
@@ -319,6 +325,11 @@ class VideoRenderer(ctx: Context) {
     }
 
     companion object {
+        /** How long decoded iPhone frames wait so Wi-Fi bursts even out (keep small: it adds delay). */
+        private const val STEADY_DELAY_NS = 50_000_000L
+        /** A frame this late means the network slowed down for good: start the timing again. */
+        private const val STEADY_RESYNC_NS = 120_000_000L
+
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
         private const val FEED_WAIT_US = 20_000L

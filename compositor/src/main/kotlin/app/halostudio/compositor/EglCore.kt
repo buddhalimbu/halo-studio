@@ -47,6 +47,9 @@ class EglCore {
     }
 
     fun swap(s: EGLSurface) = EGL14.eglSwapBuffers(display, s)
+
+    /** The on-screen preview must never make the render loop wait for the display's refresh. */
+    fun noWait(s: EGLSurface) { makeCurrent(s); EGL14.eglSwapInterval(display, 0); makeCurrent() }
     fun setPresentationTime(s: EGLSurface, ns: Long) = EGLExt.eglPresentationTimeANDROID(display, s, ns)
     fun destroy(s: EGLSurface) { if (s != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, s) }
 

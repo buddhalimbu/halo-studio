@@ -84,6 +84,12 @@ fun GoLivePanel(studio: Studio) {
         else Button(onClick = { studio.stopLive(); busy++ }, colors = ButtonDefaults.buttonColors(containerColor = LiveRed), modifier = Modifier.fillMaxWidth()) {
             Text((if (state.live) "End stream" else "Stop recording") + "  ${clock(elapsed)}  ${state.videoKbps} kbps")
         }
+        if (running) {
+            val stats by studio.compositor.stats.collectAsState()
+            Text(if (stats.droppedFrames == 0L) "Smooth: no frames skipped"
+                 else "${stats.droppedFrames} frames skipped because the phone was busy. Try 720p or 30 fps if this keeps growing.",
+                color = if (stats.droppedFrames == 0L) OkGreen else WarnAmber, style = MaterialTheme.typography.bodySmall)
+        }
         if (!running && studio.lastRecording.isNotEmpty())
             Text("Last recording saved to ${studio.lastRecording}", style = MaterialTheme.typography.bodySmall)
         if (!running) OutlinedButton(onClick = {

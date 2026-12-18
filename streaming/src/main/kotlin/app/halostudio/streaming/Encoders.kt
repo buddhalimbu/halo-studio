@@ -36,8 +36,11 @@ class VideoEncoder(
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, keyframeSeconds)  // YouTube and Facebook want 2 s
             setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileHigh)
             setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel41)
-            // a frame repeats when the scene is static, so the stream never stalls
-            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / fps)
+            // The studio draws every frame itself on an even beat. The encoder only repeats a frame
+            // after a real stall (a quarter of a second), never because one frame came a little late:
+            // that used to add copied frames and make motion jump.
+            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 250_000L)
+            setInteger(MediaFormat.KEY_PRIORITY, 0)   // real-time encoding
             setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
         }
         // CBR is what streaming servers expect; not every encoder has it, so fall back to VBR and then to baseline

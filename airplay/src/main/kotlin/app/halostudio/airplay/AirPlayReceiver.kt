@@ -41,7 +41,8 @@ class AirPlayReceiver(
     /** Largest picture the iPhone is asked to send. The iPhone keeps its own aspect ratio inside it. */
     private val maxWidth: Int = 1920,
     private val maxHeight: Int = 1080,
-    private val maxFps: Int = 60,
+    /** Frame rate the iPhone is asked for; set it to the recording's rate (applies on the next start). */
+    @Volatile var maxFps: Int = 60,
     /** Ask the iPhone to show a 4-digit code that must be entered... on this phone's screen. */
     private val requirePin: Boolean = false,
 ) : RaopCallbackHandler, LogListener {

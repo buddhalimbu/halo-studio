@@ -66,7 +66,11 @@ class Studio(private val context: Context) {
 
     // ---- inputs
     // created only when used: below Android 8.0 the AirPlay code isn't loaded at all
-    val airplayReceiver by lazy { AirPlayReceiver(context, deviceName = "Sajilo Live ${Build.MODEL}".take(40)) }
+    private val airplayLazy = lazy {
+        // the iPhone is asked for the same frame rate as the recording, so no frame is doubled or skipped
+        AirPlayReceiver(context, deviceName = "Sajilo Live ${Build.MODEL}".take(40), maxFps = _format.value.fps)
+    }
+    val airplayReceiver by airplayLazy
     val airplay by lazy { AirPlaySource(airplayReceiver) }
     val hdmi = HdmiCaptureSource(context)
     val mirror = MirrorReceiver(context, "Sajilo Live ${Build.MODEL}".take(40))
@@ -238,8 +242,14 @@ class Studio(private val context: Context) {
 
     fun setFormat(f: OutputFormat) {
         if (engine.isRunning) return  // the encoder size is fixed while live
+        val fpsChanged = f.fps != _format.value.fps
         _format.value = f
         compositor.setFormat(f)
+        if (fpsChanged && airplayLazy.isInitialized()) {
+            airplayReceiver.maxFps = f.fps
+            // the iPhone learns the new rate when mirroring starts again
+            if (_gameInput.value == GameInput.AIRPLAY) airplayReceiver.restart()
+        }
     }
 
     fun addText(text: String) {
