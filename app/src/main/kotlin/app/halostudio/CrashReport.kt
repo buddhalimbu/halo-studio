@@ -62,6 +62,7 @@ object CrashReport {
             .putLong(SEEN, System.currentTimeMillis()).apply()
     }
 
+    @androidx.annotation.RequiresApi(30)
     private fun fromExitInfo(context: Context): String? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val seen = prefs.getLong(SEEN, 0L)
@@ -89,6 +90,7 @@ object CrashReport {
     }
 
     /** Readable bits of the system's native crash record (library and function names). */
+    @androidx.annotation.RequiresApi(30)
     private fun nativeHints(info: ApplicationExitInfo): String? {
         if (info.reason != ApplicationExitInfo.REASON_CRASH_NATIVE && info.reason != ApplicationExitInfo.REASON_ANR) return null
         val bytes = runCatching { info.traceInputStream?.use { it.readBytes() } }.getOrNull() ?: return null
@@ -99,6 +101,7 @@ object CrashReport {
             .distinct().take(60).joinToString("\n")
     }
 
+    @androidx.annotation.RequiresApi(30)
     private fun reasonName(r: Int) = when (r) {
         ApplicationExitInfo.REASON_CRASH -> "crash (Java/Kotlin)"
         ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash (native code)"
@@ -113,7 +116,7 @@ object CrashReport {
 
     private fun header(context: Context): String {
         val v = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
-        return "App ${v?.versionName} (${v?.longVersionCode}) build ${BuildConfig.CI_BUILD}\n" +
+        return "App ${v?.versionName} (${if (Build.VERSION.SDK_INT >= 28) v?.longVersionCode else @Suppress("DEPRECATION") v?.versionCode?.toLong()}) build ${BuildConfig.CI_BUILD}\n" +
             "Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n" +
             "ABIs: ${Build.SUPPORTED_ABIS.joinToString()}"
     }

@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "app.halostudio"
-        minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 29
+        minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 26
         targetSdk = 37
         versionCode = 1
         versionName = "0.2.0"

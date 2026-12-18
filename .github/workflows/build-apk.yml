@@ -53,7 +53,7 @@ jobs:
       - name: Check API levels used without a version check
         continue-on-error: true
         run: |
-          for MIN in 29 24; do
+          for MIN in 26; do
             echo "::group::lint with minSdk $MIN"
             ./gradlew :app:lintDebug -Phalo.minSdk=$MIN --continue > lint-$MIN.log 2>&1 || true
             tail -30 lint-$MIN.log

@@ -200,12 +200,23 @@ class Studio(private val context: Context) {
         if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.path)?.let { compositor.setImage(SourceIds.BANNER, it) }
     }
 
-    private fun decode(uri: Uri): Bitmap? = runCatching {
+    private fun decode(uri: Uri): Bitmap? = if (Build.VERSION.SDK_INT < 28) decodeLegacy(uri) else runCatching {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val longest = maxOf(info.size.width, info.size.height)
             if (longest > 1920) d.setTargetSampleSize((longest + 1919) / 1920)
         }
+    }.getOrNull()
+
+    /** Android 8 and 8.1 have no ImageDecoder. */
+    private fun decodeLegacy(uri: Uri): Bitmap? = runCatching {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        var sample = 1
+        while (longest / sample > 1920) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
     }.getOrNull()
 
     // ------------------------------------------------------------------ going live

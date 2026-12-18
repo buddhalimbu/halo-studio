@@ -10,6 +10,7 @@ import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.OutputConfiguration
 import android.hardware.camera2.params.SessionConfiguration
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.Log
@@ -70,7 +71,7 @@ class Camera2Stream(context: Context, private val listener: Listener) {
     fun open(choice: Choice, target: Surface) {
         close()
         try {
-            manager.openCamera(choice.cameraId, executor, object : CameraDevice.StateCallback() {
+            val callback = object : CameraDevice.StateCallback() {
                 override fun onOpened(camera: CameraDevice) {
                     device = camera
                     startSession(camera, choice, target)
@@ -83,7 +84,9 @@ class Camera2Stream(context: Context, private val listener: Listener) {
                     camera.close(); if (device === camera) device = null
                     listener.onClosed(choice.cameraId, errorText(error))
                 }
-            })
+            }
+            if (Build.VERSION.SDK_INT >= 28) manager.openCamera(choice.cameraId, executor, callback)
+            else manager.openCamera(choice.cameraId, callback, handler)
         } catch (e: Exception) {
             Log.w(TAG, "openCamera failed", e)
             listener.onClosed(choice.cameraId, e.message ?: "could not open camera")
@@ -91,9 +94,7 @@ class Camera2Stream(context: Context, private val listener: Listener) {
     }
 
     private fun startSession(camera: CameraDevice, choice: Choice, target: Surface) {
-        val config = SessionConfiguration(
-            SessionConfiguration.SESSION_REGULAR, listOf(OutputConfiguration(target)), executor,
-            object : CameraCaptureSession.StateCallback() {
+        val callback = object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(s: CameraCaptureSession) {
                     session = s
                     try {
@@ -111,9 +112,15 @@ class Camera2Stream(context: Context, private val listener: Listener) {
                 override fun onConfigureFailed(s: CameraCaptureSession) {
                     listener.onClosed(choice.cameraId, "camera refused the stream configuration")
                 }
-            })
+            }
         try {
-            camera.createCaptureSession(config)
+            if (Build.VERSION.SDK_INT >= 28) {
+                camera.createCaptureSession(SessionConfiguration(
+                    SessionConfiguration.SESSION_REGULAR, listOf(OutputConfiguration(target)), executor, callback))
+            } else {
+                @Suppress("DEPRECATION")
+                camera.createCaptureSession(listOf(target), callback, handler)
+            }
         } catch (e: Exception) {
             listener.onClosed(choice.cameraId, e.message ?: "could not configure camera")
         }
@@ -127,7 +134,9 @@ class Camera2Stream(context: Context, private val listener: Listener) {
 
     fun release() { close(); thread.quitSafely() }
 
-    fun registerAvailability(cb: CameraManager.AvailabilityCallback) = manager.registerAvailabilityCallback(executor, cb)
+    fun registerAvailability(cb: CameraManager.AvailabilityCallback) =
+        if (Build.VERSION.SDK_INT >= 28) manager.registerAvailabilityCallback(executor, cb)
+        else manager.registerAvailabilityCallback(cb, handler)
     fun unregisterAvailability(cb: CameraManager.AvailabilityCallback) = manager.unregisterAvailabilityCallback(cb)
 
     private fun errorText(e: Int) = when (e) {

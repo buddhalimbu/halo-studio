@@ -19,6 +19,11 @@ crop edges, rotate, mirror, shape, border and opacity. "Fill the whole canvas" m
 the full frame. The Sources tab shows a status card for the selected input and the facecam:
 connection, received resolution, FPS, audio and a Reconnect button.
 
+## Android versions
+
+Runs on Android 8.0 (API 26) and newer. Everything in the app works from Android 8.0; Android 8.0 and 8.1
+pick photos for banners with the older image decoder.
+
 ## Modules
 
 | Module | What it does |

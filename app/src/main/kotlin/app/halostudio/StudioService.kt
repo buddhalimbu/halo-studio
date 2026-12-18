@@ -33,7 +33,8 @@ class StudioService : Service() {
         }
         val withProjection = projectionData != null
         Trail.mark("Service: startForeground")
-        startForeground(NOTIFICATION_ID, notification(), types(withProjection || hasProjection))
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification(), types(withProjection || hasProjection))
+        else startForeground(NOTIFICATION_ID, notification())
         if (withProjection) {
             // must come after startForeground with the mediaProjection type (Android 14+)
             val mpm = getSystemService(MediaProjectionManager::class.java)
@@ -50,10 +51,12 @@ class StudioService : Service() {
         return START_NOT_STICKY
     }
 
+    @androidx.annotation.RequiresApi(29)
     private fun types(projection: Boolean): Int {
         var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        // camera and microphone service types exist from Android 11; on 10 they are covered by the manifest
+        if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         if (projection) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         return t
     }
