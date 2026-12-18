@@ -45,6 +45,7 @@ class SceneStore(private val dir: File) {
             .put("borderColor", l.borderColor).put("opacity", l.opacity.toDouble())
             .put("visible", l.visible).put("locked", l.locked)
             .put("blurBars", l.blurBars).put("autoTrim", l.autoTrim)
+            .put("fillAmount", l.fillAmount.toDouble()).put("matchShape", l.matchShape)
             .put("filter", JSONObject().put("smooth", l.filter.smooth.toDouble()).put("brightness", l.filter.brightness.toDouble())
                 .put("contrast", l.filter.contrast.toDouble()).put("saturation", l.filter.saturation.toDouble())
                 .put("warmth", l.filter.warmth.toDouble()))
@@ -72,6 +73,8 @@ class SceneStore(private val dir: File) {
             visible = o.optBoolean("visible", true), locked = o.optBoolean("locked", false),
             blurBars = o.optBoolean("blurBars", true),
             autoTrim = o.optBoolean("autoTrim", o.getString("sourceId") == SourceIds.GAME),
+            fillAmount = o.optDouble("fillAmount", 0.0).toFloat(),
+            matchShape = o.optBoolean("matchShape", false),
             filter = o.optJSONObject("filter")?.let { f ->
                 VideoFilter(f.optDouble("smooth", 0.0).toFloat(), f.optDouble("brightness", 0.0).toFloat(),
                     f.optDouble("contrast", 0.0).toFloat(), f.optDouble("saturation", 0.0).toFloat(), f.optDouble("warmth", 0.0).toFloat())

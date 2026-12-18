@@ -1,4 +1,4 @@
-# Halo Studio (working name)
+# Sajilo Live
 
 Native Android live-streaming studio: a game screen, the front-camera facecam, banners, images
 and text are composited on the GPU into one 16:9 or 9:16 canvas, mixed with the microphone and
@@ -11,7 +11,7 @@ server at the same time, with an optional MP4 copy on the phone.
 |---|---|---|
 | **iPhone (AirPlay)** | iPhone > Control Center > Screen Mirroring > "Halo Studio …" | Built-in receiver. Same Wi-Fi for both phones. iPhone sound is captured too. GPL-3.0, see below. |
 | **HDMI capture card** | USB-C HDMI capture card (UVC) on this phone; console, PC or iPhone HDMI adapter into the card | Lowest, steadiest latency. Card sound joins the mix when the phone allows a second recording. |
-| **Android phone (Wi-Fi)** | Install this same app on the game phone and open the **Halo Send** icon; it finds the studio phone on the same Wi-Fi (or type the IP and port shown in the studio) | Screen as H.264 over the local network. Game sound on Android 10+ (games that block capture stay silent). |
+| **Android phone (Wi-Fi)** | Install this same app on the game phone, open it and tap **Send this phone's screen** in Sources; it finds the studio phone on the same Wi-Fi (or type the IP and port shown in the studio) | Screen as H.264 over the local network. Game sound on Android 10+ (games that block capture stay silent). |
 | **This phone's screen** | Android screen capture prompt | For games on the same phone. Follows rotation. |
 
 Whichever input is chosen feeds the **Game screen** layer, a real video layer in the scene
@@ -24,14 +24,23 @@ Fit keeps the picture's real shape inside the layer's own box (blurred copy in t
 can be turned off), Fill crops evenly, Stretch only when chosen. Black borders that mirrored
 screens send are found and removed automatically on the Game screen layer.
 
-## Banner sizes (pixels, 1080p canvas; for 720p multiply by 2/3)
+## Layouts and banner sizes (1080p canvas; for 720p multiply by 2/3)
 
-| Layout | Banner box |
-|---|---|
-| 16:9 Game + cam beside | 500 × 450 (right column, above the facecam) |
-| 16:9 Full game | 640 × 160 (top left) |
-| 9:16 Game top, cam bottom | 960 × 140 (on the divider) |
-| 9:16 Floating | 960 × 160 (top) |
+Default output is 1920 x 1080 (16:9).
+
+| Layout | Game | Facecam | Banner |
+|---|---|---|---|
+| 16:9 full game, cam above banner (default) | 1920 x 880 | 480 x 360, bottom-left of the game | 1920 x 200 along the bottom |
+| 16:9 game left, banner and cam right | 1420 x 1080 | 500 x 630 | 500 x 450 |
+| 16:9 full game, round cam | full canvas | round, corner | 640 x 160 (hidden at first) |
+| 9:16 full game on top, cam below | 1080 x 530 at first, then the game's real shape | the rest | 960 x 140 on the divider (hidden at first) |
+| 9:16 half game, half cam | 1080 x 960 (sides cut) | 1080 x 960 | 960 x 140 on the divider (hidden at first) |
+| 9:16 game over facecam (adjustable) | 1080 x 864 | 1080 x 1056 | 960 x 140 on the divider (hidden at first) |
+| 9:16 full game, round cam floating | full canvas | round, corner | 960 x 160 (hidden at first) |
+
+The Fit/Fill slider on a video layer moves between "whole picture, space around it" and "box
+filled, edges cut". "Box follows the game's shape" resizes the game box to the picture's real
+shape whenever a phone connects or rotates.
 
 The Layer tab shows the exact size for any image box. Other sizes are fitted without stretching.
 

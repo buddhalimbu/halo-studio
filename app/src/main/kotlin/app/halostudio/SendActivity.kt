@@ -160,8 +160,8 @@ class SendActivity : ComponentActivity() {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Halo Send", style = MaterialTheme.typography.headlineSmall)
-                Text("Use this on the phone you play on. Open Halo Studio on the other phone, pick " +
+                Text("Send this phone's screen", style = MaterialTheme.typography.headlineSmall)
+                Text("Use this on the phone you play on. Open Sajilo Live on the other phone, pick " +
                     "\"Android phone (Wi-Fi)\" as the game input, and keep both phones on the same Wi-Fi.",
                     style = MaterialTheme.typography.bodyMedium)
                 if (sending) {
@@ -188,7 +188,7 @@ class SendActivity : ComponentActivity() {
                 } else Text("Game sound needs Android 10 or newer on this phone; the picture still works.",
                     style = MaterialTheme.typography.bodySmall)
                 Text("Studios on this Wi-Fi", style = MaterialTheme.typography.labelLarge)
-                if (studios.isEmpty()) Text("Looking... Make sure Halo Studio is open on the other phone with \"Android phone (Wi-Fi)\" picked.",
+                if (studios.isEmpty()) Text("Looking... Make sure Sajilo Live is open on the other phone with \"Android phone (Wi-Fi)\" picked.",
                     style = MaterialTheme.typography.bodySmall)
                 studios.forEach { s ->
                     OutlinedButton(onClick = { begin(s.host, s.port, settings()) }, modifier = Modifier.fillMaxWidth()) { Text("Send to ${s.name}") }

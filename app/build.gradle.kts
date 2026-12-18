@@ -12,10 +12,11 @@ android {
         applicationId = "app.halostudio"
         minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 23
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // real phones only (x86_64 is for emulators): a smaller download
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -30,9 +31,14 @@ android {
     }
 
     buildTypes {
+        // The shared build is the optimised release build: R8 strips unused code and resources
+        // (smaller and noticeably faster than a debug build), signed with the same fixed key so it
+        // installs over earlier builds.
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -48,7 +54,8 @@ android {
         checkOnly += setOf("NewApi", "InlinedApi", "MissingPermission")
         xmlReport = true
     }
-    packaging { jniLibs { useLegacyPackaging = false } }
+    // native libraries stored compressed: smaller APK to download and share
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 dependencies {
@@ -67,7 +74,6 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material.icons)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
 }

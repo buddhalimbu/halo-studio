@@ -66,10 +66,10 @@ class Studio(private val context: Context) {
 
     // ---- inputs
     // created only when used: below Android 8.0 the AirPlay code isn't loaded at all
-    val airplayReceiver by lazy { AirPlayReceiver(context, deviceName = "Halo Studio ${Build.MODEL}".take(40)) }
+    val airplayReceiver by lazy { AirPlayReceiver(context, deviceName = "Sajilo Live ${Build.MODEL}".take(40)) }
     val airplay by lazy { AirPlaySource(airplayReceiver) }
     val hdmi = HdmiCaptureSource(context)
-    val mirror = MirrorReceiver(context, "Halo Studio ${Build.MODEL}".take(40))
+    val mirror = MirrorReceiver(context, "Sajilo Live ${Build.MODEL}".take(40))
     val screen = ScreenCaptureSource(context)
     val facecam = FacecamSource(context)
     val chat = ChatHub(context)
@@ -94,7 +94,7 @@ class Studio(private val context: Context) {
     private val usbAudio = UsbAudioInput(context)
 
     // ---- scene and output
-    private val _scene = MutableStateFlow(Presets.landscapeClassic())
+    private val _scene = MutableStateFlow(Presets.landscapeGame())
     val scene: StateFlow<Scene> = _scene
     private val _format = MutableStateFlow(OutputFormat())
     val format: StateFlow<OutputFormat> = _format
@@ -125,6 +125,7 @@ class Studio(private val context: Context) {
         mixer.start()
         restoreImages()
         chat.onNew = { main.post { refreshChatOverlay() } }
+        main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
         Trail.mark("game input select")
         selectGame(savedGame())
     }
@@ -146,6 +147,7 @@ class Studio(private val context: Context) {
         boundGame?.unbind(); boundGame = null
         facecam.unbind()
         chat.stopYouTube(); chat.stopFacebook()
+        main.removeCallbacks(shapeWatch)
         mixer.stop()
         compositor.stop()
     }
@@ -170,11 +172,63 @@ class Studio(private val context: Context) {
 
     // ------------------------------------------------------------------ scene editing
 
-    fun setScene(s: Scene) {
+    fun setScene(scene: Scene) {
+        val turn = _facecamTurn.value
+        val s = if (scene.layers.none { it.sourceId == SourceIds.FACECAM && it.rotation != turn }) scene
+                else scene.copy(layers = scene.layers.map { if (it.sourceId == SourceIds.FACECAM) it.copy(rotation = turn) else it })
+        if (s.id != _scene.value.id) shapeSeen = 0f
         _scene.value = s
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))
         if (s.layer(CHAT_LAYER)?.box != chatBox) refreshChatOverlay()
+    }
+
+    // ------------------------------------------------------------------ game shape
+
+    @Volatile private var shapeSeen = 0f
+
+    /**
+     * Once a second: when the game picture's real shape changes (a phone connects, rotates, or
+     * its black borders are found), layers marked "follow the game's shape" get a box of that shape.
+     */
+    private val shapeWatch = object : Runnable {
+        override fun run() {
+            if (!started) return
+            main.postDelayed(this, 1000)
+            val g = _scene.value.layers.firstOrNull { it.sourceId == SourceIds.GAME && it.kind == LayerKind.VIDEO && it.matchShape } ?: return
+            val a = compositor.pictureAspect(SourceIds.GAME, g.autoTrim) ?: return
+            if (shapeSeen > 0f && kotlin.math.abs(a - shapeSeen) / shapeSeen < 0.03f) return
+            shapeSeen = a
+            setScene(Presets.matchShape(_scene.value, g.id, a, _format.value))
+        }
+    }
+
+    /** Makes the game box the same shape as the game picture now (the Layer tab's button). */
+    fun matchGameShape(layerId: String) {
+        val l = _scene.value.layer(layerId) ?: return
+        val a = compositor.pictureAspect(l.sourceId, l.autoTrim) ?: return
+        setScene(Presets.matchShape(_scene.value, layerId, a, _format.value))
+    }
+
+    /** True once the game picture's shape is known, so the match button can work. */
+    fun gameShapeKnown() = compositor.pictureAspect(SourceIds.GAME, false) != null
+
+    // ------------------------------------------------------------------ facecam direction
+
+    private val _facecamTurn = MutableStateFlow(prefs.getInt("facecamTurn", 0))
+    /** 0 = vertical picture (phone standing up); 90 or 270 = horizontal picture (phone on its side). */
+    val facecamTurn: StateFlow<Int> = _facecamTurn
+
+    fun setFacecamTurn(deg: Int) {
+        _facecamTurn.value = deg
+        prefs.edit().putInt("facecamTurn", deg).apply()
+        setScene(_scene.value)
+    }
+
+    /** Switching 16:9 / 9:16 picks that shape's first layout so the boxes fit the canvas. */
+    fun setOrientation(o: Orientation) {
+        if (engine.isRunning || o == _scene.value.orientation) return
+        setScene(Presets.defaultFor(o))
     }
 
     /** Moves the divider between the game (top) and the facecam (bottom) in the stacked layouts. */
@@ -243,17 +297,27 @@ class Studio(private val context: Context) {
         if (on) facecam.bind(compositor.sinkFor(SourceIds.FACECAM)) else facecam.unbind()
     }
 
-    // ------------------------------------------------------------------ be right back
+    // ------------------------------------------------------------------ starting soon / be right back
 
-    private val _brb = MutableStateFlow(false)
-    val brb: StateFlow<Boolean> = _brb
+    enum class Cover(val text: String) { STARTING("Stream starting soon"), BRB("Be right back") }
 
-    /** Covers the whole stream with a "Be right back" card, for when you step away or type a password. */
-    fun setBeRightBack(on: Boolean, text: String = "Be right back") {
-        _brb.value = on
+    private val _cover = MutableStateFlow<Cover?>(null)
+    val cover: StateFlow<Cover?> = _cover
+    private var gainBeforeCover = 1f
+
+    /**
+     * Covers the whole stream with a "Stream starting soon" or "Be right back" card and mutes
+     * every sound (mic, game, phone) until it is taken off. null takes it off.
+     */
+    fun setCover(c: Cover?) {
+        val was = _cover.value
+        if (was == c) return
+        if (was == null && c != null) { gainBeforeCover = mixer.masterGain; mixer.masterGain = 0f }
+        if (was != null && c == null) mixer.masterGain = gainBeforeCover
+        _cover.value = c
         val without = _scene.value.remove(BRB_LAYER)
-        setScene(if (!on) without else without.add(Layer(BRB_LAYER, "Be right back", LayerKind.TEXT, BRB_LAYER, NRect.FULL,
-            locked = true, textStyle = TextStyle(text = text, sizeFraction = 0.08f, backgroundArgb = 0xF0101318.toInt()))))
+        setScene(if (c == null) without else without.add(Layer(BRB_LAYER, c.text, LayerKind.TEXT, BRB_LAYER, NRect.FULL,
+            locked = true, textStyle = TextStyle(text = c.text, sizeFraction = 0.08f, backgroundArgb = 0xF0101318.toInt()))))
     }
 
     // ------------------------------------------------------------------ chat overlay
@@ -333,15 +397,15 @@ class Studio(private val context: Context) {
     }
 
     /** Returns null when live started, or a sentence saying what to fix. */
-    fun goLive(videoBitrate: Int, record: Boolean): String? {
+    fun goLive(videoBitrate: Int, record: Boolean, recordOnly: Boolean = false): String? {
         if (engine.isRunning) return null
-        val dests = _destinations.value.filter { it.enabled }
+        val dests = if (recordOnly) emptyList() else _destinations.value.filter { it.enabled }
         if (dests.isEmpty() && !record) return "Turn on at least one platform, or turn on recording"
         dests.firstNotNullOfOrNull { it.problem() }?.let { return it }
         val f = _format.value
         var target: RecordTarget? = null
         return try {
-            if (record) target = makeRecordTarget() ?: return "Can't create the recording file on this phone"
+            if (record || recordOnly) target = makeRecordTarget() ?: return "Can't create the recording file on this phone"
             val surface = engine.start(BroadcastEngine.Settings(f.width, f.height, f.fps, videoBitrate), dests,
                 target?.pfd?.fileDescriptor, target?.path)
             recordTarget = target
@@ -363,19 +427,19 @@ class Studio(private val context: Context) {
     /** Where the last recording went, in words. */
     var lastRecording: String = ""; private set
 
-    /** Movies/Halo Studio in the gallery on Android 10+; the app's own Movies folder before that. */
+    /** Movies/Sajilo Live in the gallery on Android 10+; the app's own Movies folder before that. */
     private fun makeRecordTarget(): RecordTarget? = runCatching {
-        val name = "HaloStudio_${java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())}.mp4"
+        val name = "SajiloLive_${java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())}.mp4"
         if (Build.VERSION.SDK_INT >= 29) {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, name)
                 put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Halo Studio")
+                put(android.provider.MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Sajilo Live")
             }
             val uri = context.contentResolver.insert(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching null
-            RecordTarget(context.contentResolver.openFileDescriptor(uri, "rw"), null, "Gallery > Movies > Halo Studio")
+            RecordTarget(context.contentResolver.openFileDescriptor(uri, "rw"), null, "Gallery > Movies > Sajilo Live")
         } else {
-            val dir = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES) ?: context.filesDir, "Halo Studio").apply { mkdirs() }
+            val dir = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_MOVIES) ?: context.filesDir, "Sajilo Live").apply { mkdirs() }
             val file = File(dir, name)
             if (Build.VERSION.SDK_INT >= 26) RecordTarget(android.os.ParcelFileDescriptor.open(file,
                 android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_CREATE), null, file.path)

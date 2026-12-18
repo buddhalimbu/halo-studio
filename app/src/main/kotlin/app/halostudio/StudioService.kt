@@ -162,8 +162,8 @@ class StudioService : Service() {
             val stop = PendingIntent.getService(context, 1, Intent(context, StudioService::class.java).setAction(ACTION_STOP), flags)
             val live = context.studio().engine.isRunning
             return NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher)
-                .setContentTitle(if (live) "You're live" else "Halo Studio is ready")
+                .setSmallIcon(R.drawable.ic_stat_live)
+                .setContentTitle(if (live) "You're live" else "Sajilo Live is ready")
                 .setContentText(if (live) "Tap to open the studio" else "Camera, mic and game input keep running in the background")
                 .setContentIntent(open)
                 .setOngoing(true)

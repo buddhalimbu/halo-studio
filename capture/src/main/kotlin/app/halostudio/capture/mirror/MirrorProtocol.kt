@@ -33,9 +33,9 @@ object MirrorProtocol {
     fun writeHeader(out: DataOutputStream) { out.writeInt(MAGIC); out.writeInt(VERSION) }
 
     fun readHeader(inp: DataInputStream) {
-        if (inp.readInt() != MAGIC) throw IOException("not a Halo Send stream")
+        if (inp.readInt() != MAGIC) throw IOException("not a Sajilo Live screen stream")
         val v = inp.readInt()
-        if (v != VERSION) throw IOException("Halo Send on the other phone is a different version ($v); install the same build on both phones")
+        if (v != VERSION) throw IOException("Sajilo Live on the other phone is a different version ($v); install the same build on both phones")
     }
 
     fun write(out: DataOutputStream, type: Int, flags: Int, ptsUs: Long, data: ByteArray, off: Int = 0, len: Int = data.size) {

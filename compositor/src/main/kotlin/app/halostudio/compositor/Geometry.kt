@@ -58,12 +58,26 @@ object Geometry {
                 v0 = c.top + ch * (1f - keep) * (0.5f + 0.5f * panY)
                 v1 = v0 + ch * keep
             }
-            FitMode.FIT -> if (contentAspect > boxAspect) {
-                val h = boxW / contentAspect
-                qy0 = by0 + (boxH - h) / 2f; qy1 = qy0 + h
-            } else {
-                val w = boxH * contentAspect
-                qx0 = bx0 + (boxW - w) / 2f; qx1 = qx0 + w
+            // fillAmount slides from Fit (0: whole picture, space around it) to Fill (1: box filled, edges cut)
+            FitMode.FIT -> {
+                val t = layer.fillAmount.coerceIn(0f, 1f)
+                if (contentAspect > boxAspect) {               // picture wider than the box
+                    val h = boxW / contentAspect + t * (boxH - boxW / contentAspect)
+                    qy0 = by0 + (boxH - h) / 2f; qy1 = qy0 + h
+                    val keep = boxW / (h * contentAspect)
+                    if (keep < 0.999f) {
+                        u0 = c.left + cw * (1f - keep) * (0.5f + 0.5f * panX)
+                        u1 = u0 + cw * keep
+                    }
+                } else {                                        // picture taller than the box
+                    val w = boxH * contentAspect + t * (boxW - boxH * contentAspect)
+                    qx0 = bx0 + (boxW - w) / 2f; qx1 = qx0 + w
+                    val keep = boxH / (w / contentAspect)
+                    if (keep < 0.999f) {
+                        v0 = c.top + ch * (1f - keep) * (0.5f + 0.5f * panY)
+                        v1 = v0 + ch * keep
+                    }
+                }
             }
         }
 

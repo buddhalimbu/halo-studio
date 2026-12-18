@@ -4,3 +4,7 @@
 -keep class * implements io.github.jqssun.airplay.bridge.LogListener { *; }
 -keep class com.serenegiant.** { *; }
 -keep class com.herohan.** { *; }
+
+# Keep class and method names so a crash report stays readable (shrinking still removes unused code).
+-dontobfuscate
+-keep class app.halostudio.airplay.** { *; }

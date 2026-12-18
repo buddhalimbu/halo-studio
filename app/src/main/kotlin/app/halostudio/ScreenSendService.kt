@@ -46,7 +46,7 @@ class ScreenSendService : Service() {
             shortSide = intent.getIntExtra(EXTRA_SHORT, 1080), fps = intent.getIntExtra(EXTRA_FPS, 60),
             bitrate = intent.getIntExtra(EXTRA_BITRATE, 8_000_000), sound = intent.getBooleanExtra(EXTRA_SOUND, true))
 
-        val n = notification("Sending this screen to Halo Studio")
+        val n = notification("Sending this screen to Sajilo Live")
         // the media projection type must be in place before the projection is used (Android 10+)
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         else startForeground(ID, n)
@@ -103,8 +103,8 @@ class ScreenSendService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, SendActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, ScreenSendService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle("Halo Send")
+            .setSmallIcon(R.drawable.ic_stat_live)
+            .setContentTitle("Sajilo Live: sending screen")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

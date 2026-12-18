@@ -30,7 +30,7 @@ object CrashReport {
                 val sw = StringWriter()
                 error.printStackTrace(PrintWriter(sw))
                 val text = buildString {
-                    appendLine("Halo Studio crash report")
+                    appendLine("Sajilo Live crash report")
                     appendLine(header(app))
                     appendLine("Thread: ${thread.name}")
                     appendLine()
@@ -78,7 +78,7 @@ object CrashReport {
         if (!bad) { prefs.edit().putLong(SEEN, info.timestamp).apply(); return null }
         val when_ = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(info.timestamp))
         return buildString {
-            appendLine("Halo Studio crash report")
+            appendLine("Sajilo Live crash report")
             appendLine(header(context))
             appendLine("How the last run ended: ${reasonName(info.reason)} at $when_")
             appendLine("Status: ${info.status}  Description: ${info.description ?: "-"}")

@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
         }
         val title = TextView(this).apply {
-            setText("Halo Studio closed unexpectedly last time. Copy this report and send it so it can be fixed.")
+            setText("Sajilo Live closed unexpectedly last time. Copy this report and send it so it can be fixed.")
             textSize = 16f
             setTextColor(Color.WHITE)
             setPadding(0, 0, 0, pad)
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         val copy = Button(this).apply {
             setText("Copy report")
             setOnClickListener {
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Halo Studio crash report", report))
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Sajilo Live crash report", report))
                 Toast.makeText(this@MainActivity, "Report copied", Toast.LENGTH_SHORT).show()
             }
         }

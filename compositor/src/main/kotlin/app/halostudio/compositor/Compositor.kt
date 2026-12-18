@@ -100,6 +100,19 @@ class Compositor {
 
     fun removeSink(sourceId: String) = runSync { sinks.remove(sourceId)?.release() }
 
+    /**
+     * Shape (width / height) of what a video source shows right now, with the black borders the
+     * sender adds left out when [trimmed]. null until the first frame arrives.
+     */
+    fun pictureAspect(sourceId: String, trimmed: Boolean): Float? {
+        val s = sinks[sourceId] ?: return null
+        if (!s.hasFrame || s.contentW <= 0 || s.contentH <= 0) return null
+        val t = if (trimmed) s.trim else null
+        val pw = s.contentW * (t?.width ?: 1f)
+        val ph = s.contentH * (t?.height ?: 1f)
+        return if (ph > 0f) pw / ph else null
+    }
+
     /** Picture for IMAGE layers (banner, logo, overlay). null removes it. */
     fun setImage(sourceId: String, bitmap: Bitmap?) {
         handler.post {

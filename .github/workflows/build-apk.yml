@@ -47,8 +47,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --continue --stacktrace
+      - name: Build optimised APK
+        run: ./gradlew assembleRelease --continue --stacktrace
 
       - name: Check API levels used without a version check
         continue-on-error: true
@@ -87,8 +87,8 @@ jobs:
         id: apk
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          NAME="HaloStudio-${VERSION}-build${{ github.run_number }}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
+          NAME="SajiloLive-${VERSION}-build${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -105,5 +105,5 @@ jobs:
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
             --target "${{ github.sha }}" \
-            --title "Halo Studio ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
-            --notes "Debug-signed APK built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
+            --title "Sajilo Live ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
+            --notes "Optimised APK, signed with the same fixed key as earlier builds so it installs over them. Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."

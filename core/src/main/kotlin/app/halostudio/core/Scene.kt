@@ -10,7 +10,7 @@ enum class Resolution(val longSide: Int, val shortSide: Int, val label: String) 
 
 data class OutputFormat(
     val orientation: Orientation = Orientation.LANDSCAPE,
-    val resolution: Resolution = Resolution.HD_720,
+    val resolution: Resolution = Resolution.FHD_1080,
     val fps: Int = 30,
 ) {
     val width get() = if (orientation == Orientation.LANDSCAPE) resolution.longSide else resolution.shortSide
@@ -121,6 +121,10 @@ data class Layer(
     val autoTrim: Boolean = false,
     /** Video only: colour and beauty adjustments. */
     val filter: VideoFilter = VideoFilter.NONE,
+    /** FIT only: 0 = whole picture with space around it, 1 = box filled (edges cut); in between = some of each. */
+    val fillAmount: Float = 0f,
+    /** Video only: the box's height follows the picture's real shape whenever the source changes. */
+    val matchShape: Boolean = false,
 )
 
 /** Layers draw in list order: first = bottom. */

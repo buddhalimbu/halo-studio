@@ -10,6 +10,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -37,7 +39,7 @@ fun GoLivePanel(studio: Studio) {
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(0) }
     val running = remember(state, busy) { studio.engine.isRunning }
-    val brb by studio.brb.collectAsState()
+    val cover by studio.cover.collectAsState()
     var elapsed by remember { mutableStateOf(0L) }
     LaunchedEffect(running) {
         while (running) {
@@ -78,17 +80,25 @@ fun GoLivePanel(studio: Studio) {
         if (!running) Button(onClick = {
             error = studio.goLive((bitrateMbps * 1_000_000).toInt(), record) ?: ""
             busy++
-        }, modifier = Modifier.fillMaxWidth()) { Text(if (dests.any { it.enabled }) "Go live" else "Start recording") }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Go live") }
         else Button(onClick = { studio.stopLive(); busy++ }, colors = ButtonDefaults.buttonColors(containerColor = LiveRed), modifier = Modifier.fillMaxWidth()) {
-            Text("End stream  ${clock(elapsed)}  ${state.videoKbps} kbps")
+            Text((if (state.live) "End stream" else "Stop recording") + "  ${clock(elapsed)}  ${state.videoKbps} kbps")
         }
         if (!running && studio.lastRecording.isNotEmpty())
             Text("Last recording saved to ${studio.lastRecording}", style = MaterialTheme.typography.bodySmall)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Be right back screen", modifier = Modifier.weight(1f))
-            Switch(brb, { studio.setBeRightBack(it) })
+        if (!running) OutlinedButton(onClick = {
+            error = studio.goLive((bitrateMbps * 1_000_000).toInt(), record = true, recordOnly = true) ?: ""
+            busy++
+        }, modifier = Modifier.fillMaxWidth()) { Text("Record only (no live)") }
+        Label("Break screens")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Studio.Cover.entries.forEach { c ->
+                FilterChip(cover == c, { studio.setCover(if (cover == c) null else c) }, label = { Text(c.text) })
+            }
         }
-        Text("Covers the whole stream, for breaks or when you type a password.", style = MaterialTheme.typography.bodySmall)
+        Text(if (cover != null) "Viewers see \"${cover!!.text}\" and hear nothing. Tap it again to come back."
+             else "Covers the whole stream and mutes the mic and game sound, for breaks or when you type a password.",
+            style = MaterialTheme.typography.bodySmall)
     }
 }
 

@@ -286,7 +286,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
                 sink?.fps?.takeIf { it > 0f } ?: fps.toFloat(), "H.264", kbps, audio, "Mirroring ${sender.ifEmpty { "the game phone" }}")
             connected -> SourceStatus(ConnectionState.CONNECTING, sender, message = "Game phone connected, waiting for its screen")
             else -> SourceStatus(ConnectionState.WAITING, deviceName, message =
-                "On the game phone open Halo Send and pick \"$deviceName\". Both phones must be on the same Wi-Fi" +
+                "On the game phone open Sajilo Live, tap Send this phone's screen and pick \"$deviceName\". Both phones must be on the same Wi-Fi" +
                     (if (addr != null && port > 0) ". If it isn't listed, type $addr:$port" else ""))
         }
     }
