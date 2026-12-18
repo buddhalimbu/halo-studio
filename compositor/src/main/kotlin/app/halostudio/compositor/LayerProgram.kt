@@ -51,7 +51,7 @@ class LayerProgram(private val external: Boolean) {
             }"""
         val fs = """#version 300 es
             $ext
-            precision mediump float;
+            precision highp float;   // uQuad is shared with the vertex shader: precisions must match (Mali refuses to link otherwise)
             in vec2 vTex;
             in vec2 vLocal;
             uniform $sampler sTex;

@@ -32,7 +32,7 @@ jobs:
       - name: Publish APK as a release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Halo Studio build ${{ github.run_number }}
+          tag_name: airplay-build-${{ github.run_number }}
+          name: Halo Studio (AirPlay) build ${{ github.run_number }}
           prerelease: true
           files: HaloStudio-debug.apk
