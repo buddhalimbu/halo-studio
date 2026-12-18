@@ -1,5 +1,6 @@
 package app.halostudio.compositor
 
+import app.halostudio.core.Trail
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
@@ -43,8 +44,11 @@ class Compositor {
     private val thread = HandlerThread("Compositor").apply { start() }
     private val handler = Handler(thread.looper)
     private lateinit var egl: EglCore
-    private lateinit var oesProgram: LayerProgram
-    private lateinit var bitmapProgram: LayerProgram
+    private var oesProgram: LayerProgram? = null
+    private var bitmapProgram: LayerProgram? = null
+
+    /** Set when this phone's graphics driver refused the layer shaders; layers are then not drawn. */
+    @Volatile var initError: String? = null; private set
 
     @Volatile var scene: Scene? = null
     @Volatile var format = OutputFormat()
@@ -72,8 +76,16 @@ class Compositor {
     init {
         runSync {
             egl = EglCore()
-            oesProgram = LayerProgram(external = true)
-            bitmapProgram = LayerProgram(external = false)
+            try {
+                oesProgram = LayerProgram(external = true)
+                bitmapProgram = LayerProgram(external = false)
+            } catch (t: Throwable) {
+                // keep the app open; the preview stays empty and the reason is kept for the crash/trail report
+                initError = t.message ?: t.toString()
+                Trail.mark("Compositor: shaders failed: $initError")
+                android.util.Log.e("Compositor", "layer shaders failed", t)
+                oesProgram?.release(); oesProgram = null; bitmapProgram = null
+            }
         }
     }
 
@@ -134,7 +146,7 @@ class Compositor {
             texts.values.forEach { it.second.delete() }; texts.clear()
             egl.makeCurrent()
             egl.destroy(encoderSurface); egl.destroy(previewSurface)
-            oesProgram.release(); bitmapProgram.release()
+            oesProgram?.release(); bitmapProgram?.release()
             egl.release()
         }
         thread.quitSafely()
@@ -211,13 +223,13 @@ class Compositor {
                     val sink = sinks[layer.sourceId] ?: continue
                     if (!sink.hasFrame) continue
                     val plan = Geometry.plan(layer, sink.contentW, sink.contentH, w, h)
-                    oesProgram.draw(sink.texture, sink.matrix, plan, layer.rotation, w, h,
+                    oesProgram?.draw(sink.texture, sink.matrix, plan, layer.rotation, w, h,
                         radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
                 }
                 LayerKind.IMAGE -> {
                     val img = images[layer.sourceId] ?: continue
                     val plan = Geometry.plan(layer, img.width, img.height, w, h)
-                    bitmapProgram.draw(img.texture, identity, plan, layer.rotation, w, h,
+                    bitmapProgram?.draw(img.texture, identity, plan, layer.rotation, w, h,
                         radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
                 }
                 LayerKind.TEXT -> {
@@ -225,7 +237,7 @@ class Compositor {
                     val img = textImage(layer, style, w, h)
                     val plan = Geometry.plan(layer.copy(fit = FitMode.STRETCH, crop = NRect.FULL,
                         zoom = 1f, rotation = 0, mirror = false), img.width, img.height, w, h)
-                    bitmapProgram.draw(img.texture, identity, plan, 0, w, h,
+                    bitmapProgram?.draw(img.texture, identity, plan, 0, w, h,
                         radius(layer, plan, scale), layer.borderWidth * scale, layer.borderColor, layer.opacity)
                 }
             }

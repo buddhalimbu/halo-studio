@@ -31,7 +31,7 @@ class LayerProgram(private val external: Boolean) {
         val vs = """#version 300 es
 layout(location = 0) in vec2 aCorner;   // 0..1
 uniform vec2 uCanvas;                    // output size, px
-uniform vec4 uQuad;                      // x0,y0,x1,y1 px, top-left origin
+uniform highp vec4 uQuad;                // x0,y0,x1,y1 px, top-left origin (same precision in both stages)
 uniform vec4 uUv;                        // u0,v0,u1,v1 window in the upright picture, top-left origin
 uniform int uRot;                        // clockwise picture rotation: 0,1,2,3 quarter turns
 uniform mat4 uTexMatrix;
@@ -52,11 +52,11 @@ void main() {
 }"""
         val fs = """#version 300 es
 $ext
-precision mediump float;
+precision highp float;   // pixel sizes; must also match uQuad's precision in the vertex stage
 in vec2 vTex;
 in vec2 vLocal;
 uniform $sampler sTex;
-uniform vec4 uQuad;
+uniform highp vec4 uQuad;
 uniform float uRadius;
 uniform float uBorder;
 uniform vec4 uBorderColor;   // premultiplied
@@ -134,7 +134,11 @@ void main() {
         GLES30.glLinkProgram(p)
         val ok = IntArray(1)
         GLES30.glGetProgramiv(p, GLES30.GL_LINK_STATUS, ok, 0)
-        check(ok[0] != 0) { "program link failed: ${GLES30.glGetProgramInfoLog(p)}" }
+        if (ok[0] == 0) {
+            val log = GLES30.glGetProgramInfoLog(p)
+            GLES30.glDeleteProgram(p); GLES30.glDeleteShader(vs); GLES30.glDeleteShader(fs)
+            error("program link failed: $log")
+        }
         GLES30.glDeleteShader(vs); GLES30.glDeleteShader(fs)
         return p
     }
