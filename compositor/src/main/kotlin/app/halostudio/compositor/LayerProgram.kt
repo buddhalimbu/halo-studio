@@ -32,6 +32,8 @@ class LayerProgram(private val external: Boolean) {
     private val uBlur: Int
     private val uStep: Int
     private val uDim: Int
+    private val uCut: Int
+    private val uBgMap: Int
     private val vao: Int
 
     init {
@@ -47,10 +49,12 @@ uniform mat4 uTexMatrix;
 uniform float uFlipY;
 out vec2 vTex;
 out vec2 vLocal;
+out vec2 vDisp;
 void main() {
     vec2 p = mix(uQuad.xy, uQuad.zw, aCorner);
     gl_Position = vec4(p.x / uCanvas.x * 2.0 - 1.0, 1.0 - p.y / uCanvas.y * 2.0, 0.0, 1.0);
     vec2 d = mix(uUv.xy, uUv.zw, aCorner);          // displayed (upright) coordinates
+    vDisp = d;
     vec2 s = d;                                      // -> stored picture coordinates
     if (uRot == 1) s = vec2(d.y, 1.0 - d.x);
     else if (uRot == 2) s = vec2(1.0 - d.x, 1.0 - d.y);
@@ -64,7 +68,12 @@ $ext
 precision highp float;   // pixel sizes; must also match uQuad's precision in the vertex stage
 in vec2 vTex;
 in vec2 vLocal;
+in vec2 vDisp;
 uniform $sampler sTex;
+uniform sampler2D sMask;     // person cutout, displayed picture coordinates, 1 = person
+uniform sampler2D sBg;       // picture shown behind the person
+uniform float uCut;          // 1 = replace the background
+uniform vec4 uBgMap;         // scale.xy, offset.zw: displayed coords -> background picture coords (fills, no stretch)
 uniform highp vec4 uQuad;
 uniform float uRadius;
 uniform float uBorder;
@@ -126,6 +135,11 @@ void main() {
         rgb += vec3(0.08, 0.02, -0.08) * uWarm;
         c.rgb = clamp(rgb, 0.0, 1.0) * c.a;
     }
+    if (uCut > 0.5) {
+        float person = smoothstep(0.35, 0.75, texture(sMask, vDisp).r);
+        vec4 bg = texture(sBg, vDisp * uBgMap.xy + uBgMap.zw);
+        c = mix(bg, c, person);
+    }
     if (uBorder > 0.0) c = mix(c, uBorderColor, clamp(d + uBorder + 0.5, 0.0, 1.0));
     outColor = c * (mask * uOpacity);
 }"""
@@ -148,6 +162,13 @@ void main() {
         uBlur = GLES30.glGetUniformLocation(program, "uBlur")
         uStep = GLES30.glGetUniformLocation(program, "uStep")
         uDim = GLES30.glGetUniformLocation(program, "uDim")
+        uCut = GLES30.glGetUniformLocation(program, "uCut")
+        uBgMap = GLES30.glGetUniformLocation(program, "uBgMap")
+        GLES30.glUseProgram(program)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "sTex"), 0)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "sMask"), 1)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "sBg"), 2)
+        GLES30.glUseProgram(0)
 
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(corners)
@@ -167,6 +188,9 @@ void main() {
         texture: Int, texMatrix: FloatArray, plan: DrawPlan, rotation: Int, canvasW: Int, canvasH: Int,
         radiusPx: Float, borderPx: Float, borderArgb: Int, opacity: Float,
         filter: VideoFilter = VideoFilter.NONE, blur: Float = 0f, dim: Float = 0f, step: Float = 0.0015f,
+        /** Texture rows start at the bottom (video frames, and pictures drawn into the studio's own buffers). */
+        flipY: Boolean = external,
+        cut: Cutout? = null,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -176,7 +200,16 @@ void main() {
         GLES30.glUniform4f(uUv, plan.u0, plan.v0, plan.u1, plan.v1)
         GLES30.glUniform1i(uRot, ((rotation / 90) % 4 + 4) % 4)
         GLES30.glUniformMatrix4fv(uTexMatrix, 1, false, texMatrix, 0)
-        GLES30.glUniform1f(uFlipY, if (external) 1f else 0f)
+        GLES30.glUniform1f(uFlipY, if (flipY) 1f else 0f)
+        if (cut != null) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, cut.maskTexture)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, cut.bgTexture)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+            GLES30.glUniform1f(uCut, 1f)
+            GLES30.glUniform4f(uBgMap, cut.scaleX, cut.scaleY, cut.offsetX, cut.offsetY)
+        } else GLES30.glUniform1f(uCut, 0f)
         GLES30.glUniform1f(uRadius, radiusPx)
         GLES30.glUniform1f(uBorder, borderPx)
         val a = ((borderArgb ushr 24) and 0xFF) / 255f
@@ -198,6 +231,9 @@ void main() {
     }
 
     fun release() = GLES30.glDeleteProgram(program)
+
+    /** Background swap for one draw: the person cutout and the picture to put behind it. */
+    class Cutout(val maskTexture: Int, val bgTexture: Int, val scaleX: Float, val scaleY: Float, val offsetX: Float, val offsetY: Float)
 
     private fun link(vsSrc: String, fsSrc: String): Int {
         val vs = compile(GLES30.GL_VERTEX_SHADER, vsSrc)

@@ -11,6 +11,8 @@ object SourceIds {
     const val BANNER = "banner"
     /** Photo shown in the facecam box while the facecam is hidden or the camera is off. */
     const val FACECAM_PHOTO = "facecam-photo"
+    /** Picture shown behind the person when the facecam background swap is on. */
+    const val FACECAM_BG = "facecam-bg"
     /** Viewer chat drawn on the stream. */
     const val CHAT = "chat"
 }

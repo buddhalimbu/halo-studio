@@ -32,9 +32,31 @@ class AudioMixer {
     private class Slot(val input: AudioInput) {
         @Volatile var gain = 1f
         @Volatile var muted = false
+        /** Hold this input back by this many frames (the voice delay that matches the game picture). */
+        @Volatile var delayFrames = 0
         var running = false
         var peak = 0f
         val buf = ShortArray(PcmFormat.BLOCK_FRAMES * PcmFormat.CHANNELS)
+        // delay line: written with every block, read [delayFrames] behind
+        private var line = ShortArray(0)
+        private var writePos = 0   // in samples
+        private var lineFrames = 0
+
+        /** Replaces [buf]'s contents with the audio from [delayFrames] ago (silence until the line fills). */
+        fun delay(frames: Int) {
+            val d = delayFrames
+            val ch = PcmFormat.CHANNELS
+            if (d <= 0) { if (line.isNotEmpty()) { line = ShortArray(0); lineFrames = 0; writePos = 0 }; return }
+            val need = d + frames
+            if (lineFrames != need) { line = ShortArray(need * ch); lineFrames = need; writePos = 0 }
+            val n = frames * ch
+            val size = line.size
+            // write the new block, then read the block that is d frames older
+            for (i in 0 until n) line[(writePos + i) % size] = buf[i]
+            val readPos = ((writePos - d * ch) % size + size) % size
+            for (i in 0 until n) buf[i] = line[(readPos + i) % size]
+            writePos = (writePos + n) % size
+        }
     }
 
     private val slots = java.util.concurrent.CopyOnWriteArrayList<Slot>()
@@ -48,7 +70,10 @@ class AudioMixer {
 
     fun add(input: AudioInput, gain: Float = 1f) {
         if (slots.any { it.input.id == input.id }) return
-        slots += Slot(input).also { it.gain = gain }
+        slots += Slot(input).also { sl ->
+            sl.gain = gain
+            pendingDelay[input.id]?.let { ms -> sl.delayFrames = (ms * PcmFormat.SAMPLE_RATE / 1000L).toInt() }
+        }
         publish()
     }
 
@@ -66,6 +91,13 @@ class AudioMixer {
 
     fun setGain(id: String, gain: Float) { slots.find { it.input.id == id }?.gain = gain.coerceIn(0f, 4f); publish() }
     fun setMuted(id: String, muted: Boolean) { slots.find { it.input.id == id }?.muted = muted; publish() }
+
+    /** Holds one input back by [ms] milliseconds (0 = live). */
+    fun setDelay(id: String, ms: Int) {
+        pendingDelay[id] = ms
+        slots.find { it.input.id == id }?.delayFrames = (ms.coerceIn(0, 1000) * PcmFormat.SAMPLE_RATE / 1000L).toInt()
+    }
+    private val pendingDelay = java.util.concurrent.ConcurrentHashMap<String, Int>()
     fun setOutput(out: Output?) { output = out }
 
     fun start() {
@@ -90,6 +122,7 @@ class AudioMixer {
         var nextNs = SystemClock.elapsedRealtimeNanos()
         var framesOut = 0L
         var startUs = -1L
+        var lastPtsUs = Long.MIN_VALUE
         var lastPublish = 0L
 
         while (running) {
@@ -103,6 +136,7 @@ class AudioMixer {
                 if (!s.running) continue
                 // a muted clock input is still read so the loop keeps its pace and the mic buffer doesn't overflow
                 s.input.read(s.buf, frames)
+                s.delay(frames)
                 var peak = 0
                 for (i in 0 until n) peak = max(peak, abs(s.buf[i].toInt()))
                 s.peak = peak / 32768f
@@ -121,9 +155,20 @@ class AudioMixer {
                 else if (wait < -200_000_000L) nextNs = SystemClock.elapsedRealtimeNanos() // fell far behind: resync
             } else nextNs = SystemClock.elapsedRealtimeNanos()
 
-            // timestamps come from a sample counter so they never jitter; the base is the start time
-            if (startUs < 0) startUs = System.nanoTime() / 1000
-            val ptsUs = startUs + framesOut * 1_000_000L / PcmFormat.SAMPLE_RATE
+            // Timestamps come from a sample counter so they never jitter, tied to the real clock:
+            // this block was captured about one block ago. If the count drifts more than 40 ms from
+            // the clock (a hiccup, or the mic's own clock running slightly fast or slow), it is
+            // re-anchored, so sound never slowly slides away from the picture.
+            val realUs = System.nanoTime() / 1000 - blockNs / 1000
+            if (startUs < 0) startUs = realUs
+            var ptsUs = startUs + framesOut * 1_000_000L / PcmFormat.SAMPLE_RATE
+            if (abs(ptsUs - realUs) > 40_000L) {
+                startUs = realUs - framesOut * 1_000_000L / PcmFormat.SAMPLE_RATE
+                ptsUs = realUs
+            }
+            // never step back in time (the encoder and the recording need rising timestamps)
+            if (ptsUs <= lastPtsUs) ptsUs = lastPtsUs + 1000
+            lastPtsUs = ptsUs
             framesOut += frames
             output?.onPcm(out, frames, ptsUs)
 

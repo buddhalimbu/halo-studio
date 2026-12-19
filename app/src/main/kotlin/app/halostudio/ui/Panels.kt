@@ -103,6 +103,32 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
         }
         Text("Pick Horizontal when this phone stands on its side, so your face is upright and the picture is wide.",
             style = MaterialTheme.typography.bodySmall)
+        val delay by studio.voiceDelay.collectAsState()
+        Label("Voice delay")
+        SliderRow("${"%.2f".format(delay / 1000f)} s", delay.toFloat(), 0f..500f) { studio.setVoiceDelay((it / 10f).toInt() * 10) }
+        Text("Holds your mic and facecam back so your voice lands on the game moment you're talking about. " +
+            "The game picture from another phone arrives a little late; it starts at " +
+            "${"%.2f".format(studio.defaultVoiceDelay(game) / 1000f)} s for this input. If you talk before the game moves, raise it; if after, lower it.",
+            style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { studio.setVoiceDelay(studio.defaultVoiceDelay(game)) }) { Text("Back to the starting value") }
+        val bgOn by studio.bgSwap.collectAsState()
+        val hasBg by studio.hasBgPicture.collectAsState()
+        val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.setFacecamBackground(it) } }
+        Label("Facecam background")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Replace the room behind me", modifier = Modifier.weight(1f))
+            Switch(bgOn, { studio.setBgSwap(it) })
+        }
+        if (bgOn) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                    Text(if (hasBg) "Change picture" else "Choose picture")
+                }
+                if (hasBg) TextButton(onClick = { studio.setFacecamBackground(null) }) { Text("Remove picture") }
+            }
+            Text(if (hasBg) "Works best with good light and a plain wall. Turn it off if the stream gets choppy."
+                 else "Choose a picture to put behind you.", style = MaterialTheme.typography.bodySmall)
+        }
         Label("Facecam photo")
         Text("Shows in the facecam box when you hide the facecam or turn the camera off.", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,7 +268,20 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Shape.entries.forEach { s -> FilterChip(l.shape == s, { set { it.copy(shape = s) } }, label = { Text(s.name.lowercase().replaceFirstChar(Char::uppercase)) }) }
             }
-            SliderRow("Border", l.borderWidth, 0f..16f) { v -> set { it.copy(borderWidth = v) } }
+            if (l.sourceId == SourceIds.FACECAM) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Border", modifier = Modifier.weight(1f))
+                    Switch(l.borderWidth > 0f, { on -> set { it.copy(borderWidth = if (on) 6f else 0f) } })
+                }
+                if (l.borderWidth > 0f) {
+                    SliderRow("Thickness", l.borderWidth, 1f..24f) { v -> set { it.copy(borderWidth = v) } }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        borderColors.forEach { (name, argb) ->
+                            FilterChip(l.borderColor == argb, { set { it.copy(borderColor = argb) } }, label = { Text(name) })
+                        }
+                    }
+                }
+            } else SliderRow("Border", l.borderWidth, 0f..16f) { v -> set { it.copy(borderWidth = v) } }
         }
         SliderRow("Opacity", l.opacity, 0f..1f) { v -> set { it.copy(opacity = v) } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,6 +291,12 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
         }
     }
 }
+
+private val borderColors = listOf(
+    "White" to 0xFFFFFFFF.toInt(), "Red" to 0xFFFF4D5A.toInt(), "Yellow" to 0xFFFFC83D.toInt(),
+    "Green" to 0xFF3DD68C.toInt(), "Blue" to 0xFF3D8BFF.toInt(), "Purple" to 0xFFA35CFF.toInt(),
+    "Pink" to 0xFFFF5CC8.toInt(), "Black" to 0xFF000000.toInt(),
+)
 
 @Composable
 private fun FilterControls(l: Layer, onChange: (VideoFilter) -> Unit) {

@@ -16,6 +16,7 @@ import app.halostudio.capture.FacecamSource
 import app.halostudio.capture.HdmiCaptureSource
 import app.halostudio.capture.ScreenCaptureSource
 import app.halostudio.capture.mirror.MirrorReceiver
+import app.halostudio.camera.BackgroundCutout
 import app.halostudio.chat.ChatHub
 import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
@@ -128,6 +129,8 @@ class Studio(private val context: Context) {
         Trail.mark("mixer start")
         mixer.start()
         restoreImages()
+        applyVoiceDelay(voiceDelayFor(_gameInput.value))
+        cutout.setEnabled(_bgSwap.value && _hasBgPicture.value)
         chat.onNew = { main.post { refreshChatOverlay() } }
         main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
         Trail.mark("game input select")
@@ -152,6 +155,7 @@ class Studio(private val context: Context) {
         facecam.unbind()
         chat.stopYouTube(); chat.stopFacebook()
         main.removeCallbacks(shapeWatch)
+        cutout.setEnabled(false)
         mixer.stop()
         compositor.stop()
     }
@@ -168,6 +172,7 @@ class Studio(private val context: Context) {
         // capture card sound joins the mix only with the HDMI input, the game phone's only with phone mirroring
         if (input == GameInput.HDMI) mixer.add(usbAudio) else mixer.remove(usbAudio.id)
         if (input == GameInput.ANDROID) mixer.add(mirror.audioInput) else mixer.remove(mirror.audioInput.id)
+        applyVoiceDelay(voiceDelayFor(input))
         Trail.mark("game input: $input bind")
         next?.bind(compositor.sinkFor(SourceIds.GAME))
     }
@@ -216,6 +221,67 @@ class Studio(private val context: Context) {
 
     /** True once the game picture's shape is known, so the match button can work. */
     fun gameShapeKnown() = compositor.pictureAspect(SourceIds.GAME, false) != null
+
+    // ------------------------------------------------------------------ voice delay
+
+    /**
+     * The game picture from another phone arrives a little after you see it on that phone, while
+     * the mic is live. Holding the mic and the facecam back by the same amount puts your voice
+     * back on the moment you're reacting to, and keeps your lips matching your words.
+     * Saved per game input; starting values are typical delays for each kind of connection.
+     */
+    private val _voiceDelay = MutableStateFlow(0)
+    val voiceDelay: StateFlow<Int> = _voiceDelay
+
+    fun defaultVoiceDelay(input: GameInput) = when (input) {
+        GameInput.AIRPLAY -> 200
+        GameInput.ANDROID -> 150
+        GameInput.HDMI -> 60
+        GameInput.SCREEN, GameInput.NONE -> 0
+    }
+
+    private fun voiceDelayFor(input: GameInput) = prefs.getInt("voiceDelay_" + input.name, defaultVoiceDelay(input))
+
+    fun setVoiceDelay(ms: Int) {
+        val v = ms.coerceIn(0, 500)
+        prefs.edit().putInt("voiceDelay_" + _gameInput.value.name, v).apply()
+        applyVoiceDelay(v)
+    }
+
+    private fun applyVoiceDelay(ms: Int) {
+        _voiceDelay.value = ms
+        mixer.setDelay("mic", ms)
+        compositor.setDelay(SourceIds.FACECAM, ms)
+    }
+
+    // ------------------------------------------------------------------ facecam background swap
+
+    private val cutout by lazy { BackgroundCutout(compositor) }
+    private val _bgSwap = MutableStateFlow(prefs.getBoolean("bgSwap", false))
+    /** Optional, off by default: the room behind you is replaced by your own picture. */
+    val bgSwap: StateFlow<Boolean> = _bgSwap
+    private val _hasBgPicture = MutableStateFlow(File(context.filesDir, "facecam-bg.png").exists())
+    val hasBgPicture: StateFlow<Boolean> = _hasBgPicture
+
+    fun setBgSwap(on: Boolean) {
+        _bgSwap.value = on
+        prefs.edit().putBoolean("bgSwap", on).apply()
+        if (started) cutout.setEnabled(on && _hasBgPicture.value)
+    }
+
+    fun setFacecamBackground(uri: Uri?) {
+        val f = File(context.filesDir, "facecam-bg.png")
+        if (uri == null) {
+            f.delete(); compositor.setImage(SourceIds.FACECAM_BG, null); _hasBgPicture.value = false
+            if (started) cutout.setEnabled(false)
+            return
+        }
+        val bmp = decode(uri) ?: return
+        compositor.setImage(SourceIds.FACECAM_BG, bmp)
+        runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) } }
+        _hasBgPicture.value = true
+        if (started) cutout.setEnabled(_bgSwap.value)
+    }
 
     // ------------------------------------------------------------------ facecam direction
 
@@ -378,6 +444,8 @@ class Studio(private val context: Context) {
         if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.path)?.let { compositor.setImage(SourceIds.BANNER, it) }
         val p = File(context.filesDir, "facecam-photo.png")
         if (p.exists()) android.graphics.BitmapFactory.decodeFile(p.path)?.let { compositor.setImage(SourceIds.FACECAM_PHOTO, it) }
+        val bg = File(context.filesDir, "facecam-bg.png")
+        if (bg.exists()) android.graphics.BitmapFactory.decodeFile(bg.path)?.let { compositor.setImage(SourceIds.FACECAM_BG, it) }
     }
 
     private fun decode(uri: Uri): Bitmap? = if (Build.VERSION.SDK_INT < 28) decodeLegacy(uri) else runCatching {

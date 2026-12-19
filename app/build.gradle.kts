@@ -12,8 +12,8 @@ android {
         applicationId = "app.halostudio"
         minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 23
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.4.2"
+        versionCode = 7
+        versionName = "0.5.0"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         // real phones only (x86_64 is for emulators): a smaller download
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -66,6 +66,7 @@ dependencies {
     implementation(project(":streaming"))
     implementation(project(":airplay"))
 
+    implementation(libs.mlkit.selfie)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime)
