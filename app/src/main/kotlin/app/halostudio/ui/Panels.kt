@@ -95,13 +95,11 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
             Switch(cameraOn, { studio.setCameraOn(it) })
         }
         val turn by studio.facecamTurn.collectAsState()
-        Label("Facecam picture")
+        Label("Rotate facecam")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(turn == 0, { studio.setFacecamTurn(0) }, label = { Text("Vertical") })
-            FilterChip(turn == 90, { studio.setFacecamTurn(90) }, label = { Text("Horizontal") })
-            FilterChip(turn == 270, { studio.setFacecamTurn(270) }, label = { Text("Horizontal, other side") })
+            listOf(0, 90, 180, 270).forEach { d -> FilterChip(turn == d, { studio.setFacecamTurn(d) }, label = { Text("$d°") }) }
         }
-        Text("Pick Horizontal when this phone stands on its side, so your face is upright and the picture is wide.",
+        Text("0° when this phone stands up. 90° or 270° when it lies on its side, so your face is upright and the picture is wide. 180° if it's upside down.",
             style = MaterialTheme.typography.bodySmall)
         val delay by studio.voiceDelay.collectAsState()
         Label("Voice delay")
@@ -111,32 +109,6 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
             "${"%.2f".format(studio.defaultVoiceDelay(game) / 1000f)} s for this input. If you talk before the game moves, raise it; if after, lower it.",
             style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = { studio.setVoiceDelay(studio.defaultVoiceDelay(game)) }) { Text("Back to the starting value") }
-        val bgOn by studio.bgSwap.collectAsState()
-        val hasBg by studio.hasBgPicture.collectAsState()
-        val pickBg = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.setFacecamBackground(it) } }
-        Label("Facecam background")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Replace the room behind me", modifier = Modifier.weight(1f))
-            Switch(bgOn, { studio.setBgSwap(it) })
-        }
-        if (bgOn) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickBg.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                    Text(if (hasBg) "Change picture" else "Choose picture")
-                }
-                if (hasBg) TextButton(onClick = { studio.setFacecamBackground(null) }) { Text("Remove picture") }
-            }
-            Text(if (hasBg) "Works best with good light and a plain wall. Turn it off if the stream gets choppy."
-                 else "Choose a picture to put behind you.", style = MaterialTheme.typography.bodySmall)
-        }
-        Label("Facecam photo")
-        Text("Shows in the facecam box when you hide the facecam or turn the camera off.", style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                Text(if (hasPhoto) "Change photo" else "Choose photo")
-            }
-            if (hasPhoto) TextButton(onClick = { studio.setFacecamPhoto(null) }) { Text("Remove photo") }
-        }
         BackgroundCard()
         val context = LocalContext.current
         Label("Playing on this phone?")

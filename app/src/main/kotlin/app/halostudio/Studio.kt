@@ -16,7 +16,6 @@ import app.halostudio.capture.FacecamSource
 import app.halostudio.capture.HdmiCaptureSource
 import app.halostudio.capture.ScreenCaptureSource
 import app.halostudio.capture.mirror.MirrorReceiver
-import app.halostudio.camera.BackgroundCutout
 import app.halostudio.chat.ChatHub
 import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
@@ -130,7 +129,6 @@ class Studio(private val context: Context) {
         mixer.start()
         restoreImages()
         applyVoiceDelay(voiceDelayFor(_gameInput.value))
-        cutout.setEnabled(_bgSwap.value && _hasBgPicture.value)
         chat.onNew = { main.post { refreshChatOverlay() } }
         main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
         Trail.mark("game input select")
@@ -155,7 +153,6 @@ class Studio(private val context: Context) {
         facecam.unbind()
         chat.stopYouTube(); chat.stopFacebook()
         main.removeCallbacks(shapeWatch)
-        cutout.setEnabled(false)
         mixer.stop()
         compositor.stop()
     }
@@ -254,43 +251,14 @@ class Studio(private val context: Context) {
         compositor.setDelay(SourceIds.FACECAM, ms)
     }
 
-    // ------------------------------------------------------------------ facecam background swap
-
-    private val cutout by lazy { BackgroundCutout(compositor) }
-    private val _bgSwap = MutableStateFlow(prefs.getBoolean("bgSwap", false))
-    /** Optional, off by default: the room behind you is replaced by your own picture. */
-    val bgSwap: StateFlow<Boolean> = _bgSwap
-    private val _hasBgPicture = MutableStateFlow(File(context.filesDir, "facecam-bg.png").exists())
-    val hasBgPicture: StateFlow<Boolean> = _hasBgPicture
-
-    fun setBgSwap(on: Boolean) {
-        _bgSwap.value = on
-        prefs.edit().putBoolean("bgSwap", on).apply()
-        if (started) cutout.setEnabled(on && _hasBgPicture.value)
-    }
-
-    fun setFacecamBackground(uri: Uri?) {
-        val f = File(context.filesDir, "facecam-bg.png")
-        if (uri == null) {
-            f.delete(); compositor.setImage(SourceIds.FACECAM_BG, null); _hasBgPicture.value = false
-            if (started) cutout.setEnabled(false)
-            return
-        }
-        val bmp = decode(uri) ?: return
-        compositor.setImage(SourceIds.FACECAM_BG, bmp)
-        runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) } }
-        _hasBgPicture.value = true
-        if (started) cutout.setEnabled(_bgSwap.value)
-    }
-
     // ------------------------------------------------------------------ facecam direction
 
     private val _facecamTurn = MutableStateFlow(prefs.getInt("facecamTurn", 0))
-    /** 0 = vertical picture (phone standing up); 90 or 270 = horizontal picture (phone on its side). */
+    /** Facecam rotation, clockwise: 0, 90, 180 or 270 degrees. */
     val facecamTurn: StateFlow<Int> = _facecamTurn
 
     fun setFacecamTurn(deg: Int) {
-        _facecamTurn.value = deg
+        _facecamTurn.value = ((deg % 360) + 360) % 360
         prefs.edit().putInt("facecamTurn", deg).apply()
         setScene(_scene.value)
     }
@@ -442,10 +410,10 @@ class Studio(private val context: Context) {
     private fun restoreImages() {
         val f = File(context.filesDir, "banner.png")
         if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.path)?.let { compositor.setImage(SourceIds.BANNER, it) }
+        File(context.filesDir, "facecam-bg.png").delete()   // left over from build 11's background swap
         val p = File(context.filesDir, "facecam-photo.png")
         if (p.exists()) android.graphics.BitmapFactory.decodeFile(p.path)?.let { compositor.setImage(SourceIds.FACECAM_PHOTO, it) }
-        val bg = File(context.filesDir, "facecam-bg.png")
-        if (bg.exists()) android.graphics.BitmapFactory.decodeFile(bg.path)?.let { compositor.setImage(SourceIds.FACECAM_BG, it) }
+
     }
 
     private fun decode(uri: Uri): Bitmap? = if (Build.VERSION.SDK_INT < 28) decodeLegacy(uri) else runCatching {

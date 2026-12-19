@@ -210,7 +210,6 @@ class Compositor {
             }
             tickIndex++
             ticks++
-            if (cutCallback != null && tickIndex % cutEvery == 0L) runCatching { cutoutReadback() }.onFailure { Log.w(TAG, "cutout", it) }
             val now = SystemClock.uptimeMillis()
             if (now - statsWindowStart >= 1000) {
                 _stats.value = Stats(ticks * 1000f / (now - statsWindowStart), late, dropped)
@@ -281,10 +280,9 @@ class Compositor {
                     if (layer.visible && sink != null && sink.hasFrame && ringTex != 0) {
                         // held back (voice delay): an earlier frame from the studio's own buffer
                         drawPicture(layer, bitmapProgram, ringTex, identity, sink.contentW, sink.contentH, w, h, scale, sink.trim,
-                            flipY = true, cut = cutFor(layer, sink))
+                            flipY = true)
                     } else if (layer.visible && sink != null && sink.hasFrame) {
-                        drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim,
-                            cut = cutFor(layer, sink))
+                        drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim)
                     } else if (layer.sourceId == SourceIds.FACECAM) {
                         // facecam hidden or camera off: show the chosen photo in the same box and shape
                         val photo = images[SourceIds.FACECAM_PHOTO] ?: continue
@@ -320,7 +318,7 @@ class Compositor {
      */
     private fun drawPicture(
         layer: Layer, program: LayerProgram?, texture: Int, matrix: FloatArray, srcW: Int, srcH: Int,
-        w: Int, h: Int, scale: Float, trim: NRect?, flipY: Boolean? = null, cut: LayerProgram.Cutout? = null,
+        w: Int, h: Int, scale: Float, trim: NRect?, flipY: Boolean? = null,
     ) {
         val prog = program ?: return
         var l = layer
@@ -335,13 +333,13 @@ class Compositor {
                     l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram)
                 val inner = if (l.shape == Shape.RECTANGLE) 0f else min(radius(l, box, scale), min(pic.width, pic.height) / 2f)
                 prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity, l.filter, step = step,
-                    flipY = flipY ?: program === oesProgram, cut = cut)
+                    flipY = flipY ?: program === oesProgram)
                 return
             }
         }
         val plan = Geometry.plan(l, srcW, srcH, w, h)
         prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
-            l.filter, step = step, flipY = flipY ?: program === oesProgram, cut = cut)
+            l.filter, step = step, flipY = flipY ?: program === oesProgram)
     }
 
     /** [inner] is a crop inside the picture; [outer] the part of the picture that is not black bars. */
@@ -430,136 +428,6 @@ class Compositor {
         // until the ring has filled, show the oldest frame so far (the delay builds up smoothly)
         val back = r.filled - 1
         return r.tex[((r.head - back) % r.count + r.count) % r.count]
-    }
-
-    // ------------------------------------------------------------------ background swap
-
-    @Volatile private var cutCallback: ((Bitmap) -> Unit)? = null
-    @Volatile private var cutSource: String? = null
-    private var cutEvery = 2L
-    private var maskTex = 0                     // GL thread only
-    @Volatile private var maskReady = false
-
-    /**
-     * Turns the person cutout on for [sourceId] (null turns it off). About 15 times a second a
-     * small copy of the picture, as shown, is handed to [onFrame]; the app's person finder answers
-     * with [setMask]. The picture behind the person is the image set for SourceIds.FACECAM_BG.
-     */
-    fun setCutout(sourceId: String?, onFrame: ((Bitmap) -> Unit)?) {
-        cutSource = sourceId
-        cutCallback = if (sourceId == null) null else onFrame
-        if (sourceId == null) handler.post {
-            maskReady = false
-            if (maskTex != 0) { GLES30.glDeleteTextures(1, intArrayOf(maskTex), 0); maskTex = 0 }
-        }
-    }
-
-    /** Person mask from the person finder: [w] x [h] floats, 1 = person, rows top to bottom. */
-    fun setMask(mask: java.nio.ByteBuffer, w: Int, h: Int) {
-        val bytes = java.nio.ByteBuffer.allocateDirect(w * h)
-        mask.rewind()
-        val f = mask.order(ByteOrder.nativeOrder()).asFloatBuffer()
-        for (i in 0 until w * h) bytes.put((f.get(i).coerceIn(0f, 1f) * 255f).toInt().toByte())
-        bytes.position(0)
-        handler.post {
-            if (cutCallback == null) return@post
-            if (maskTex == 0) {
-                val ids = IntArray(1); GLES30.glGenTextures(1, ids, 0); maskTex = ids[0]
-                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, maskTex)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
-            }
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, maskTex)
-            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
-            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R8, w, h, 0, GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE, bytes)
-            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
-            maskReady = true
-        }
-    }
-
-    private fun cutFor(layer: Layer, sink: Sink): LayerProgram.Cutout? {
-        if (cutCallback == null || layer.sourceId != cutSource || !maskReady || maskTex == 0) return null
-        val bg = images[SourceIds.FACECAM_BG] ?: return null
-        val turned = layer.rotation == 90 || layer.rotation == 270
-        val pa = (if (turned) sink.contentH else sink.contentW).toFloat() / max(1, if (turned) sink.contentW else sink.contentH)
-        val ba = bg.width.toFloat() / max(1, bg.height)
-        // the background fills the camera picture without stretching
-        return if (ba > pa) { val sx = pa / ba; LayerProgram.Cutout(maskTex, bg.texture, sx, 1f, (1f - sx) / 2f, 0f) }
-               else { val sy = ba / pa; LayerProgram.Cutout(maskTex, bg.texture, 1f, sy, 0f, (1f - sy) / 2f) }
-    }
-
-    private var cutFbo = 0
-    private var cutTex = 0
-    private var cutW = 0
-    private var cutH = 0
-    private var cutPbo = 0
-    private var cutPending = false
-
-    /** Copies a small picture of the facecam, as shown, for the person finder. GL thread. */
-    private fun cutoutReadback() {
-        val cb = cutCallback ?: return
-        val id = cutSource ?: return
-        val sink = sinks[id] ?: return
-        if (!sink.hasFrame || sink.contentW <= 0) return
-        val layer = scene?.layers?.firstOrNull { it.kind == LayerKind.VIDEO && it.sourceId == id } ?: return
-        cutEvery = ((format.fps + 14) / 15).toLong().coerceAtLeast(1)
-        // last time's copy first: it finished long ago, so reading it never waits
-        if (cutPending && cutPbo != 0) {
-            cutPending = false
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, cutPbo)
-            val mapped = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, cutW * cutH * 4, GLES30.GL_MAP_READ_BIT) as? ByteBuffer
-            if (mapped != null) { cb(toBitmap(mapped.order(ByteOrder.nativeOrder()), cutW, cutH)); GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER) }
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
-        }
-        val turned = layer.rotation == 90 || layer.rotation == 270
-        val dw = if (turned) sink.contentH else sink.contentW
-        val dh = if (turned) sink.contentW else sink.contentH
-        val k = 256f / min(dw, dh)
-        val w = (dw * k).toInt().coerceAtLeast(16); val h = (dh * k).toInt().coerceAtLeast(16)
-        if (w != cutW || h != cutH || cutFbo == 0) {
-            if (cutTex != 0) GLES30.glDeleteTextures(1, intArrayOf(cutTex), 0)
-            if (cutFbo == 0) { val ids = IntArray(1); GLES30.glGenFramebuffers(1, ids, 0); cutFbo = ids[0] }
-            val ids = IntArray(1); GLES30.glGenTextures(1, ids, 0); cutTex = ids[0]
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, cutTex)
-            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
-            if (cutPbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(cutPbo), 0)
-            val b = IntArray(1); GLES30.glGenBuffers(1, b, 0); cutPbo = b[0]
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, cutPbo)
-            GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, w * h * 4, null, GLES30.GL_STREAM_READ)
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
-            cutW = w; cutH = h; cutPending = false
-        }
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, cutFbo)
-        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, cutTex, 0)
-        GLES30.glViewport(0, 0, w, h)
-        GLES30.glDisable(GLES30.GL_BLEND)
-        val full = DrawPlan(0f, 0f, w.toFloat(), h.toFloat(), 0f, 0f, 1f, 1f)
-        val ring = delayedTexture(id)
-        if (ring != 0) bitmapProgram?.draw(ring, identity, full, layer.rotation, w, h, 0f, 0f, 0, 1f, flipY = true)
-        else oesProgram?.draw(sink.texture, sink.matrix, full, layer.rotation, w, h, 0f, 0f, 0, 1f)
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, cutPbo)
-            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, 0)
-            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
-            cutPending = true
-        } else {
-            val direct = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
-            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, direct)
-            cb(toBitmap(direct, w, h))
-        }
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-    }
-
-    /** GL rows start at the bottom; the person finder wants the picture the right way up. */
-    private fun toBitmap(rows: ByteBuffer, w: Int, h: Int): Bitmap {
-        val up = ByteBuffer.allocateDirect(w * h * 4)
-        val row = ByteArray(w * 4)
-        for (y in h - 1 downTo 0) { rows.position(y * w * 4); rows.get(row); up.put(row) }
-        up.position(0)
-        return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.copyPixelsFromBuffer(up) }
     }
 
     // ------------------------------------------------------------------ black-bar finder

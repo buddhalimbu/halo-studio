@@ -1,5 +1,4 @@
 [versions]
-mlkitSelfie = "16.0.0-beta6"
 agp = "9.4.1"
 kotlin = "2.2.10"
 compose-bom = "2026.05.00"
@@ -12,8 +11,6 @@ rootencoder = "2.8.2"
 uvcandroid = "1.0.13"
 
 [libraries]
-# Google ML Kit person cutout (bundled model, no Play services needed), for the optional facecam background swap
-mlkit-selfie = { group = "com.google.mlkit", name = "segmentation-selfie", version.ref = "mlkitSelfie" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose" }
 androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
