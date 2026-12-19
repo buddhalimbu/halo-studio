@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
                         askScreenCapture.launch(mpm.createScreenCaptureIntent())
                     },
                     onRetryPermissions = { askPermissions.launch(permissions) },
+                    onExit = { exitApp() },
                 )
             }
         }
@@ -114,6 +115,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private var studioOpen = false
+
+    /** Exit: everything off, the background service stopped, and the app closed. */
+    private fun exitApp() {
+        studioOpen = false
+        studio().shutdown()
+        StudioService.stop(this)
+        finishAndRemoveTask()
+    }
 
     private fun startStudio() {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||

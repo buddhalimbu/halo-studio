@@ -157,6 +157,20 @@ class Studio(private val context: Context) {
         compositor.stop()
     }
 
+    /** True while streaming or recording. */
+    val isBroadcasting get() = engine.isRunning
+
+    /**
+     * Turns everything off: the stream or recording, camera, mic, iPhone and phone mirroring,
+     * screen capture and chat reading. Used by Exit and when the app is swiped away while idle.
+     */
+    fun shutdown() {
+        Trail.mark("shutdown")
+        runCatching { stopStudio() }
+        runCatching { screen.release() }
+        runCatching { chat.release() }
+    }
+
     /** Picks which input feeds the "Game screen" layer. Only one runs at a time. */
     fun selectGame(input: GameInput) {
         val next = gameSource(input)

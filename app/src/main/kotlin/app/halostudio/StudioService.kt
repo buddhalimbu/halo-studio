@@ -120,6 +120,20 @@ class StudioService : Service() {
 
     private fun notification(): Notification = build(this)
 
+    /**
+     * The app was swiped away from recent apps. If nothing is live or recording, turn the camera,
+     * mic and mirroring off and stop. If something is, keep going so the stream doesn't cut off;
+     * the notification can still end it.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!studio().isBroadcasting) {
+            studio().shutdown()
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         running = false
         hasProjection = false
@@ -170,6 +184,11 @@ class StudioService : Service() {
                 .setOnlyAlertOnce(true)
                 .addAction(0, if (live) "End stream" else "Stop studio", stop)
                 .build()
+        }
+
+        /** Stops the service (Exit). */
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, StudioService::class.java)) }
         }
 
         fun startWithProjection(context: Context, resultCode: Int, data: Intent) {

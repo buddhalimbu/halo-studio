@@ -31,7 +31,15 @@ import app.halostudio.Studio
 private val tabs = listOf("Sources", "Layer", "Audio", "Go live", "Chat", "Layouts")
 
 @Composable
-fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPermissions: () -> Unit) {
+fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPermissions: () -> Unit, onExit: () -> Unit = {}) {
+    var askExit by remember { mutableStateOf(false) }
+    if (askExit) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askExit = false },
+        title = { Text("Exit Sajilo Live?") },
+        text = { Text("Your stream or recording will stop, and the camera, mic and mirroring will turn off.") },
+        confirmButton = { androidx.compose.material3.TextButton({ askExit = false; onExit() }) { Text("Stop and exit") } },
+        dismissButton = { androidx.compose.material3.TextButton({ askExit = false }) { Text("Keep going") } },
+    )
     val scene by studio.scene.collectAsState()
     val format by studio.format.collectAsState()
     val live by studio.engine.state.collectAsState()
@@ -42,7 +50,11 @@ fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPerm
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val preview: @Composable (Modifier) -> Unit = { m ->
             Column(m, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                if (live.live || live.recording) Text(if (live.live) "● LIVE" else "● REC", color = LiveRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(4.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (live.live || live.recording) Text(if (live.live) "● LIVE" else "● REC", color = LiveRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(4.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = { if (studio.isBroadcasting) askExit = true else onExit() }) { Text("Exit") }
+                }
                 PreviewEditor(studio.compositor, format, scene, selected,
                     onSelect = { selected = it; if (it != null) tab = 1 },
                     onBoxChange = { id, box -> studio.updateLayer(id) { it.copy(box = box) } },
