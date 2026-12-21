@@ -1,0 +1,74 @@
+name: Build iPhone app
+on:
+  push:
+    branches: [ios]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          mkdir -p out/screens
+          brew install xcodegen ffmpeg > /dev/null 2>&1
+          cd ios && xcodegen generate
+          set -o pipefail
+          for sdk in iphoneos iphonesimulator; do
+            xcodebuild -project SajiloLive.xcodeproj -scheme SajiloLive -configuration Release -sdk $sdk -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=NO build 2>&1 | tee -a ../out/build.log | grep -E "error:|BUILD"
+          done
+      - name: Package the .ipa
+        run: |
+          mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
+          zip -qry out/SajiloLive.ipa Payload && ls -la out Payload/SajiloLive.app
+      # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
+      - name: Check on a virtual iPhone
+        timeout-minutes: 15
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=app.sajilolive.studio
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloLive.app
+          shot() { # name, preset, tab, server, seconds
+            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+            env SIMCTL_CHILD_SAJILO_PRESET=$2 SIMCTL_CHILD_SAJILO_TAB=$3 ${4:+SIMCTL_CHILD_SAJILO_TEST_SERVER=$4} xcrun simctl launch "$UDID" $ID
+            sleep "${5:-8}"
+            xcrun simctl spawn "$UDID" launchctl list | grep -q $ID || { echo "::error::App closed itself at $1"; touch out/crashed; }
+            xcrun simctl io "$UDID" screenshot "out/screens/$1.png"
+          }
+          shot 1-sources 0 0 "" 20
+          shot 2-layer 2 1
+          shot 3-audio 1 2
+          shot 4-golive 0 3
+          ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:1935/live/test -t 15 -c copy out/received.mp4 < /dev/null > out/server.log 2>&1 &
+          sleep 2
+          shot 5-live 2 3 rtmp://127.0.0.1:1935/live 25
+          wait || true
+          ffprobe -hide_banner -show_entries stream=codec_name,width,height,avg_frame_rate,sample_rate,bit_rate,duration -of compact out/received.mp4 | tee out/received.txt
+          ffmpeg -loglevel error -ss 6 -i out/received.mp4 -frames:v 1 out/screens/6-received.png
+          find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
+          grep -q h264 out/received.txt && grep -q aac out/received.txt && test ! -e out/crashed
+      # The newest .ipa, the pictures and the build log are kept on the "ipa" branch.
+      - name: Save results to the ipa branch
+        if: always()
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: |
+          mkdir -p out && cd out
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
+          git init -q -b ipa
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "iPhone build from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa
