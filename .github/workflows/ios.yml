@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -32,7 +32,8 @@ jobs:
           zip -qry out/SajiloLive.ipa Payload && ls -la out Payload/SajiloLive.app
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
-        timeout-minutes: 15
+        timeout-minutes: 20
+        shell: bash
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
@@ -41,25 +42,39 @@ jobs:
           ID=app.sajilolive.studio
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloLive.app
-          shot() { # name, preset, tab, server, seconds
+          APPDATA=$(xcrun simctl get_app_container "$UDID" $ID data)
+          open_app() { # settings as NAME=value
             xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
-            env SIMCTL_CHILD_SAJILO_PRESET=$2 SIMCTL_CHILD_SAJILO_TAB=$3 ${4:+SIMCTL_CHILD_SAJILO_TEST_SERVER=$4} xcrun simctl launch "$UDID" $ID
-            sleep "${5:-8}"
+            env "${@/#/SIMCTL_CHILD_SAJILO_}" xcrun simctl launch "$UDID" $ID
+          }
+          shot() {
             xcrun simctl spawn "$UDID" launchctl list | grep -q $ID || { echo "::error::App closed itself at $1"; touch out/crashed; }
             xcrun simctl io "$UDID" screenshot "out/screens/$1.png"
           }
-          shot 1-sources 0 0 "" 20
-          shot 2-layer 2 1
-          shot 3-audio 1 2
-          shot 4-golive 0 3
-          ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:1935/live/test -t 15 -c copy out/received.mp4 < /dev/null > out/server.log 2>&1 &
+          phone() { (cd out && python3 ../ios/check/fake_phone.py "$1" >> phone.log 2>&1) & PHONE=$!; }
+          open_app TAB=0; sleep 20; shot 01-waiting-for-phone
+          phone 14; sleep 11; shot 02-phone-connected; wait $PHONE
+          i=3
+          for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
+            open_app $set; phone 12; sleep 11; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
+          done
+          # Goes live to two servers at once and records, then looks at what arrived.
+          for p in 1935 1936; do
+            ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:$p/live/test -t 10 -c copy out/received-$p.mp4 < /dev/null > out/server-$p.log 2>&1 &
+          done
           sleep 2
-          shot 5-live 2 3 rtmp://127.0.0.1:1935/live 25
-          wait || true
-          ffprobe -hide_banner -show_entries stream=codec_name,width,height,avg_frame_rate,sample_rate,bit_rate,duration -of compact out/received.mp4 | tee out/received.txt
-          ffmpeg -loglevel error -ss 6 -i out/received.mp4 -frames:v 1 out/screens/6-received.png
+          open_app TAB=3 PRESET=0 SERVERS=rtmp://127.0.0.1:1935/live,rtmp://127.0.0.1:1936/live
+          phone 26; sleep 12; shot 20-live; sleep 14; shot 21-ended; wait $PHONE
+          pkill ffmpeg || true; sleep 2
+          cp "$APPDATA/Documents/recording.mp4" out/recording.mp4 || true
+          for f in received-1935 received-1936 recording; do
+            echo "== $f"; ffprobe -hide_banner -v error -show_entries stream=codec_name,width,height,avg_frame_rate,sample_rate,channels,start_time,duration -of compact out/$f.mp4 || true
+            for hz in 440 880; do echo "$hz Hz"; ffmpeg -hide_banner -i out/$f.mp4 -af "bandpass=f=$hz:width_type=h:w=40,volumedetect" -vn -f null - 2>&1 | grep mean_volume || true; done
+            ffmpeg -loglevel error -y -ss 5 -i out/$f.mp4 -frames:v 1 out/screens/30-$f.png || true
+          done | tee out/received.txt
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
-          grep -q h264 out/received.txt && grep -q aac out/received.txt && test ! -e out/crashed
+          rm -f out/phone.h264
+          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed
       # The newest .ipa, the pictures and the build log are kept on the "ipa" branch.
       - name: Save results to the ipa branch
         if: always()

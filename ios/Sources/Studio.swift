@@ -1,187 +1,333 @@
 import AVFoundation
 import SwiftUI
 
-enum Destination: String, CaseIterable, Identifiable {
-    case youtube, facebook, tiktok, custom
+enum Cover: String, CaseIterable, Identifiable {
+    case starting = "Stream starting soon", back = "Be right back"
     var id: String { rawValue }
-    var label: String { ["youtube": "YouTube", "facebook": "Facebook", "tiktok": "TikTok", "custom": "Custom"][rawValue]! }
-    var server: String {
-        switch self {
-        case .youtube: return "rtmps://a.rtmps.youtube.com/live2"
-        case .facebook: return "rtmps://live-api-s.facebook.com:443/rtmp"
-        default: return ""
-        }
-    }
-    var help: String {
-        switch self {
-        case .youtube: return "YouTube Studio > Create > Go live > Stream: copy the stream key."
-        case .facebook: return "Facebook > Live video > Streaming software: copy the stream key."
-        case .tiktok: return "TikTok gives a server URL and stream key only to accounts with LIVE streaming-software access. Paste both."
-        case .custom: return "Any rtmp:// or rtmps:// server URL and key."
-        }
-    }
 }
 
-/// Stream keys are passwords, so they live in the phone's Keychain.
-enum Keychain {
-    private static func query(_ k: String) -> [CFString: Any] { [kSecClass: kSecClassGenericPassword, kSecAttrService: "streamkeys", kSecAttrAccount: k] }
-    static func get(_ k: String) -> String {
-        var q = query(k); q[kSecReturnData] = true
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return "" }
-        return String(decoding: d, as: UTF8.self)
-    }
-    static func set(_ k: String, _ v: String) {
-        SecItemDelete(query(k) as CFDictionary)
-        if v.isEmpty { return }
-        var q = query(k); q[kSecValueData] = Data(v.utf8)
-        SecItemAdd(q as CFDictionary, nil)
-    }
-}
-
-/// Everything that runs while the studio is open.
+/// Everything the studio owns: the scene, the inputs, the mixer and the broadcast.
 @MainActor
 final class Studio: ObservableObject {
     let compositor = Compositor()
     let capture = Capture()
-    let engine = StreamEngine()
+    let mirror = MirrorReceiver()
+    let mixer = Mixer()
+    let broadcast = Broadcast()
+    let chat = ChatHub()
     let preview = AVSampleBufferDisplayLayer()
-    private let mic = MicLevel()
+    private let saved = UserDefaults.standard
 
-    @Published var scene = Presets.all[0] { didSet { sceneChanged(oldValue) } }
-    @Published var selected: String? = "main"
-    @Published var input = MainInput.backCamera { didSet { if input != oldValue { compositor.set(SourceID.main, nil); setup() } } }
-    @Published var faceBack = false { didSet { setup() } }
-    @Published var format = OutputFormat() { didSet { if format != oldValue { compositor.start(format); if format.fps != oldValue.fps { setup() } } } }
-    @Published var status: [String: SourceStatus] = [:]
+    @Published private(set) var scene = Presets.all[0]
+    @Published var selected: String?
+    @Published private(set) var format = OutputFormat()
+    @Published private(set) var layouts: [StudioScene] = []
+    @Published private(set) var input = GameInput.android
+    @Published private(set) var gameStatus = SourceStatus()
+    @Published private(set) var faceStatus = SourceStatus()
+    @Published private(set) var cameraOn = true
+    @Published private(set) var faceBack = false
+    @Published private(set) var facecamTurn = 0
+    @Published private(set) var hasFacePhoto = false
+    @Published private(set) var voiceDelay = 0
+    @Published private(set) var cover: Cover?
+    @Published private(set) var chatOnStream = false
+    @Published var destinations: [Destination] = [] { didSet { if ready { saveDestinations() } } }
     @Published var denied = false
-    @Published var micGain: Float = 1 { didSet { mic.gain = micMuted ? 0 : micGain } }
-    @Published var micMuted = false { didSet { mic.gain = micMuted ? 0 : micGain } }
-    @Published var micLevel: Float = 0
-    private var texts = 0
-    private var ready = false
-    private var levels: Timer?
+    private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
+    private var clock: Timer?
 
-    var current: Layer? { scene.layers.first { $0.id == selected } }
+    private static let folder: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("pictures")
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }()
 
     init() {
         preview.videoGravity = .resizeAspect
-        compositor.set(SourceID.banner, TextBanner.render("LIVE NOW", "Sources > Choose banner image"))
-        let compositor = compositor, engine = engine, preview = preview, mic = mic
-        capture.onVideo = { compositor.set($0, $1) }
-        capture.onAudio = { mic.process($0); engine.push(audio: $0) }
-        capture.onStatus = { [weak self] id, s in MainActor.assumeIsolated { self?.status[id] = s } }
+        let compositor = compositor, engine = broadcast.engine, preview = preview, mixer = mixer
+        capture.onVideo = { compositor.setFrame($0, $1) }
+        capture.onAudio = { mixer.pushMic($0) }
+        capture.onStatus = { [weak self] id, s in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if id == SourceID.facecam { self.faceStatus = self.cameraOn ? s : SourceStatus(message: "Camera off") }
+                else if self.input == .backCamera || self.input == .card { self.gameStatus = s }
+            }
+        }
+        mirror.onVideo = { compositor.setFrame(SourceID.game, $0) }
+        mirror.onSound = { mixer.pushGame($0) }
+        mirror.onGone = { compositor.clear(SourceID.game); mixer.game.clear() }
+        mirror.onStatus = { [weak self] s in MainActor.assumeIsolated { if self?.input == .android { self?.gameStatus = s } } }
+        mixer.onBlock = { engine.push($0, $1) }
         compositor.onFrame = { sample, pixels, time in
+            engine.push(pixels, time)
             if let a = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: true), CFArrayGetCount(a) > 0 {
                 let d = unsafeBitCast(CFArrayGetValueAtIndex(a, 0), to: CFMutableDictionary.self)
                 CFDictionarySetValue(d, Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(), Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
             }
             if preview.status == .failed { preview.flush() }
             preview.enqueue(sample)
-            engine.push(video: sample, pixels: pixels, at: time)
         }
-        compositor.set(scene: scene)
+        chat.onNew = { [weak self] in self?.drawChat() }
+
+        facecamTurn = saved.integer(forKey: "facecamTurn")
+        input = GameInput(rawValue: saved.string(forKey: "game") ?? "") ?? .android
+        if !GameInput.available.contains(input) { input = .android }
+        layouts = saved.data(forKey: "layouts").flatMap { try? JSONDecoder().decode([StudioScene].self, from: $0) } ?? []
+        destinations = Platform.allCases.map { p in
+            Destination(platform: p, server: saved.string(forKey: "server_\(p.rawValue)") ?? p.server, key: Keychain.get("key_\(p.rawValue)"), enabled: saved.bool(forKey: "on_\(p.rawValue)"))
+        }
+        restorePictures()
+        setScene(scene)
         compositor.start(format)
-        levels = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { if let s = self { let v = s.mic.level; if abs(v - s.micLevel) > 0.01 { s.micLevel = v } } }
-        }
+        clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.followShape() } }
     }
 
     func open() async {
         #if targetEnvironment(simulator)
-        let env = ProcessInfo.processInfo.environment
-        if let i = env["SAJILO_PRESET"].flatMap(Int.init) { apply(Presets.all[i]) }
-        ready = true; setup()
-        if let u = env["SAJILO_TEST_SERVER"] { engine.start(LiveConfig(server: u, key: "test", format: format, kbps: 2500, record: false)) }
+        begin()
+        await runTest()
         #else
         let cam = await AVCaptureDevice.requestAccess(for: .video), mic = await AVCaptureDevice.requestAccess(for: .audio)
         denied = !cam || !mic
-        ready = true; setup()
+        begin()
         #endif
     }
 
-    func setup() {
+    private func begin() {
+        ready = true
+        mixer.start()
+        apply(input)
+        configure()
+    }
+
+    #if targetEnvironment(simulator)
+    /// The cloud check picks a layout, a tab and test servers through these.
+    private func runTest() async {
+        let env = ProcessInfo.processInfo.environment
+        if let i = env["SAJILO_PRESET"].flatMap(Int.init) { setScene(Presets.all[i]) }
+        if env["SAJILO_720"] != nil { setFormat { $0.resolution = .hd } }
+        if let id = env["SAJILO_SELECT"] { selected = id }
+        if env["SAJILO_CHAT"] != nil {
+            setChatOnStream(true)
+            chat.add([ChatMessage(platform: "YouTube", author: "Sita", text: "Namaste dai! Great game", id: "1"), ChatMessage(platform: "Facebook", author: "Ram", text: "Rank push today?", id: "2")], speak: false)
+        }
+        if let c = env["SAJILO_COVER"].flatMap(Int.init) { setCover(Cover.allCases[c]) }
+        if let u = env["SAJILO_SERVERS"] {
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            let list = zip(Platform.allCases, u.split(separator: ",")).map { Destination(platform: $0, server: String($1), key: "test", enabled: true) }
+            _ = broadcast.start(format, bitrate: 4_000_000, to: list, record: true)
+            try? await Task.sleep(nanoseconds: 16_000_000_000)
+            broadcast.stop()
+        }
+    }
+    #endif
+
+    private func configure() {
         guard ready else { return }
-        status = [:]
-        let used = Set(scene.layers.map(\.source))
-        capture.configure(main: input, faceBack: faceBack, fps: format.fps, needsMain: used.contains(SourceID.main), needsFace: used.contains(SourceID.facecam))
+        capture.configure(input: input, face: cameraOn, faceBack: faceBack, fps: format.fps)
+        if !cameraOn { compositor.clear(SourceID.facecam) }
     }
 
-    private func sceneChanged(_ old: StudioScene) {
-        compositor.set(scene: scene)
-        if format.canvas != scene.canvas { format.canvas = scene.canvas }
-        if Set(old.layers.map(\.source).filter { $0 != SourceID.banner && !$0.hasPrefix("text") }) != Set(scene.layers.map(\.source).filter { $0 != SourceID.banner && !$0.hasPrefix("text") }) { setup() }
+    // MARK: Inputs
+
+    func select(_ i: GameInput) {
+        guard i != input else { return }
+        let old = input
+        input = i
+        saved.set(i.rawValue, forKey: "game")
+        if old == .photo { compositor.setImage(SourceID.game, nil) }
+        compositor.clear(SourceID.game)
+        shapeSeen = 0
+        apply(i)
+        if [old, i].contains(where: { $0 == .backCamera || $0 == .card }) { configure() }
     }
 
-    // MARK: Editing
-
-    func apply(_ s: StudioScene) { scene = s; selected = s.layers.first?.id }
-
-    func edit(_ id: String?, _ f: (inout Layer) -> Void) {
-        guard let i = scene.layers.firstIndex(where: { $0.id == id }) else { return }
-        f(&scene.layers[i])
+    private func apply(_ i: GameInput) {
+        gameStatus = SourceStatus()
+        if i == .android { mirror.start() } else { mirror.stop(); mixer.game.clear() }
+        if i == .photo { compositor.setImage(SourceID.game, Self.load("game")) }
+        setDelay(saved.object(forKey: "voiceDelay_\(i.rawValue)") as? Int ?? i.usualDelay, keep: false)
     }
 
-    func binding<T>(_ path: WritableKeyPath<Layer, T>, _ fallback: T) -> Binding<T> {
-        Binding(get: { self.current?[keyPath: path] ?? fallback }, set: { v in self.edit(self.selected) { $0[keyPath: path] = v } })
+    func reconnectGame() { if input == .android { mirror.reconnect() } else { configure() } }
+    func reconnectCamera() { configure() }
+    func setCamera(_ on: Bool) { cameraOn = on; configure() }
+    func switchCamera() { faceBack.toggle(); configure() }
+
+    func setFacecamTurn(_ d: Int) {
+        facecamTurn = d % 360
+        saved.set(facecamTurn, forKey: "facecamTurn")
+        setScene(scene)
     }
 
-    func setImage(_ data: Data, as id: String) {
-        guard let ui = UIImage(data: data) else { return }
-        // Large photos are made smaller, and turned upright.
-        let k = min(1, 1920 / max(ui.size.width, ui.size.height))
-        let size = CGSize(width: ui.size.width * k, height: ui.size.height * k)
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1
-        let small = UIGraphicsImageRenderer(size: size, format: f).image { _ in ui.draw(in: CGRect(origin: .zero, size: size)) }
-        guard let cg = small.cgImage else { return }
-        compositor.set(id, CIImage(cgImage: cg, options: [.colorSpace: NSNull()]))
-        if id == SourceID.banner { edit("banner") { $0.visible = true } }
-        else { status[id] = SourceStatus(state: .connected, device: "Photo", width: cg.width, height: cg.height) }
+    /// Holds the mic and the facecam back, so your voice lands on the game moment you're talking about.
+    func setDelay(_ ms: Int, keep: Bool = true) {
+        voiceDelay = min(500, max(0, ms))
+        if keep { saved.set(voiceDelay, forKey: "voiceDelay_\(input.rawValue)") }
+        mixer.mic.setDelay(ms: voiceDelay)
+        compositor.setDelay(SourceID.facecam, Double(voiceDelay) / 1000)
     }
+
+    // MARK: Scene
+
+    func setScene(_ s: StudioScene) {
+        var s = s
+        for i in s.layers.indices where s.layers[i].source == SourceID.facecam { s.layers[i].rotation = facecamTurn }
+        if s.id != scene.id { shapeSeen = 0 }
+        scene = s
+        compositor.set(s)
+        if s.canvas != format.canvas { format.canvas = s.canvas; compositor.start(format) }
+        if s.layer(SourceID.chat)?.box != chatBox { drawChat() }
+        if chatOnStream, s.layer(SourceID.chat) == nil { chatOnStream = false }
+    }
+
+    /// Layouts keep the break screen on.
+    func use(_ s: StudioScene) {
+        var s = s
+        if let c = scene.layer(SourceID.cover) { s.layers.append(c) }
+        setScene(s)
+        if s.layer(selected) == nil { selected = nil }
+    }
+
+    func edit(_ id: String?, _ f: (inout Layer) -> Void) { var s = scene; s.edit(id, f); setScene(s) }
+    func move(_ id: String, by d: Int) { var s = scene; s.move(id, by: d); setScene(s) }
+    func setSplit(_ v: CGFloat) { if Presets.hasSplit(scene) { setScene(Presets.withSplit(scene, v)) } }
+    func setCanvas(_ c: Canvas) { if !broadcast.running, c != scene.canvas { use(Presets.first(c)) } }
+
+    /// The picture size is fixed while live.
+    func setFormat(_ f: (inout OutputFormat) -> Void) {
+        guard !broadcast.running else { return }
+        let old = format
+        f(&format)
+        if format != old { compositor.start(format); drawChat() }
+        if format.fps != old.fps { configure() }
+    }
+
+    private func followShape() {
+        guard let g = scene.layers.first(where: { $0.source == SourceID.game && $0.matchShape }), let a = compositor.aspect(SourceID.game, trimmed: g.autoTrim) else { return }
+        if shapeSeen > 0, abs(a - shapeSeen) / shapeSeen < 0.03 { return }
+        shapeSeen = a
+        setScene(Presets.matchShape(scene, g.id, aspect: a, format))
+    }
+    func matchGameShape(_ l: Layer) { if let a = compositor.aspect(l.source, trimmed: l.autoTrim) { setScene(Presets.matchShape(scene, l.id, aspect: a, format)) } }
+
+    func add(_ l: Layer) { var s = scene; s.layers.append(l); setScene(s); selected = l.id }
+    func remove(_ id: String) { var s = scene; s.layers.removeAll { $0.id == id }; setScene(s); if selected == id { selected = nil } }
 
     func addText(_ t: String) {
-        texts += 1
-        let id = "text-\(texts)"
-        compositor.set(id, TextBanner.render(t, transparent: true))
-        scene.layers.append(Layer(id: id, name: "Text: \(t)", source: id, box: NRect(0.05, 0.05, 0.55, 0.15), fit: .fit))
-        selected = id
+        let id = "text-" + UUID().uuidString.prefix(6)
+        add(Layer(id: id, name: String("Text: \(t)".prefix(24)), kind: .text, source: id, box: NRect(0.05, 0.05, 0.6, 0.14), text: TextStyle(text: t, background: 0x99000000)))
     }
 
-    func remove(_ id: String) {
-        scene.layers.removeAll { $0.id == id }
-        compositor.set(id, nil)
-        if selected == id { selected = nil }
+    // MARK: Pictures
+
+    enum Use { case layer, banner, facePhoto, game }
+
+    func addPicture(_ data: Data, as use: Use) {
+        guard let ui = UIImage(data: data) else { return }
+        // Large photos are made smaller, and turned upright.
+        let k = min(1, 1920 / max(ui.size.width, ui.size.height)), size = CGSize(width: (ui.size.width * k).rounded(), height: (ui.size.height * k).rounded())
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let png = UIGraphicsImageRenderer(size: size, format: f).pngData { _ in ui.draw(in: CGRect(origin: .zero, size: size)) }
+        let id: String
+        switch use { case .layer: id = "image-" + UUID().uuidString.prefix(6); case .banner: id = SourceID.banner; case .facePhoto: id = SourceID.photo; case .game: id = SourceID.game }
+        try? png.write(to: Self.folder.appendingPathComponent(id + ".png"))
+        compositor.setImage(id, Self.load(id))
+        switch use {
+        case .facePhoto: hasFacePhoto = true
+        case .game: break
+        case .banner:
+            if let b = scene.layers.first(where: { $0.source == SourceID.banner }) { edit(b.id) { $0.visible = true } }
+            else { add(Presets.banner(scene.canvas == .landscape ? NRect(40 / 1920, 30 / 1080, 680 / 1920, 190 / 1080) : NRect(60 / 1080, 48 / 1920, 1020 / 1080, 208 / 1920))) }
+        case .layer:
+            let w = min(0.9, 0.25 * size.width / size.height * CGFloat(format.height) / CGFloat(format.width))
+            add(Layer(id: id, name: "Image", kind: .image, source: id, box: NRect(0.05, 0.05, 0.05 + w, 0.3), fit: .fit, blurBars: false))
+        }
+    }
+
+    func removeFacePhoto() {
+        try? FileManager.default.removeItem(at: Self.folder.appendingPathComponent(SourceID.photo + ".png"))
+        compositor.setImage(SourceID.photo, nil); hasFacePhoto = false
+    }
+
+    private static func load(_ id: String) -> CIImage? {
+        guard let c = UIImage(contentsOfFile: folder.appendingPathComponent(id + ".png").path)?.cgImage else { return nil }
+        return CIImage(cgImage: c, options: [.colorSpace: NSNull()])
+    }
+
+    private func restorePictures() {
+        for f in (try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path)) ?? [] where f.hasSuffix(".png") {
+            let id = String(f.dropLast(4))
+            if id != SourceID.game { compositor.setImage(id, Self.load(id)) }
+            if id == SourceID.photo { hasFacePhoto = true }
+        }
+        if !FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent("banner.png").path) {
+            compositor.setImage(SourceID.banner, Paint.text(TextStyle(text: "Your banner goes here", size: 0.4, background: 0xFF1E222A), CGSize(width: 1920, height: 200)))
+        }
+    }
+
+    // MARK: Saved layouts, break screens, chat
+
+    func saveLayout(_ name: String) {
+        var s = scene
+        s.id = "saved-" + UUID().uuidString.prefix(8); s.name = name
+        s.layers.removeAll { $0.id == SourceID.cover || $0.id == SourceID.chat }
+        layouts.append(s); keepLayouts()
+    }
+    func deleteLayout(_ id: String) { layouts.removeAll { $0.id == id }; keepLayouts() }
+    private func keepLayouts() { saved.set(try? JSONEncoder().encode(layouts), forKey: "layouts") }
+
+    /// Covers the whole stream and silences it until it's taken off.
+    func setCover(_ c: Cover?) {
+        cover = c
+        mixer.silent = c != nil
+        var s = scene
+        s.layers.removeAll { $0.id == SourceID.cover }
+        if let c {
+            s.layers.append(Layer(id: SourceID.cover, name: c.rawValue, kind: .text, source: SourceID.cover, box: .full, locked: true, text: TextStyle(text: c.rawValue, size: 0.08, background: 0xFF101318)))
+        }
+        setScene(s)
+    }
+
+    func setChatOnStream(_ on: Bool) {
+        var s = scene
+        s.layers.removeAll { $0.id == SourceID.chat }
+        if on {
+            let l = Layer(id: SourceID.chat, name: "Chat", kind: .image, source: SourceID.chat, box: scene.canvas == .landscape ? NRect(0.015, 0.52, 0.34, 0.97) : NRect(0.04, 0.58, 0.80, 0.86), fit: .stretch, blurBars: false)
+            s.layers.insert(l, at: s.layers.firstIndex { $0.id == SourceID.cover } ?? s.layers.count)
+        } else { chatBox = nil }
+        setScene(s)
+        chatOnStream = on
+        drawChat()
+    }
+
+    private func drawChat() {
+        guard let b = scene.layer(SourceID.chat)?.box else { return }
+        chatBox = b
+        let size = CGSize(width: max(64, b.width * CGFloat(format.width)), height: max(64, b.height * CGFloat(format.height)))
+        compositor.setImage(SourceID.chat, Paint.chat(Array(chat.messages.suffix(30)), size))
+    }
+
+    // MARK: Going live
+
+    /// Returns a sentence saying what to fix, or nil when it started.
+    func goLive(bitrate: Int, record: Bool, only: Bool = false) -> String? {
+        let list = only ? [] : destinations.filter(\.enabled)
+        if list.isEmpty, !record, !only { return "Turn on at least one platform, or turn on recording" }
+        if let p = list.compactMap(\.problem).first { return p }
+        compositor.resetSkipped()
+        return broadcast.start(format, bitrate: bitrate, to: list, record: record || only)
+    }
+
+    private func saveDestinations() {
+        for d in destinations {
+            saved.set(d.server, forKey: "server_\(d.id)"); saved.set(d.enabled, forKey: "on_\(d.id)")
+            if Keychain.get("key_\(d.id)") != d.key { Keychain.set("key_\(d.id)", d.key) }
+        }
     }
 
     func pause() { compositor.stop(); capture.stop() }
     func resume() { if ready { compositor.start(format); capture.resume() } }
-}
-
-/// Microphone volume and level meter.
-final class MicLevel: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _gain: Float = 1, _level: Float = 0
-    var gain: Float { get { lock.withLock { _gain } } set { lock.withLock { _gain = newValue } } }
-    var level: Float { lock.withLock { _level } }
-
-    /// Changes the samples in place, so the stream and the recording both get the result.
-    func process(_ s: CMSampleBuffer) {
-        guard let b = CMSampleBufferGetDataBuffer(s), let d = CMSampleBufferGetFormatDescription(s),
-              let f = CMAudioFormatDescriptionGetStreamBasicDescription(d)?.pointee else { return }
-        var n = 0, total = 0
-        var p: UnsafeMutablePointer<CChar>?
-        guard CMBlockBufferGetDataPointer(b, atOffset: 0, lengthAtOffsetOut: &n, totalLengthOut: &total, dataPointerOut: &p) == noErr, let p, n == total else { return }
-        let g = gain
-        var peak: Float = 0
-        if f.mFormatFlags & kAudioFormatFlagIsFloat != 0, f.mBitsPerChannel == 32 {
-            p.withMemoryRebound(to: Float.self, capacity: n / 4) { x in
-                for i in 0..<(n / 4) { let v = max(-1, min(1, x[i] * g)); x[i] = v; peak = max(peak, abs(v)) }
-            }
-        } else if f.mBitsPerChannel == 16 {
-            p.withMemoryRebound(to: Int16.self, capacity: n / 2) { x in
-                for i in 0..<(n / 2) { let v = max(-32767, min(32767, Float(x[i]) * g)); x[i] = Int16(v); peak = max(peak, abs(v) / 32767) }
-            }
-        }
-        lock.withLock { _level = max(peak, _level * 0.8) }
-    }
 }
