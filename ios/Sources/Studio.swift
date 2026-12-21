@@ -115,7 +115,8 @@ final class Studio: ObservableObject {
         }
         if let c = env["SAJILO_COVER"].flatMap(Int.init) { setCover(Cover.allCases[c]) }
         if let u = env["SAJILO_SERVERS"] {
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            for _ in 0..<120 where compositor.aspect(SourceID.game, trimmed: false) == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
             let list = zip(Platform.allCases, u.split(separator: ",")).map { Destination(platform: $0, server: String($1), key: "test", enabled: true) }
             _ = broadcast.start(format, bitrate: 4_000_000, to: list, record: true)
             try? await Task.sleep(nanoseconds: 16_000_000_000)

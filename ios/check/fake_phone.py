@@ -3,9 +3,11 @@ the same packets, a moving 1280x720 test picture with black borders, and an 880 
 import math, re, socket, struct, subprocess, sys, time
 
 seconds = int(sys.argv[1])
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=960x720:rate=30", "-t", "10",
+import os
+if not os.path.exists("phone.h264"): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=960x720:rate=30", "-t", "10",
                 "-vf", "pad=1280:720:160:0:black", "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-bf", "0", "-g", "30",
                 "-pix_fmt", "yuv420p", "-x264-params", "aud=1:repeat-headers=1", "-f", "h264", "phone.h264"], check=True)
+if len(sys.argv) < 3: sys.exit()
 raw = open("phone.h264", "rb").read()
 frames = [b"\0\0\0\1" + f for f in raw.split(b"\0\0\0\1\x09")[1:]]
 frames = [b"\0\0\0\1\x09" + f[4:] for f in frames]
@@ -21,6 +23,7 @@ s.sendall(struct.pack(">II", 0x48414C4D, 1))
 send(0, 0, 0, "Test Redmi".encode())
 code = b"\0\0\0\1"
 send(1, 0, 0, struct.pack(">iii", 1280, 720, len(sps) + 4) + code + sps + code + pps)
+open(sys.argv[2], 'w').close()   # tells the check that the phone is sending
 start = time.time(); i = 0
 while time.time() - start < seconds:
     f = frames[i % len(frames)]

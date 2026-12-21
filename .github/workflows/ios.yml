@@ -51,12 +51,17 @@ jobs:
             xcrun simctl spawn "$UDID" launchctl list | grep -q $ID || { echo "::error::App closed itself at $1"; touch out/crashed; }
             xcrun simctl io "$UDID" screenshot "out/screens/$1.png"
           }
-          phone() { (cd out && python3 ../ios/check/fake_phone.py "$1" >> phone.log 2>&1) & PHONE=$!; }
+          phone() { # seconds; comes back 5 seconds after the app has accepted the phone
+            rm -f out/sending
+            (cd out && python3 ../ios/check/fake_phone.py "$1" sending >> phone.log 2>&1) & PHONE=$!
+            for _ in $(seq 60); do [ -e out/sending ] && break; sleep 1; done; sleep 5
+          }
+          (cd out && python3 ../ios/check/fake_phone.py 0)
           open_app TAB=0; sleep 20; shot 01-waiting-for-phone
-          phone 14; sleep 11; shot 02-phone-connected; wait $PHONE
+          phone 14; shot 02-phone-connected; wait $PHONE
           i=3
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
-            open_app $set; phone 12; sleep 11; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
+            open_app $set; phone 10; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
           done
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
@@ -64,7 +69,7 @@ jobs:
           done
           sleep 2
           open_app TAB=3 PRESET=0 SERVERS=rtmp://127.0.0.1:1935/live,rtmp://127.0.0.1:1936/live
-          phone 26; sleep 12; shot 20-live; sleep 14; shot 21-ended; wait $PHONE
+          phone 34; sleep 5; shot 20-live; sleep 15; shot 21-ended; wait $PHONE
           pkill ffmpeg || true; sleep 2
           cp "$APPDATA/Documents/recording.mp4" out/recording.mp4 || true
           for f in received-1935 received-1936 recording; do
@@ -73,7 +78,7 @@ jobs:
             ffmpeg -loglevel error -y -ss 5 -i out/$f.mp4 -frames:v 1 out/screens/30-$f.png || true
           done | tee out/received.txt
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
-          rm -f out/phone.h264
+          rm -f out/phone.h264 out/sending
           test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed
       # The newest .ipa, the pictures and the build log are kept on the "ipa" branch.
       - name: Save results to the ipa branch

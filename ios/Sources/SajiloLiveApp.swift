@@ -41,11 +41,11 @@ struct StudioView: View {
             Group {
                 if g.size.width > g.size.height {
                     HStack(alignment: .top, spacing: 8) {
-                        VStack(spacing: 6) { header; preview(g.size.height - 60) }.frame(width: g.size.width * 0.56)
+                        VStack(spacing: 6) { header; preview(CGSize(width: g.size.width * 0.56 - 16, height: g.size.height - 44)); Spacer(minLength: 0) }.frame(width: g.size.width * 0.56)
                         controls
                     }
                 } else {
-                    VStack(spacing: 6) { header; preview(g.size.height * (studio.scene.canvas == .portrait ? 0.42 : 0.36)); controls }
+                    VStack(spacing: 6) { header; preview(CGSize(width: g.size.width - 24, height: g.size.height * 0.42)); controls }
                 }
             }
             .onChange(of: g.size) { _ in turned() }
@@ -78,12 +78,12 @@ struct StudioView: View {
         .frame(height: 30).padding(.horizontal, 14)
     }
 
-    private func preview(_ height: CGFloat) -> some View {
-        PreviewEditor(studio: studio) { if $0 != nil { tab = 1 } }
-            .aspectRatio(studio.scene.canvas == .landscape ? 16 / 9 : 9 / 16, contentMode: .fit)
+    private func preview(_ room: CGSize) -> some View {
+        let ratio: CGFloat = studio.scene.canvas == .landscape ? 16 / 9 : 9 / 16, w = max(60, min(room.width, room.height * ratio))
+        return PreviewEditor(studio: studio) { if $0 != nil { tab = 1 } }
+            .frame(width: w, height: w / ratio)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Look.line))
-            .frame(maxHeight: height).padding(.horizontal, 12)
     }
 
     private var controls: some View {
