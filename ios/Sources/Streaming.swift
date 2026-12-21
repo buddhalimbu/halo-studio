@@ -1,6 +1,7 @@
 import AVFoundation
 import HaishinKit
 import Photos
+import RTMPHaishinKit
 import VideoToolbox
 
 enum LiveState { case idle, connecting, live, reconnecting, failed, recording }
@@ -92,12 +93,12 @@ final class StreamEngine: ObservableObject {
         self.connection = connection; self.stream = stream
         tasks = [Task { [weak self] in
             do {
-                await stream.setVideoSettings(VideoCodecSettings(
+                try await stream.setVideoSettings(VideoCodecSettings(
                     videoSize: CGSize(width: c.format.width, height: c.format.height), bitRate: c.kbps * 1000,
                     profileLevel: kVTProfileLevel_H264_High_AutoLevel as String, scalingMode: .trim, bitRateMode: .average,
-                    maxKeyFrameIntervalDuration: 2, allowFrameReordering: false))
-                await stream.setAudioSettings(AudioCodecSettings(bitRate: 128_000))
-                await stream.setBitrateStorategy(HKStreamVideoAdaptiveBitRateStrategy(mamimumVideoBitrate: c.kbps * 1000))
+                    maxKeyFrameIntervalDuration: 2, allowFrameReordering: false, expectedFrameRate: Double(c.format.fps)))
+                try await stream.setAudioSettings(AudioCodecSettings(bitRate: 128_000))
+                await stream.setBitRateStrategy(StreamVideoAdaptiveBitRateStrategy(mamimumVideoBitrate: c.kbps * 1000))
                 let status = await connection.status
                 _ = try await connection.connect(server)
                 _ = try await stream.publish(c.key)
