@@ -205,17 +205,23 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
         val target = sink ?: return
         width = w; height = h
         target.setContentSize(w, h)
+        // some phones' decoders refuse to start when asked for low latency; those get the plain settings
+        if (Build.VERSION.SDK_INT < 30 || !runCatching { open(w, h, sps, pps, target, true) }
+                .onFailure { Log.i(TAG, "no low latency decoding: $it") }.isSuccess) open(w, h, sps, pps, target, false)
+        Trail.mark("Mirror: decoding ${w}x$h")
+    }
+
+    private fun open(w: Int, h: Int, sps: ByteArray, pps: ByteArray, target: FrameSink, lowLatency: Boolean) {
         val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
             setByteBuffer("csd-0", ByteBuffer.wrap(sps))
             setByteBuffer("csd-1", ByteBuffer.wrap(pps))
-            if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            if (lowLatency) setInteger("low-latency", 1)
         }
         val c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         try {
             c.configure(f, target.surface, null, 0)
             c.start()
             decoder = c
-            Trail.mark("Mirror: decoding ${w}x$h")
         } catch (e: Exception) {
             runCatching { c.release() }
             throw e

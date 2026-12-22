@@ -91,7 +91,7 @@ send(47810, 25, "send")
 send(47811, 60, "slow", "slow")
 
 # back to the studio: everything has to start again
-sh("input keyevent KEYCODE_BACK"); time.sleep(1); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(8); logs("again"); p = phone(20); shot("studio-again"); say(); alive("studio again")
+[(sh("input keyevent KEYCODE_BACK"), time.sleep(2)) for _ in range(3) if not find("Go live")]; time.sleep(8); logs("again"); p = phone(20); shot("studio-again"); say(); alive("studio again")
 if "StudioService" not in sh(f"dumpsys activity services {PKG}"): fails.append("studio didn't start again")
 if not find("Connected"): fails.append("no picture after sending")
 p.wait()
