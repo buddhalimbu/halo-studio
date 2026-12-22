@@ -1,0 +1,26 @@
+ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers
+  built with Apple clang version 21.0.0 (clang-2100.4.1.1)
+  configuration: --prefix=/opt/homebrew/Cellar/ffmpeg/9.1_1 --enable-shared --enable-pthreads --enable-version3 --cc=clang --host-cflags= --host-ldflags= --enable-ffplay --enable-gpl --enable-libsvtav1 --enable-libopus --enable-libx264 --enable-libmp3lame --enable-libdav1d --enable-libvmaf --enable-libvpx --enable-libx265 --enable-openssl --disable-vulkan --enable-videotoolbox --enable-audiotoolbox --disable-libxcb --disable-xlib --enable-neon
+  libavutil      61. 19.100 / 61. 19.100
+  libavcodec     63. 24.100 / 63. 24.100
+  libavformat    63. 16.100 / 63. 16.100
+  libavdevice    63.  5.100 / 63.  5.100
+  libavfilter    12.  8.100 / 12.  8.100
+  libswscale     10.  5.100 / 10.  5.100
+  libswresample   7.  6.100 /  7.  6.100
+Input #0, flv, from 'rtmp://127.0.0.1:1936/live/test':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: N/A
+  Stream #0:0: Subtitle: text, start 0.002000
+  Stream #0:1: Video: h264 (High), yuv420p(tv, bt709, progressive), 1920x1080 [SAR 1:1 DAR 16:9], 4096 kb/s, 30 fps, 1k tbr, 1k tbn, start 0.066000
+  Stream #0:2: Audio: aac (LC), 44100 Hz, stereo, fltp, 131 kb/s
+Stream mapping:
+  Stream #0:1 -> #0:0 (copy)
+  Stream #0:2 -> #0:1 (copy)
+Output #0, mp4, to 'out/received-1936.mp4':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0: Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1920x1080 [SAR 1:1 DAR 16:9], q=2-31, 4096 kb/s, 30 fps, 1k tbr, 16k tbn
+  Stream #0:1: Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 131 kb/s
+Press [q] to stop, [?] for help
+frame=   88 fps=0.0 q=-1.0 size=    1792KiB time=00:00:04.01 bitrate=3655.5kbits/s speed=6.34x elapsed=0:00:00.63    frame=  103 fps= 80 q=-1.0 size=    2048KiB time=00:00:04.52 bitrate=3706.1kbits/s speed=3.53x elapsed=0:00:01.28    frame=  120 fps= 63 q=-1.0 size=    2304KiB time=00:00:05.20 bitrate=3629.1kbits/s speed=2.71x elapsed=0:00:01.91    frame=  141 fps= 57 q=-1.0 size=    2560KiB time=00:00:05.85 bitrate=3584.3kbits/s speed=2.36x elapsed=0:00:02.47    frame=  159 fps= 50 q=-1.0 size=    2816KiB time=00:00:06.52 bitrate=3536.0kbits/s speed=2.07x elapsed=0:00:03.15    frame=  174 fps= 47 q=-1.0 size=    3072KiB time=00:00:07.08 bitrate=3554.0kbits/s speed=1.92x elapsed=0:00:03.69    frame=  188 fps= 43 q=-1.0 size=    3328KiB time=00:00:07.56 bitrate=3602.0kbits/s speed=1.75x elapsed=0:00:04.32    frame=  205 fps= 42 q=-1.0 size=    3584KiB time=00:00:08.21 bitrate=3572.3kbits/s speed= 1.7x elapsed=0:00:04.83    frame=  218 fps= 39 q=-1.0 size=    3840KiB time=00:00:08.68 bitrate=3622.5kbits/s speed=1.57x elapsed=0:00:05.52    frame=  239 fps= 38 q=-1.0 size=    4096KiB time=00:00:09.45 bitrate=3550.8kbits/s speed=1.51x elapsed=0:00:06.25    frame=  260 fps= 38 q=-1.0 size=    4352KiB time=00:00:09.96 bitrate=3578.8kbits/s speed=1.45x elapsed=0:00:06.86    [out#0/mp4 @ 0xa00c24480] video:4436KiB audio:98KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.227357%
+frame=  260 fps= 37 q=-1.0 Lsize=    4544KiB time=00:00:10.03 bitrate=3711.3kbits/s speed=1.44x elapsed=0:00:06.96    
