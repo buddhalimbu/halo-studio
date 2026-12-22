@@ -17,7 +17,7 @@ enum GameInput: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .android: return "Android phone (Wi-Fi)"
+        case .android: return "Phone (Wi-Fi)"
         case .card: return "HDMI capture card"
         case .backCamera: return "Back camera"
         case .photo: return "Photo"

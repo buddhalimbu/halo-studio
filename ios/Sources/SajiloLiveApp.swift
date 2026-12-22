@@ -9,6 +9,7 @@ struct SajiloLiveApp: App {
         WindowGroup {
             StudioView(studio: studio, broadcast: studio.broadcast)
                 .preferredColorScheme(.dark).tint(Look.red)
+                .fullScreenCover(isPresented: Binding(get: { studio.sendOpen }, set: { if !$0 { studio.closeSend() } })) { SendScreen { studio.closeSend() } }
                 .task { UIApplication.shared.isIdleTimerDisabled = true; await studio.open() }
                 .onChange(of: phase) { p in
                     if p == .background { studio.pause() } else if p == .active { studio.resume() }
@@ -109,9 +110,9 @@ struct StudioView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     switch tab {
-                    case 0: SourcesPanel(studio: studio)
+                    case 0: SourcesPanel(studio: studio, broadcast: broadcast)
                     case 1: LayerPanel(studio: studio)
-                    case 2: AudioPanel(mixer: studio.mixer, showGame: studio.input == .android)
+                    case 2: AudioPanel(studio: studio)
                     case 3: GoLivePanel(studio: studio, broadcast: broadcast)
                     case 4: ChatPanel(studio: studio, chat: studio.chat)
                     default: LayoutsPanel(studio: studio, busy: broadcast.running)

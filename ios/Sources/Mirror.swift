@@ -3,13 +3,13 @@ import Network
 import UIKit
 import VideoToolbox
 
-/// An Android phone's screen over Wi-Fi: the receiving end of "Send this phone's screen" in
-/// Sajilo Live for Android. The phone finds this one by itself, connects and sends H.264 video
+/// Another phone's screen over Wi-Fi: the receiving end of "Send this phone's screen" in
+/// Sajilo Live for Android and iPhone. The phone finds this one by itself, connects and sends H.264 video
 /// and, on Android 10 and newer, the game's sound.
 ///
 /// Each packet: type (1 byte), flags (1), time in µs (8), length (4), content. All big-endian.
 final class MirrorReceiver: @unchecked Sendable {
-    private enum Kind: UInt8 { case hello = 0, config, frame, audio, bye }
+    private enum Kind: UInt8 { case hello = 0, config, frame, audio, bye, info }
     private static let magic: UInt32 = 0x48414C4D, version: UInt32 = 1, port: UInt16 = 47800
 
     private let queue = DispatchQueue(label: "mirror", qos: .userInteractive)
@@ -22,6 +22,12 @@ final class MirrorReceiver: @unchecked Sendable {
     private var width = 0, height = 0, frames = 0, bytes = 0
     private var lastData = 0.0, lastSound = 0.0
     private var ticker: DispatchSourceTimer?
+    private let soundLock = NSLock()
+    private var _lastLoud = -100.0, _soundNote = ""
+    /// When the game sound was last really audible, not just arriving.
+    var lastLoud: Double { soundLock.withLock { _lastLoud } }
+    /// What the game phone says about its sound: on, silent, off, old, permission, failed; empty = an older build.
+    var soundNote: String { soundLock.withLock { _soundNote } }
     let name = String("Sajilo Live \(UIDevice.current.name)".prefix(40))
 
     var onVideo: ((CVPixelBuffer) -> Void)?
@@ -124,7 +130,8 @@ final class MirrorReceiver: @unchecked Sendable {
                 case .hello: self.sender = String(String(decoding: d, as: UTF8.self).prefix(40)); self.publish()
                 case .config: self.configure(d)
                 case .frame: self.decode(d, key: h[1] & 1 == 1)
-                case .audio: self.lastSound = Compositor.now; self.onSound?(d)
+                case .audio: self.heard(d); self.onSound?(d)
+                case .info: let t = String(decoding: d, as: UTF8.self); self.soundLock.withLock { self._soundNote = t.hasPrefix("sound=") ? String(t.dropFirst(6)) : "" }
                 case .bye: self.drop(); self.publish(); return
                 case nil: break
                 }
@@ -133,7 +140,14 @@ final class MirrorReceiver: @unchecked Sendable {
         }
     }
 
+    private func heard(_ d: Data) {
+        lastSound = Compositor.now
+        let loud = d.withUnsafeBytes { p in p.bindMemory(to: Int16.self).contains { Int16(littleEndian: $0) > 60 || Int16(littleEndian: $0) < -60 } }
+        if loud { soundLock.withLock { _lastLoud = lastSound } }
+    }
+
     private func drop() {
+        soundLock.withLock { _soundNote = "" }
         let had = client != nil
         client?.stateUpdateHandler = nil; client?.cancel(); client = nil
         closeDecoder()

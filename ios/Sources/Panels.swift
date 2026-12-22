@@ -97,13 +97,14 @@ struct StatusCard: View {
 
 struct SourcesPanel: View {
     @ObservedObject var studio: Studio
+    @ObservedObject var broadcast: Broadcast
     var body: some View {
         Head("Game screen input")
         Row { ForEach(GameInput.available) { g in Chip(g.label, studio.input == g) { studio.select(g) } } }
         switch studio.input {
         case .android:
-            StatusCard(title: "Android phone over Wi-Fi", s: studio.gameStatus) { studio.reconnectGame() }
-            Note("Use Sajilo Live for Android on the game phone: Sources > \"Send this phone's screen\". Game sound needs Android 10 or newer. The game phone can also join this iPhone's Personal Hotspot.")
+            StatusCard(title: "Game phone over Wi-Fi", s: studio.gameStatus) { studio.reconnectGame() }
+            Note("On the game phone (Android or iPhone), open Sajilo Live: Sources > \"Send this phone's screen\". Game sound needs Android 10 or newer, or any iPhone with this app. The game phone can also join this iPhone's Personal Hotspot.")
         case .card:
             StatusCard(title: "HDMI capture card", s: studio.gameStatus) { studio.reconnectGame() }
             Note("Shows the card's picture. Sound comes from the iPad's current audio input.")
@@ -123,6 +124,9 @@ struct SourcesPanel: View {
         SliderRow("Voice delay", CGFloat(studio.voiceDelay), 0...500, shown: String(format: "%.2f s", Double(studio.voiceDelay) / 1000)) { studio.setDelay(Int($0 / 10) * 10) }
         Note("Holds your mic and facecam back so your voice lands on the game moment you're talking about. If you talk before the game moves, raise it; if after, lower it.")
         Button("Back to the starting value") { studio.setDelay(studio.input.usualDelay) }
+        Head("Is this the game phone?")
+        Button { studio.openSend() } label: { Text("Send this phone's screen").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered).disabled(broadcast.running)
+        Note(broadcast.running ? "End the stream first." : "Play here and stream from another phone. You keep hearing the game on this phone.")
     }
 }
 
@@ -223,16 +227,21 @@ struct LayerPanel: View {
 // MARK: - Audio
 
 struct AudioPanel: View {
-    let mixer: Mixer
-    let showGame: Bool
+    @ObservedObject var studio: Studio
     var body: some View {
         // The meters move by themselves, so this part redraws ten times a second.
         TimelineView(.periodic(from: .now, by: 0.1)) { t in
             VStack(spacing: 14) {
-                ChannelRow(c: mixer.mic, tick: t.date)
-                if showGame { ChannelRow(c: mixer.game, tick: t.date) }
+                if let c = studio.soundCheck() {
+                    Text((c.ok == true ? "✓ " : c.ok == false ? "! " : "") + c.text).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
+                        .foregroundColor(c.ok == true ? Look.green : c.ok == false ? Look.amber : Look.muted).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ChannelRow(c: studio.mixer.mic, tick: t.date)
+                if studio.input == .android { ChannelRow(c: studio.mixer.game, tick: t.date) }
             }
         }
+        Toggle("Speaker mode", isOn: Binding(get: { studio.speakerMode }, set: { studio.setSpeakerMode($0) }))
+        Note("Works with every game and brings your teammates' voices too. Play the game out loud, put this phone close to it, and the mic picks up the game, your team and you. The game sound sent over Wi-Fi is muted meanwhile. Turn this off when you use earphones on the game phone.")
         Note("Use earphones if you listen to the game near this phone, so its sound doesn't come in twice through the mic.")
     }
 }

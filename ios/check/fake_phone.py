@@ -22,6 +22,8 @@ send = lambda kind, flags, t, data: s.sendall(struct.pack(">BBqi", kind, flags, 
 s.sendall(struct.pack(">II", 0x48414C4D, 1))
 send(0, 0, 0, "Test Redmi".encode())
 code = b"\0\0\0\1"
+old = "old" in sys.argv   # an Android 9 phone: no sound
+send(5, 0, 0, b"sound=old" if old else b"sound=on")
 send(1, 0, 0, struct.pack(">iii", 1280, 720, len(sps) + 4) + code + sps + code + pps)
 open(sys.argv[2], 'w').close()   # tells the check that the phone is sending
 start = time.time(); i = 0
@@ -29,7 +31,7 @@ while time.time() - start < seconds:
     f = frames[i % len(frames)]
     send(2, 1 if i % 30 == 0 else 0, i * 33333, f)
     n = 1470
-    send(3, 0, i * 33333, b"".join(struct.pack("<hh", v, v) for v in (int(9000 * math.sin(2 * math.pi * 880 * (i * n + k) / 44100)) for k in range(n))))
+    if not old: send(3, 0, i * 33333, b"".join(struct.pack("<hh", v, v) for v in (int(9000 * math.sin(2 * math.pi * 880 * (i * n + k) / 44100)) for k in range(n))))
     i += 1
     time.sleep(max(0, start + i / 30 - time.time()))
 send(4, 0, 0, b"")

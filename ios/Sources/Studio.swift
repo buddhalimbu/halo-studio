@@ -34,6 +34,9 @@ final class Studio: ObservableObject {
     @Published private(set) var chatOnStream = false
     @Published var destinations: [Destination] = [] { didSet { if ready { saveDestinations() } } }
     @Published var denied = false
+    /// This phone is the game phone now, so the studio rests: camera, mic and receiving are off.
+    @Published private(set) var sendOpen = false
+    @Published private(set) var speakerMode = UserDefaults.standard.bool(forKey: "speakerMode")
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
 
@@ -86,9 +89,16 @@ final class Studio: ObservableObject {
 
     func open() async {
         #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["SAJILO_SEND"] != nil {
+            let bad = SendTuner.selfTest(), id = BroadcastButton.Host.broadcast ?? "none"
+            try? "quality steps: \(bad.isEmpty ? "ok" : bad.joined(separator: ", "))\nbroadcast: \(id)\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("send.txt"), atomically: true, encoding: .utf8)
+            ready = true; openSend(); return
+        }
         begin()
         await runTest()
         #else
+        // The game phone's app was closed by iOS and opened again while its screen is still being sent.
+        if await Inside.ask(Inside.state, SendState.self) != nil { ready = true; openSend(); return }
         let cam = await AVCaptureDevice.requestAccess(for: .video), mic = await AVCaptureDevice.requestAccess(for: .audio)
         denied = !cam || !mic
         begin()
@@ -97,6 +107,7 @@ final class Studio: ObservableObject {
 
     private func begin() {
         ready = true
+        if speakerMode { mixer.game.muted = true }
         mixer.start()
         apply(input)
         configure()
@@ -108,6 +119,7 @@ final class Studio: ObservableObject {
         let env = ProcessInfo.processInfo.environment
         if let i = env["SAJILO_PRESET"].flatMap(Int.init) { setScene(Presets.all[i]) }
         if env["SAJILO_720"] != nil { setFormat { $0.resolution = .hd } }
+        setSpeakerMode(env["SAJILO_SPEAKER"] != nil)
         if let id = env["SAJILO_SELECT"] { selected = id }
         if env["SAJILO_CHAT"] != nil {
             setChatOnStream(true)
@@ -169,6 +181,48 @@ final class Studio: ObservableObject {
         if keep { saved.set(voiceDelay, forKey: "voiceDelay_\(input.rawValue)") }
         mixer.mic.setDelay(ms: voiceDelay)
         compositor.setDelay(SourceID.facecam, Double(voiceDelay) / 1000)
+    }
+
+    // MARK: This phone as the game phone
+
+    func openSend() {
+        guard !broadcast.running, !sendOpen else { return }
+        sendOpen = true
+        capture.stop(); mirror.stop(); mixer.stop(); compositor.stop()
+        // Gives the speaker, mic and voice chat back to the game.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+    }
+
+    func closeSend() {
+        guard sendOpen else { return }
+        sendOpen = false
+        compositor.start(format)
+        Task { await open() }
+    }
+
+    // MARK: Speaker mode and sound check
+
+    /// The mic picks up the game phone's speaker: game, teammates and you, with every game. The game sound
+    /// sent over Wi-Fi is muted meanwhile, so viewers don't hear the game twice.
+    func setSpeakerMode(_ on: Bool) {
+        speakerMode = on
+        saved.set(on, forKey: "speakerMode")
+        mixer.game.muted = on
+    }
+
+    /// Is the game's sound really arriving, and if not, why. `ok` nil = nothing to check yet.
+    func soundCheck() -> (ok: Bool?, text: String)? {
+        guard input == .android else { return nil }
+        if gameStatus.state != .connected { return (nil, "Connect the game phone first, then its sound is checked here.") }
+        if speakerMode { return (true, "Speaker mode is on, so the mic brings the game. Check that the Microphone bar moves with the game.") }
+        if Compositor.now - mirror.lastLoud < 6 { return (true, "Game sound is arriving.") }
+        switch mirror.soundNote {
+        case "off": return (false, "\"Send game sound\" is turned off on the game phone. Turn it on there and send again.")
+        case "old": return (false, "The game phone has Android 9 or older, which can't share game sound. Use Speaker mode below.")
+        case "permission": return (false, "The game phone didn't allow the Microphone permission, which Android needs to share game sound. Allow it there and send again.")
+        case "failed": return (false, "The game phone couldn't share its sound. Stop and send again, or use Speaker mode below.")
+        default: return (false, "No game sound yet. Start the game and wait a few seconds. If it stays silent, this game blocks sound sharing: use Speaker mode below.")
+        }
     }
 
     // MARK: Scene
@@ -329,6 +383,6 @@ final class Studio: ObservableObject {
         }
     }
 
-    func pause() { compositor.stop(); capture.stop() }
-    func resume() { if ready { compositor.start(format); capture.resume() } }
+    func pause() { if sendOpen { return }; compositor.stop(); capture.stop() }
+    func resume() { if ready, !sendOpen { compositor.start(format); capture.resume() } }
 }
