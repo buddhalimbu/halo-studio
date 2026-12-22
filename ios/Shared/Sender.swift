@@ -74,6 +74,8 @@ enum Inside {
 /// are handled one at a time and nothing is stored.
 final class ScreenSender: @unchecked Sendable {
     private let q = DispatchQueue(label: "sender", qos: .userInteractive)
+    /// Sound is prepared apart from the picture, so a busy moment there can't break it up.
+    private let soundQ = DispatchQueue(label: "sender.sound", qos: .userInteractive)
     private let plan: SendPlan
     private var state = SendState()
     private var tuner: SendTuner
@@ -379,8 +381,7 @@ final class ScreenSender: @unchecked Sendable {
     /// The game's own sound. You keep hearing it on this phone.
     func sound(_ s: CMSampleBuffer) {
         guard plan.sound, let f = CMSampleBufferGetFormatDescription(s) else { return }
-        q.sync {
-            guard !ended else { return }
+        soundQ.sync {
             let from = AVAudioFormat(cmAudioFormatDescription: f), n = AVAudioFrameCount(CMSampleBufferGetNumSamples(s))
             guard n > 0, let input = AVAudioPCMBuffer(pcmFormat: from, frameCapacity: n) else { return }
             input.frameLength = n
@@ -397,10 +398,12 @@ final class ScreenSender: @unchecked Sendable {
             }
             guard out.frameLength > 0, let p = out.int16ChannelData?[0] else { return }
             let count = Int(out.frameLength) * 2
-            if (0..<count).contains(where: { p[$0] > 60 || p[$0] < -60 }) { lastLoud = ProcessInfo.processInfo.systemUptime }
-            // Sound is small, but on a stuck network it must not pile up either.
-            if ready, queued < 2_000_000 {
-                packet(3, 0, Int64(CMSampleBufferGetPresentationTimeStamp(s).seconds * 1_000_000), Data(bytes: p, count: count * 2))
+            let loud = (0..<count).contains { p[$0] > 60 || p[$0] < -60 }, d = Data(bytes: p, count: count * 2)
+            let stamp = Int64(CMSampleBufferGetPresentationTimeStamp(s).seconds * 1_000_000)
+            q.async { [self] in
+                if loud { lastLoud = ProcessInfo.processInfo.systemUptime }
+                // Sound is small, but on a stuck network it must not pile up either.
+                if ready, !ended, queued < 2_000_000 { packet(3, 0, stamp, d) }
             }
         }
     }

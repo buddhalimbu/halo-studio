@@ -63,19 +63,6 @@ jobs:
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
             open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
           done
-          # Sound check and speaker mode.
-          open_app TAB=2 SPEAKER=1; phone 12; shot 10-speaker-mode; wait $PHONE
-          open_app TAB=2; phone 14 old; sleep 3; shot 11-old-android-phone; wait $PHONE
-          # This phone as the game phone: a pretend game goes through the real sending code.
-          open_app SEND=1; sleep 8; shot 12-send-page
-          (cd out && python3 ../ios/check/fake_studio.py 47810 20 send > send.log 2>&1) & S=$!
-          open_app SEND=1 STUDIO=127.0.0.1:47810 PRETEND=1; sleep 15; shot 13-sending; wait $S; sleep 4
-          (cd out && python3 ../ios/check/fake_studio.py 47811 60 slow slow > slow.log 2>&1) & S=$!
-          open_app SEND=1 STUDIO=127.0.0.1:47811 PRETEND=quiet; sleep 30; shot 14-slow-wifi; wait $S; shot 15-connection-lost
-          cat out/send.log out/slow.log "$APPDATA/Documents/send.txt" | tee out/send-result.txt
-          for f in out/send-1 out/slow-1; do ffmpeg -loglevel error -y -sseof -1 -i $f.h264 -frames:v 1 out/screens/${f#out/}.png || ffmpeg -loglevel error -y -i $f.h264 -frames:v 1 out/screens/${f#out/}.png || true; done
-          ffmpeg -hide_banner -f s16le -ar 44100 -ac 2 -i out/send.pcm -af "bandpass=f=660:width_type=h:w=40,volumedetect" -f null - 2>&1 | grep mean_volume | tee -a out/send-result.txt || true
-          rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
             ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:$p/live/test -t 10 -c copy out/received-$p.mp4 < /dev/null > out/server-$p.log 2>&1 &
@@ -90,8 +77,21 @@ jobs:
             for hz in 440 880; do echo "$hz Hz"; ffmpeg -hide_banner -i out/$f.mp4 -af "bandpass=f=$hz:width_type=h:w=40,volumedetect" -vn -f null - 2>&1 | grep mean_volume || true; done
             ffmpeg -loglevel error -y -ss 5 -i out/$f.mp4 -frames:v 1 out/screens/30-$f.png || true
           done | tee out/received.txt
+          # Sound check and speaker mode.
+          open_app TAB=2 SPEAKER=1; phone 12; shot 10-speaker-mode; wait $PHONE
+          open_app TAB=2; phone 14 old; sleep 3; shot 11-old-android-phone; wait $PHONE
+          # This phone as the game phone: a pretend game goes through the real sending code.
+          open_app SEND=1; sleep 8; shot 12-send-page
+          (cd out && python3 ../ios/check/fake_studio.py 47810 20 send > send.log 2>&1) & S=$!
+          open_app SEND=1 STUDIO=127.0.0.1:47810 PRETEND=1; sleep 15; shot 13-sending; wait $S; sleep 4
+          (cd out && python3 ../ios/check/fake_studio.py 47811 60 slow slow > slow.log 2>&1) & S=$!
+          open_app SEND=1 STUDIO=127.0.0.1:47811 PRETEND=quiet; sleep 30; shot 14-slow-wifi; wait $S; shot 15-connection-lost
+          cat out/send.log out/slow.log "$APPDATA/Documents/send.txt" | tee out/send-result.txt
+          for f in out/send-1 out/slow-1; do ffmpeg -loglevel error -y -sseof -1 -i $f.h264 -frames:v 1 out/screens/${f#out/}.png || ffmpeg -loglevel error -y -i $f.h264 -frames:v 1 out/screens/${f#out/}.png || true; done
+          ffmpeg -hide_banner -f s16le -ar 44100 -ac 2 -i out/send.pcm -af "bandpass=f=660:width_type=h:w=40,volumedetect" -f null - 2>&1 | grep mean_volume | tee -a out/send-result.txt || true
+          rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
-          rm -f out/phone.h264 out/sending
+          uptime; rm -f out/phone.h264 out/sending
           test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt
       # The newest .ipa, the pictures and the build log are kept on the "ipa" branch.
       - name: Save results to the ipa branch
