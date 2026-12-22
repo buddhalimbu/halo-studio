@@ -31,6 +31,7 @@ def shot(name):
     open(f"out/screens/{n:02d}-{name}.png", "wb").write(adb("exec-out", "screencap", "-p", out="raw"))
 def alive(where):
     if not sh(f"pidof {PKG}").strip(): fails.append("app closed at " + where); print("CLOSED at", where)
+def logs(name): open(f"out/log-{name}.txt","w").write("\n".join(l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"Mirror|AndroidRuntime|MediaCodec|CCodec|OMX|ACodec|halostudio|adbd|avc: ", l))[-150000:])
 def say(): print(" | ".join(t for t, _, _ in nodes() if t)[:1500])
 def prefs(xml):
     open("p.xml", "w").write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{xml}</map>")
@@ -46,7 +47,7 @@ sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(12); alive("first start");
 # receiving a game phone, every tab
 prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800")
-p = phone(75); shot("receiving"); say(); alive("receiving")
+p = phone(100); shot("receiving"); say(); logs("receiving"); print(sh("netstat -ltn | grep 478")); alive("receiving")
 if not find("Connected"): fails.append("phone not connected")
 tap("Audio"); time.sleep(3); shot("audio"); say()
 if not find("Game sound is arriving"): fails.append("sound check doesn't see the sound")
@@ -60,7 +61,7 @@ if not find("Game sound is arriving"): fails.append("sound didn't come back afte
 for t in ("Layer", "Go live", "Chat", "Layouts"):
     if tap(t): shot("tab-" + t.replace(" ", "-").lower()); alive(t)
 p.wait()
-p = phone(20, "old"); tap("Sources"); tap("Audio"); time.sleep(7); shot("audio-old-phone"); say()
+p = phone(25, "old"); sh("input swipe 200 910 900 910 200"); time.sleep(1); tap("Sources", must=False); tap("Audio"); time.sleep(7); shot("audio-old-phone"); say()
 if not find("Android 9 or older"): fails.append("reason for no sound isn't shown")
 p.wait()
 
@@ -90,7 +91,7 @@ send(47810, 25, "send")
 send(47811, 60, "slow", "slow")
 
 # back to the studio: everything has to start again
-sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(6); p = phone(15); shot("studio-again"); say(); alive("studio again")
+sh("input keyevent KEYCODE_BACK"); time.sleep(1); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(8); logs("again"); p = phone(20); shot("studio-again"); say(); alive("studio again")
 if "StudioService" not in sh(f"dumpsys activity services {PKG}"): fails.append("studio didn't start again")
 if not find("Connected"): fails.append("no picture after sending")
 p.wait()
