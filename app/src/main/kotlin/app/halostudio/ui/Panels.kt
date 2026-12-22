@@ -24,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
+import kotlinx.coroutines.delay
 import app.halostudio.core.FitMode
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
@@ -76,10 +78,14 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
         if (!Studio.GameInput.AIRPLAY.available)
             Text("iPhone mirroring (AirPlay) needs Android 8.0 or newer on this phone.", style = MaterialTheme.typography.bodySmall)
         when (game) {
-            Studio.GameInput.AIRPLAY -> SourceStatusCard("iPhone screen mirroring", airplay, onReconnect = studio::reconnectGame)
+            Studio.GameInput.AIRPLAY -> {
+                SourceStatusCard("iPhone screen mirroring", airplay, onReconnect = studio::reconnectGame)
+                Text("Screen Mirroring moves the sound off the iPhone. To keep hearing the game on the iPhone, open Sajilo Live there, tap " +
+                    "\"Send this iPhone's screen\" and pick \"Phone (Wi-Fi)\" here instead.", style = MaterialTheme.typography.bodySmall)
+            }
             Studio.GameInput.ANDROID -> {
-                SourceStatusCard("Android phone over Wi-Fi", mirror, onReconnect = studio::reconnectGame)
-                Text("On the game phone, install this same app, open it and tap \"Send this phone's screen\" at the bottom of Sources. " +
+                SourceStatusCard("Game phone over Wi-Fi", mirror, onReconnect = studio::reconnectGame)
+                Text("On the game phone (Android or iPhone), install Sajilo Live, open it and tap \"Send this phone's screen\" at the bottom of Sources. " +
                     "Both phones need the same Wi-Fi (or the game phone can join this phone's hotspot). Then pick this phone in its list.",
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -297,7 +303,9 @@ private fun TextDialog(onDone: (String) -> Unit, onCancel: () -> Unit) {
 @Composable
 fun AudioPanel(studio: Studio) {
     val channels by studio.mixer.channels.collectAsState()
+    val speaker by studio.speakerMode.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SoundCheckRow(studio)
         channels.forEach { c ->
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -311,7 +319,24 @@ fun AudioPanel(studio: Studio) {
             }
         }
         if (channels.isEmpty()) Text("Audio starts with the studio.", style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Speaker mode", modifier = Modifier.weight(1f))
+            Switch(speaker, { studio.setSpeakerMode(it) })
+        }
+        Text("Works with every game and brings your teammates' voices too. Play the game out loud, put this phone close to it, and the mic picks up " +
+            "the game, your team and you. The game sound sent over Wi-Fi is muted meanwhile. Turn this off when you use earphones on the game phone.",
+            style = MaterialTheme.typography.bodySmall)
     }
+}
+
+/** Says whether the game's sound really arrives and, if not, what to do. */
+@Composable
+private fun SoundCheckRow(studio: Studio) {
+    var check by remember { mutableStateOf(studio.soundCheck()) }
+    LaunchedEffect(Unit) { while (true) { check = studio.soundCheck(); delay(300) } }
+    val c = check ?: return
+    Text((if (c.ok == true) "✓ " else if (c.ok == false) "! " else "") + c.text, style = MaterialTheme.typography.bodyMedium,
+        color = when (c.ok) { true -> androidx.compose.ui.graphics.Color(0xFF3DD68C); false -> androidx.compose.ui.graphics.Color(0xFFFFB547); null -> MaterialTheme.colorScheme.onSurfaceVariant })
 }
 
 // ---------------------------------------------------------------- Layouts

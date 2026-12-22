@@ -34,7 +34,7 @@ import java.nio.ByteBuffer
 class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
 
     override val id = SourceIds.GAME
-    override val label = "Android phone (Wi-Fi)"
+    override val label = "Phone (Wi-Fi)"
     private val _status = MutableStateFlow(SourceStatus(message = "Phone mirroring is off"))
     override val status: StateFlow<SourceStatus> = _status
 
@@ -57,6 +57,10 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     @Volatile private var fps = 0
     @Volatile private var kbps = 0
     @Volatile private var lastAudioMs = 0L
+    /** When the game sound was last really audible, not just arriving. */
+    @Volatile var lastLoudMs = 0L; private set
+    /** What the game phone says about its sound: on, silent, off, old, permission, failed; empty = an older build. */
+    @Volatile var soundNote = ""; private set
 
     // game sound: a one-second ring of interleaved stereo samples
     private val ring = ShortArray(PcmFormat.SAMPLE_RATE * 2)
@@ -173,6 +177,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
                     MirrorProtocol.CONFIG -> configure(p.data)
                     MirrorProtocol.FRAME -> decode(p)
                     MirrorProtocol.AUDIO -> audio(p.data)
+                    MirrorProtocol.INFO -> soundNote = String(p.data, Charsets.UTF_8).substringAfter("sound=", "").substringBefore('\n')
                     MirrorProtocol.BYE -> break
                 }
             }
@@ -185,6 +190,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
                 releaseDecoder()
                 sink?.clearFrame()
                 sender = ""
+                soundNote = ""
                 publish()
             }
         }
@@ -236,6 +242,10 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     private fun audio(d: ByteArray) {
         lastAudioMs = System.currentTimeMillis()
         val n = d.size / 2
+        for (i in 0 until n) {
+            val v = (d[2 * i].toInt() and 0xFF) or (d[2 * i + 1].toInt() shl 8)
+            if (v > 60 || v < -60) { lastLoudMs = lastAudioMs; break }
+        }
         synchronized(ringLock) {
             for (i in 0 until n) {
                 val v = ((d[2 * i].toInt() and 0xFF) or (d[2 * i + 1].toInt() shl 8)).toShort()
@@ -282,7 +292,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
         }
         _status.value = when {
             !running -> SourceStatus(message = "Phone mirroring is off")
-            streaming -> SourceStatus(ConnectionState.CONNECTED, sender.ifEmpty { "Android phone" }, width, height,
+            streaming -> SourceStatus(ConnectionState.CONNECTED, sender.ifEmpty { "Game phone" }, width, height,
                 sink?.fps?.takeIf { it > 0f } ?: fps.toFloat(), "H.264", kbps, audio, "Mirroring ${sender.ifEmpty { "the game phone" }}")
             connected -> SourceStatus(ConnectionState.CONNECTING, sender, message = "Game phone connected, waiting for its screen")
             else -> SourceStatus(ConnectionState.WAITING, deviceName, message =

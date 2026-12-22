@@ -12,8 +12,8 @@ android {
         applicationId = "app.halostudio"
         minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 23
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.5.2"
+        versionCode = 10
+        versionName = "0.6.0"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         // real phones only (x86_64 is for emulators): a smaller download
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

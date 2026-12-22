@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.annotation.TargetApi
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -15,10 +17,12 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.PowerManager
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
@@ -44,10 +48,16 @@ class MirrorSender(
     private val name: String,
     private val settings: Settings,
 ) {
-    data class Settings(val shortSide: Int = 1080, val fps: Int = 60, val bitrate: Int = 8_000_000, val sound: Boolean = true)
+    data class Settings(val level: SendLevel = SendLevel.NORMAL, val sound: Boolean = true)
+
+    /** What happens to the game's sound; [code] is what the studio phone is told. */
+    enum class Sound(val code: String) {
+        ON("on"), SILENT("silent"), OFF("off"), OLD_ANDROID("old"), NO_PERMISSION("permission"), FAILED("failed")
+    }
 
     enum class Phase { CONNECTING, SENDING, RETRYING, STOPPED, FAILED }
-    data class State(val phase: Phase = Phase.CONNECTING, val message: String = "", val width: Int = 0, val height: Int = 0, val sound: Boolean = false)
+    data class State(val phase: Phase = Phase.CONNECTING, val message: String = "", val width: Int = 0, val height: Int = 0,
+                     val sound: Sound = Sound.OFF, val quality: SendLevel = SendLevel.NORMAL, val lowered: String = "")
 
     private val _state = MutableStateFlow(State(message = "Connecting to $host"))
     val state: StateFlow<State> = _state
@@ -67,6 +77,10 @@ class MirrorSender(
     private var drainThread: Thread? = null
     private var curW = 0
     private var curH = 0
+    private val tuner = SendTuner(settings.level)
+    /** Time the picture spent waiting for the network, since the last look. */
+    private val waitedNs = java.util.concurrent.atomic.AtomicLong()
+    @Volatile private var lastLoudMs = 0L
     private var record: AudioRecord? = null
     private var audioThread: Thread? = null
 
@@ -88,7 +102,43 @@ class MirrorSender(
         projection.registerCallback(projectionCallback, handler)
         dm.registerDisplayListener(displayListener, handler)
         handler.post { connect() }
+        handler.postDelayed(everySecond, 1000)
     }
+
+    /** Heat, Wi-Fi and sound are looked at once a second. */
+    private val everySecond = object : Runnable {
+        override fun run() {
+            if (!running) return
+            handler.postDelayed(this, 1000)
+            val late = waitedNs.getAndSet(0) / 1_000_000_000f
+            val before = tuner.level
+            if (_state.value.phase == Phase.SENDING && encoder != null && tuner.second(late.coerceIn(0f, 1f), hot())) {
+                Log.i(TAG, "quality ${tuner.level} at ${tuner.bitrate}: ${tuner.reason}")
+                if (tuner.level != before) runCatching { val (w, h) = size(); startEncoder(w, h) }.onFailure { Log.w(TAG, "quality change", it) }
+                else runCatching { encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, tuner.bitrate) }) }
+                _state.value = _state.value.copy(quality = tuner.level, lowered = tuner.reason)
+            }
+            if (record != null) sound(if (System.currentTimeMillis() - lastLoudMs < 8000) Sound.ON else Sound.SILENT)
+        }
+    }
+
+    /** True when the phone says it is getting too hot to keep up. */
+    private fun hot(): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT >= 29) {
+            (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+        } else {
+            val b = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            (b?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) ?: 0) >= 440   // tenths of a degree
+        }
+    }.getOrDefault(false)
+
+    private fun sound(s: Sound) {
+        if (_state.value.sound == s) return
+        _state.value = _state.value.copy(sound = s)
+        sendInfo()
+    }
+
+    private fun sendInfo() = send(MirrorProtocol.INFO, 0, 0, "sound=${_state.value.sound.code}".toByteArray(Charsets.UTF_8))
 
     fun stop() = handler.post { finish(Phase.STOPPED, "Stopped") }
 
@@ -100,7 +150,7 @@ class MirrorSender(
             _state.value = _state.value.copy(phase = Phase.CONNECTING, message = "Connecting to $host")
             val s = Socket()
             s.tcpNoDelay = true
-            s.sendBufferSize = 1 shl 20
+            s.sendBufferSize = 1 shl 18   // small, so a slow network shows at once instead of adding delay
             s.connect(InetSocketAddress(host, port), 5000)
             socket = s
             val o = DataOutputStream(BufferedOutputStream(s.getOutputStream(), 1 shl 16))
@@ -118,7 +168,8 @@ class MirrorSender(
                 // reconnected: ask for a keyframe so the studio can start decoding at once
                 encoder?.let { e -> resendConfig(e); keyframe(e) }
             }
-            _state.value = _state.value.copy(phase = Phase.SENDING, message = "Sending to the studio")
+            _state.value = _state.value.copy(phase = Phase.SENDING, message = "Sending to the studio", quality = tuner.level)
+            sendInfo()
         } catch (e: Exception) {
             Log.w(TAG, "connect", e)
             retry("Can't reach the studio phone: ${e.message}")
@@ -136,10 +187,12 @@ class MirrorSender(
     private fun send(type: Int, flags: Int, pts: Long, data: ByteArray, off: Int = 0, len: Int = data.size) {
         val o = out ?: return
         try {
+            val t = System.nanoTime()
             synchronized(writeLock) {
                 MirrorProtocol.write(o, type, flags, pts, data, off, len)
                 o.flush()
             }
+            if (type == MirrorProtocol.FRAME) waitedNs.addAndGet(System.nanoTime() - t)
         } catch (e: Exception) {
             if (out === o) handler.post { if (out === o) retry("Connection lost") }
         }
@@ -151,7 +204,7 @@ class MirrorSender(
     private fun size(): Pair<Int, Int> {
         val m = DisplayMetrics()
         @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
-        val scale = minOf(1f, settings.shortSide.toFloat() / minOf(m.widthPixels, m.heightPixels))
+        val scale = minOf(1f, tuner.level.shortSide.toFloat() / minOf(m.widthPixels, m.heightPixels))
         return ((m.widthPixels * scale).toInt() and 1.inv()) to ((m.heightPixels * scale).toInt() and 1.inv())
     }
 
@@ -162,10 +215,12 @@ class MirrorSender(
         curW = w; curH = h
         val f = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, settings.bitrate)
-            setInteger(MediaFormat.KEY_FRAME_RATE, settings.fps)
+            setInteger(MediaFormat.KEY_BIT_RATE, tuner.bitrate)
+            setInteger(MediaFormat.KEY_FRAME_RATE, tuner.level.fps)
+            // a 90 or 120 Hz screen would otherwise make the encoder work two to four times as hard
+            setFloat("max-fps-to-encoder", tuner.level.fps.toFloat())
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
-            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / settings.fps)
+            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / tuner.level.fps)
         }
         val e = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         try {
@@ -177,7 +232,7 @@ class MirrorSender(
             curW = (w * s).toInt() and 1.inv(); curH = (h * s).toInt() and 1.inv()
             e.configure(MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, curW, curH).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-                setInteger(MediaFormat.KEY_BIT_RATE, minOf(settings.bitrate, 5_000_000))
+                setInteger(MediaFormat.KEY_BIT_RATE, minOf(tuner.bitrate, 5_000_000))
                 setInteger(MediaFormat.KEY_FRAME_RATE, 30)
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -255,25 +310,29 @@ class MirrorSender(
 
     @SuppressLint("MissingPermission")
     private fun startSound() {
-        if (!settings.sound || Build.VERSION.SDK_INT < 29) return
-        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        if (!settings.sound) return sound(Sound.OFF)
+        if (Build.VERSION.SDK_INT < 29) return sound(Sound.OLD_ANDROID)
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return sound(Sound.NO_PERMISSION)
         try {
-            val r = captureRecord() ?: return
+            val r = captureRecord() ?: return sound(Sound.FAILED)
             r.startRecording()
             record = r
-            _state.value = _state.value.copy(sound = true)
+            lastLoudMs = System.currentTimeMillis()
+            sound(Sound.ON)
             audioThread = Thread({
                 val block = ShortArray(441 * 2)
                 val bytes = ByteArray(block.size * 2)
                 while (running && record === r) {
                     val n = r.read(block, 0, block.size)
                     if (n <= 0) continue
+                    if (block.any { it > 60 || it < -60 }) lastLoudMs = System.currentTimeMillis()
                     for (i in 0 until n) { bytes[2 * i] = block[i].toInt().toByte(); bytes[2 * i + 1] = (block[i].toInt() shr 8).toByte() }
                     send(MirrorProtocol.AUDIO, 0, System.nanoTime() / 1000, bytes, 0, n * 2)
                 }
             }, "MirrorSound").also { it.start() }
         } catch (e: Exception) {
             Log.w(TAG, "game sound capture", e)
+            sound(Sound.FAILED)
         }
     }
 

@@ -18,6 +18,13 @@ class MicInput(private val noiseSuppression: Boolean = true) : AudioInput {
     override val label = "Microphone"
     override val isClock = true
 
+    /**
+     * Speaker mode: record everything in the room (a game phone playing out loud, teammates and
+     * you) instead of cleaning the sound up for one voice. Can change at any time.
+     */
+    @Volatile var room = false
+    private var roomNow = false
+
     private var record: AudioRecord? = null
     private var mono = ShortArray(0)
     private var stereoIn = false
@@ -27,7 +34,10 @@ class MicInput(private val noiseSuppression: Boolean = true) : AudioInput {
     @SuppressLint("MissingPermission") // the app asks for RECORD_AUDIO before it starts the mixer
     override fun start(): Boolean {
         if (record != null) return true
-        val source = if (noiseSuppression) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.MIC
+        roomNow = room
+        val voice = noiseSuppression && !roomNow
+        val source = if (roomNow) MediaRecorder.AudioSource.CAMCORDER
+            else if (noiseSuppression) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.MIC
         // most phone mics are mono; ask for stereo first and fall back
         for (channels in intArrayOf(AudioFormat.CHANNEL_IN_STEREO, AudioFormat.CHANNEL_IN_MONO)) {
             val min = AudioRecord.getMinBufferSize(PcmFormat.SAMPLE_RATE, channels, AudioFormat.ENCODING_PCM_16BIT)
@@ -41,7 +51,7 @@ class MicInput(private val noiseSuppression: Boolean = true) : AudioInput {
             break
         }
         val r = record ?: return false
-        if (noiseSuppression) {
+        if (voice) {
             if (NoiseSuppressor.isAvailable()) ns = NoiseSuppressor.create(r.audioSessionId)?.apply { enabled = true }
             if (AcousticEchoCanceler.isAvailable()) aec = AcousticEchoCanceler.create(r.audioSessionId)?.apply { enabled = true }
         }
@@ -50,6 +60,7 @@ class MicInput(private val noiseSuppression: Boolean = true) : AudioInput {
     }
 
     override fun read(dst: ShortArray, frames: Int): Int {
+        if (record != null && room != roomNow) { stop(); start() }
         val r = record ?: run { dst.fill(0, 0, frames * 2); return 0 }
         if (stereoIn) {
             var got = 0

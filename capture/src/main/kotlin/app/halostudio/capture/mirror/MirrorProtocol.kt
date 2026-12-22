@@ -24,6 +24,8 @@ object MirrorProtocol {
     const val FRAME = 2     // payload: one H.264 access unit with start codes; flag bit 0 = keyframe
     const val AUDIO = 3     // payload: 44.1 kHz stereo 16-bit little-endian PCM
     const val BYE = 4
+    /** payload: UTF-8 "sound=on|silent|off|old|permission|failed". Older builds skip it. */
+    const val INFO = 5
 
     const val FLAG_KEY = 1
     const val MAX_PACKET = 8 * 1024 * 1024

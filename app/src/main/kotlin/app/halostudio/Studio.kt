@@ -52,7 +52,7 @@ import java.util.UUID
 class Studio(private val context: Context) {
 
     enum class GameInput(val label: String) {
-        AIRPLAY("iPhone (AirPlay)"), ANDROID("Android phone (Wi-Fi)"), HDMI("HDMI capture card"),
+        AIRPLAY("iPhone (AirPlay)"), ANDROID("Phone (Wi-Fi)"), HDMI("HDMI capture card"),
         SCREEN("This phone's screen"), NONE("None");
 
         /** AirPlay's receiver needs Android 8.0; everything else works on every supported version. */
@@ -124,6 +124,7 @@ class Studio(private val context: Context) {
         if (_cameraOn.value) facecam.bind(compositor.sinkFor(SourceIds.FACECAM))
         mixer.add(mic)
         if (GameInput.AIRPLAY.available) mixer.add(airplay.audioInput)
+        applySpeakerMode()
         mixer.setOutput { pcm, frames, ptsUs -> engine.onPcm(pcm, frames, ptsUs) }
         Trail.mark("mixer start")
         mixer.start()
@@ -183,6 +184,7 @@ class Studio(private val context: Context) {
         // capture card sound joins the mix only with the HDMI input, the game phone's only with phone mirroring
         if (input == GameInput.HDMI) mixer.add(usbAudio) else mixer.remove(usbAudio.id)
         if (input == GameInput.ANDROID) mixer.add(mirror.audioInput) else mixer.remove(mirror.audioInput.id)
+        if (_speakerMode.value) muteGameSound(true)
         applyVoiceDelay(voiceDelayFor(input))
         Trail.mark("game input: $input bind")
         next?.bind(compositor.sinkFor(SourceIds.GAME))
@@ -263,6 +265,53 @@ class Studio(private val context: Context) {
         _voiceDelay.value = ms
         mixer.setDelay("mic", ms)
         compositor.setDelay(SourceIds.FACECAM, ms)
+    }
+
+    // ------------------------------------------------------------------ speaker mode and sound check
+
+    private val _speakerMode = MutableStateFlow(prefs.getBoolean("speakerMode", false))
+    /**
+     * The mic picks up the game phone's speaker: game, teammates and you, with every game. The
+     * game sound sent over Wi-Fi is muted meanwhile, so viewers don't hear the game twice.
+     */
+    val speakerMode: StateFlow<Boolean> = _speakerMode
+
+    fun setSpeakerMode(on: Boolean) {
+        if (on == _speakerMode.value) return
+        _speakerMode.value = on
+        prefs.edit().putBoolean("speakerMode", on).apply()
+        mic.room = on
+        muteGameSound(on)
+    }
+
+    private fun applySpeakerMode() { mic.room = _speakerMode.value; if (_speakerMode.value) muteGameSound(true) }
+
+    private fun muteGameSound(muted: Boolean) =
+        mixer.channels.value.filter { it.id != "mic" }.forEach { mixer.setMuted(it.id, muted) }
+
+    /** [ok] null = nothing to check yet. */
+    data class SoundCheck(val ok: Boolean?, val text: String)
+
+    private var lastGameLoud = 0L
+
+    /** Is the game's sound really arriving, and if not, why. Asked a few times a second by the Audio tab. */
+    fun soundCheck(): SoundCheck? {
+        val input = _gameInput.value
+        if (input == GameInput.NONE || input == GameInput.SCREEN) return null
+        val connected = gameStatus.value.state == app.halostudio.core.ConnectionState.CONNECTED
+        if (!connected) { lastGameLoud = 0L; return SoundCheck(null, "Connect the game phone first, then its sound is checked here.") }
+        if (_speakerMode.value) return SoundCheck(true, "Speaker mode is on, so the mic brings the game. Check that the Microphone bar moves with the game.")
+        val now = System.currentTimeMillis()
+        if (mixer.channels.value.any { it.id != "mic" && it.level > 0.002f }) lastGameLoud = now
+        if (input == GameInput.ANDROID) lastGameLoud = maxOf(lastGameLoud, mirror.lastLoudMs)
+        if (now - lastGameLoud < 6000) return SoundCheck(true, "Game sound is arriving.")
+        return SoundCheck(false, when (if (input == GameInput.ANDROID) mirror.soundNote else "") {
+            "off" -> "\"Send game sound\" is turned off on the game phone. Turn it on there and send again."
+            "old" -> "The game phone has Android 9 or older, which can't share game sound. Use Speaker mode below."
+            "permission" -> "The game phone didn't allow the Microphone permission, which Android needs to share game sound. Allow it there and send again."
+            "failed" -> "The game phone couldn't share its sound. Stop and send again, or use Speaker mode below."
+            else -> "No game sound yet. Start the game and wait a few seconds. If it stays silent, this game blocks sound sharing: use Speaker mode below."
+        })
     }
 
     // ------------------------------------------------------------------ facecam direction

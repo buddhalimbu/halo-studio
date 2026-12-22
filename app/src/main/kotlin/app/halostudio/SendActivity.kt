@@ -1,8 +1,11 @@
 package app.halostudio
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -13,6 +16,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,9 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.halostudio.capture.mirror.MirrorProtocol
+import app.halostudio.Studio.Companion.studio
 import app.halostudio.capture.mirror.MirrorSender
+import app.halostudio.capture.mirror.SendLevel
 import app.halostudio.ui.LiveRed
 import app.halostudio.ui.StudioTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -53,9 +61,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 class SendActivity : ComponentActivity() {
 
-    data class Studio(val name: String, val host: String, val port: Int)
+    data class Found(val name: String, val host: String, val port: Int)
 
-    private val found = MutableStateFlow<List<Studio>>(emptyList())
+    private val found = MutableStateFlow<List<Found>>(emptyList())
     private var discovery: NsdManager.DiscoveryListener? = null
     private val main = Handler(Looper.getMainLooper())
     private val resolveQueue = ArrayDeque<NsdServiceInfo>()
@@ -67,6 +75,7 @@ class SendActivity : ComponentActivity() {
     private val askCapture = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val p = pending ?: return@registerForActivityResult
         val data = r.data
+        if (r.resultCode == RESULT_OK && data != null) freePhone()
         if (r.resultCode == RESULT_OK && data != null) ScreenSendService.start(this, r.resultCode, data, p.host, p.port, p.settings)
         pending = null
     }
@@ -89,6 +98,31 @@ class SendActivity : ComponentActivity() {
         if (s.sound && Build.VERSION.SDK_INT >= 29 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             askSound.launch(Manifest.permission.RECORD_AUDIO)
         } else askScreen()
+    }
+
+    /**
+     * This is the game phone now: the studio's camera, microphone and mirroring stop, so the game
+     * gets its own sound, voice chat and speed back. They start again when the studio is opened
+     * after sending. A running stream or recording is left alone.
+     */
+    private fun freePhone() {
+        if (studio().isBroadcasting) return
+        studio().stopStudio()
+        StudioService.stop(this)
+    }
+
+    /** Why the game may be silent on this phone, or null. */
+    private fun quietHere(): String? {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return "This phone's media volume is at 0, so you won't hear the game. Turn it up with the volume buttons."
+        val bt = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP } ?: return null
+        return "This phone's sound is going to ${bt.productName} over Bluetooth."
+    }
+
+    private fun autoLevel(): SendLevel {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val m = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return SendLevel.forPhone(m.totalMem / 1_073_741_824f, am.isLowRamDevice)
     }
 
     private fun askScreen() {
@@ -135,7 +169,7 @@ class SendActivity : ComponentActivity() {
                     val host = info.host?.hostAddress
                     main.post {
                         if (host != null) found.value = (found.value.filterNot { it.name == info.serviceName } +
-                            Studio(info.serviceName, host, info.port)).sortedBy { it.name }
+                            Found(info.serviceName, host, info.port)).sortedBy { it.name }
                         resolving = false; resolveNext()
                     }
                 }
@@ -150,26 +184,43 @@ class SendActivity : ComponentActivity() {
         val studios by found.collectAsState()
         val state by ScreenSendService.state.collectAsState()
         var manual by remember { mutableStateOf("") }
-        var quality by remember { mutableStateOf(1080) }
-        var fps by remember { mutableStateOf(60) }
+        val prefs = remember { getSharedPreferences("send", Context.MODE_PRIVATE) }
+        // null = automatic
+        var picked by remember { mutableStateOf(SendLevel.entries.firstOrNull { it.name == prefs.getString("level", null) }) }
+        fun pick(l: SendLevel?) { picked = l; prefs.edit().putString("level", l?.name).apply() }
+        val auto = remember { autoLevel() }
         var sound by remember { mutableStateOf(true) }
+        var quiet by remember { mutableStateOf(quietHere()) }
+        LaunchedEffect(Unit) { while (true) { delay(1000); quiet = quietHere() } }
         val sending = state.phase == MirrorSender.Phase.CONNECTING || state.phase == MirrorSender.Phase.SENDING ||
             state.phase == MirrorSender.Phase.RETRYING
-        fun settings() = MirrorSender.Settings(quality, fps, if (quality >= 1080) 8_000_000 else 5_000_000, sound)
+        fun settings() = MirrorSender.Settings(picked ?: auto, sound)
 
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Send this phone's screen", style = MaterialTheme.typography.headlineSmall)
                 Text("Use this on the phone you play on. Open Sajilo Live on the other phone, pick " +
-                    "\"Android phone (Wi-Fi)\" as the game input, and keep both phones on the same Wi-Fi.",
+                    "\"Phone (Wi-Fi)\" as the game input, and keep both phones on the same Wi-Fi.",
                     style = MaterialTheme.typography.bodyMedium)
                 if (sending) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(state.message, style = MaterialTheme.typography.titleSmall)
-                            if (state.width > 0) Text("${state.width} x ${state.height}" + if (state.sound) ", with game sound" else ", no game sound",
+                            if (state.width > 0) Text("${state.width} x ${state.height}, up to ${state.quality.fps} fps" +
+                                if (state.lowered.isEmpty()) "" else ". Lowered for now because ${state.lowered}",
                                 style = MaterialTheme.typography.bodySmall)
+                            Text(when (state.sound) {
+                                MirrorSender.Sound.ON -> "Game sound: sending"
+                                MirrorSender.Sound.SILENT -> "Game sound: silent. Start the game; if it stays silent, this game blocks sound sharing. Use Speaker mode on the streaming phone."
+                                MirrorSender.Sound.OFF -> "Game sound: turned off"
+                                MirrorSender.Sound.OLD_ANDROID -> "Game sound: needs Android 10 or newer on this phone. Use Speaker mode on the streaming phone."
+                                MirrorSender.Sound.NO_PERMISSION -> "Game sound: not allowed. Stop, send again and allow the Microphone permission."
+                                MirrorSender.Sound.FAILED -> "Game sound: couldn't start. Stop and send again."
+                            }, style = MaterialTheme.typography.bodySmall)
+                            Text("You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time.",
+                                style = MaterialTheme.typography.bodySmall)
+                            quiet?.let { Text(it, color = LiveRed, style = MaterialTheme.typography.bodySmall) }
                             Button(onClick = { ScreenSendService.stop(this@SendActivity) },
                                 colors = ButtonDefaults.buttonColors(containerColor = LiveRed), modifier = Modifier.fillMaxWidth()) { Text("Stop sending") }
                         }
@@ -178,17 +229,23 @@ class SendActivity : ComponentActivity() {
                 }
                 if (state.message.isNotEmpty() && state.phase != MirrorSender.Phase.STOPPED) Text(state.message, color = LiveRed)
                 Text("Quality", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(720, 1080).forEach { q -> FilterChip(quality == q, { quality = q }, label = { Text("${q}p") }) }
-                    listOf(30, 60).forEach { f -> FilterChip(fps == f, { fps = f }, label = { Text("$f fps") }) }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(picked == null, { pick(null) }, label = { Text("Automatic") })
+                    SendLevel.entries.forEach { l ->
+                        FilterChip(picked == l, { pick(l) }, label = { Text(if (l == SendLevel.LIGHT) "Light (${l.label})" else l.label) })
+                    }
                 }
+                Text((if (picked == null) "This phone starts at ${auto.label}. " else "") +
+                    "If the game feels slow, pick Light. The quality also goes down by itself when the phone gets hot or the Wi-Fi is slow, and comes back later.",
+                    style = MaterialTheme.typography.bodySmall)
                 if (Build.VERSION.SDK_INT >= 29) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Send game sound", Modifier.weight(1f))
                     Switch(sound, { sound = it })
                 } else Text("Game sound needs Android 10 or newer on this phone; the picture still works.",
                     style = MaterialTheme.typography.bodySmall)
+                quiet?.let { Text(it, color = LiveRed, style = MaterialTheme.typography.bodySmall) }
                 Text("Studios on this Wi-Fi", style = MaterialTheme.typography.labelLarge)
-                if (studios.isEmpty()) Text("Looking... Make sure Sajilo Live is open on the other phone with \"Android phone (Wi-Fi)\" picked.",
+                if (studios.isEmpty()) Text("Looking... Make sure Sajilo Live is open on the other phone with \"Phone (Wi-Fi)\" picked.",
                     style = MaterialTheme.typography.bodySmall)
                 studios.forEach { s ->
                     OutlinedButton(onClick = { begin(s.host, s.port, settings()) }, modifier = Modifier.fillMaxWidth()) { Text("Send to ${s.name}") }

@@ -15,6 +15,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.halostudio.capture.mirror.MirrorSender
+import app.halostudio.capture.mirror.SendLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -43,8 +44,8 @@ class ScreenSendService : Service() {
         val host = intent.getStringExtra(EXTRA_HOST) ?: return START_NOT_STICKY
         val port = intent.getIntExtra(EXTRA_PORT, 0)
         val settings = MirrorSender.Settings(
-            shortSide = intent.getIntExtra(EXTRA_SHORT, 1080), fps = intent.getIntExtra(EXTRA_FPS, 60),
-            bitrate = intent.getIntExtra(EXTRA_BITRATE, 8_000_000), sound = intent.getBooleanExtra(EXTRA_SOUND, true))
+            level = SendLevel.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_LEVEL) } ?: SendLevel.NORMAL,
+            sound = intent.getBooleanExtra(EXTRA_SOUND, true))
 
         val n = notification("Sending this screen to Sajilo Live")
         // the media projection type must be in place before the projection is used (Android 10+)
@@ -120,19 +121,21 @@ class ScreenSendService : Service() {
         private const val EXTRA_DATA = "data"
         private const val EXTRA_HOST = "host"
         private const val EXTRA_PORT = "port"
-        private const val EXTRA_SHORT = "short"
-        private const val EXTRA_FPS = "fps"
-        private const val EXTRA_BITRATE = "bitrate"
+        private const val EXTRA_LEVEL = "level"
         private const val EXTRA_SOUND = "sound"
 
         private val _state = MutableStateFlow(MirrorSender.State(MirrorSender.Phase.STOPPED, ""))
         val state: StateFlow<MirrorSender.State> = _state
+        /** True while this phone is the game phone. */
+        val sending get() = _state.value.phase.let {
+            it == MirrorSender.Phase.CONNECTING || it == MirrorSender.Phase.SENDING || it == MirrorSender.Phase.RETRYING
+        }
 
         fun start(context: Context, code: Int, data: Intent, host: String, port: Int, s: MirrorSender.Settings) {
             _state.value = MirrorSender.State(MirrorSender.Phase.CONNECTING, "Connecting to $host")
             ContextCompat.startForegroundService(context, Intent(context, ScreenSendService::class.java)
                 .putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data).putExtra(EXTRA_HOST, host).putExtra(EXTRA_PORT, port)
-                .putExtra(EXTRA_SHORT, s.shortSide).putExtra(EXTRA_FPS, s.fps).putExtra(EXTRA_BITRATE, s.bitrate)
+                .putExtra(EXTRA_LEVEL, s.level.name)
                 .putExtra(EXTRA_SOUND, s.sound))
         }
 

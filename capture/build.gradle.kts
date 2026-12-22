@@ -15,4 +15,5 @@ android {
 dependencies {
     api(project(":core"))
     implementation(libs.uvcandroid)
+    testImplementation("junit:junit:4.13.2")
 }
