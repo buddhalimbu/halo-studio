@@ -48,7 +48,7 @@ jobs:
             env "${@/#/SIMCTL_CHILD_SAJILO_}" xcrun simctl launch "$UDID" $ID
           }
           shot() {
-            xcrun simctl spawn "$UDID" launchctl list | grep -q $ID || { echo "::error::App closed itself at $1"; touch out/crashed; }
+            xcrun simctl spawn "$UDID" launchctl list | grep $ID > /dev/null || { echo "::error::App closed itself at $1"; touch out/crashed; }
             xcrun simctl io "$UDID" screenshot "out/screens/$1.png"
           }
           phone() { # seconds; comes back 5 seconds after the app has accepted the phone
@@ -61,7 +61,7 @@ jobs:
           phone 14; shot 02-phone-connected; wait $PHONE
           i=3
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
-            open_app $set; phone 10; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
+            open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
           done
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
