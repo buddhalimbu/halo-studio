@@ -26,13 +26,14 @@ old = "old" in sys.argv   # an Android 9 phone: no sound
 send(5, 0, 0, b"sound=old" if old else b"sound=on")
 send(1, 0, 0, struct.pack(">iii", 1280, 720, len(sps) + 4) + code + sps + code + pps)
 open(sys.argv[2], 'w').close()   # tells the check that the phone is sending
+fps = 5 if "slow" in sys.argv else 30   # a virtual Android phone can't decode 30 a second
 start = time.time(); i = 0
 while time.time() - start < seconds:
     f = frames[i % len(frames)]
-    send(2, 1 if i % 30 == 0 else 0, i * 33333, f)
-    n = 1470
-    if not old: send(3, 0, i * 33333, b"".join(struct.pack("<hh", v, v) for v in (int(9000 * math.sin(2 * math.pi * 880 * (i * n + k) / 44100)) for k in range(n))))
+    send(2, 1 if i % 30 == 0 else 0, i * 1000000 // fps, f)
+    n = 44100 // fps
+    if not old: send(3, 0, i * 1000000 // fps, b"".join(struct.pack("<hh", v, v) for v in (int(9000 * math.sin(2 * math.pi * 880 * (i * n + k) / 44100)) for k in range(n))))
     i += 1
-    time.sleep(max(0, start + i / 30 - time.time()))
+    time.sleep(max(0, start + i / fps - time.time()))
 send(4, 0, 0, b"")
 print("sent", i, "frames")

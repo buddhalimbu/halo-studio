@@ -38,7 +38,7 @@ def prefs(xml):
     sh(f"am force-stop {PKG}; mkdir -p /data/data/{PKG}/shared_prefs"); adb("push", "p.xml", "/data/local/tmp/p.xml")
     sh(f"cp /data/local/tmp/p.xml /data/data/{PKG}/shared_prefs/studio.xml; chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/shared_prefs /data/data/{PKG}/shared_prefs/studio.xml; chmod 771 /data/data/{PKG}/shared_prefs; chmod 660 /data/data/{PKG}/shared_prefs/studio.xml; restorecon -R /data/data/{PKG}/shared_prefs")
 def phone(sec, *extra):
-    p = subprocess.Popen(["python3", "../.github/check/fake_phone.py", str(sec), "sending", *extra], cwd="out"); time.sleep(8); return p
+    p = subprocess.Popen(["python3", "../.github/check/fake_phone.py", "900", "sending", "slow", *extra], cwd="out"); time.sleep(12); return p
 
 adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
 print(adb("install", "-g", apk))
@@ -58,12 +58,13 @@ shot("speaker-mode"); say(); alive("speaker mode")
 if not find("Speaker mode is on"): fails.append("speaker mode didn't turn on")
 if b: sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(3)
 if not find("Game sound is arriving"): fails.append("sound didn't come back after speaker mode")
+logs("audio")
 for t in ("Layer", "Go live", "Chat", "Layouts"):
     if tap(t): shot("tab-" + t.replace(" ", "-").lower()); alive(t)
-p.wait()
-p = phone(25, "old"); sh("input swipe 200 910 900 910 200"); time.sleep(1); tap("Sources", must=False); tap("Audio"); time.sleep(7); shot("audio-old-phone"); say()
+p.kill(); p.wait(); time.sleep(3)
+p = phone(25, "old"); sh("input swipe 200 910 900 910 200"); time.sleep(2); tap("Audio"); time.sleep(7); shot("audio-old-phone"); say()
 if not find("Android 9 or older"): fails.append("reason for no sound isn't shown")
-p.wait()
+p.kill(); p.wait(); time.sleep(3)
 
 # sending this screen
 import threading
@@ -94,7 +95,7 @@ send(47811, 60, "slow", "slow")
 [(sh("input keyevent KEYCODE_BACK"), time.sleep(2)) for _ in range(3) if not find("Go live")]; time.sleep(8); logs("again"); p = phone(20); shot("studio-again"); say(); alive("studio again")
 if "StudioService" not in sh(f"dumpsys activity services {PKG}"): fails.append("studio didn't start again")
 if not find("Connected"): fails.append("no picture after sending")
-p.wait()
+p.kill(); p.wait(); time.sleep(3)
 open("out/logcat.txt", "w").write("\n".join(adb("logcat", "-d", "-v", "time").splitlines()[-6000:]))
 crash = adb("logcat", "-d", "-b", "crash"); open("out/crash.txt", "w").write(crash)
 if "FATAL" in crash and PKG in crash: fails.append("crash in the log")
