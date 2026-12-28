@@ -124,7 +124,7 @@ final class Studio: ObservableObject {
         if env["SAJILO_720"] != nil { setFormat { $0.resolution = .hd } }
         setSpeakerMode(env["SAJILO_SPEAKER"] != nil)
         if let id = env["SAJILO_SELECT"] { selected = id }
-        if let n = env["SAJILO_FRAME"].flatMap(FrameStyle.init) {
+        if let n = env["SAJILO_FRAME"].flatMap(FrameStyle.init(rawValue:)) {
             edit(SourceID.facecam) {
                 $0.frame = FacecamFrame(style: n, tagOn: env["SAJILO_TAG"] != nil, tag: "Name tag")
                 if env["SAJILO_LOUD"] != nil { $0.frame.color = 0xFFFFD600; $0.frame.size = 1.6; $0.frame.speed = .fast }

@@ -119,7 +119,7 @@ extension FacecamFrame {
     init(from decoder: Decoder) throws {
         self.init()
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        style = (try? c.decode(String.self, forKey: .style)).flatMap(FrameStyle.init) ?? .none
+        style = (try? c.decode(String.self, forKey: .style)).flatMap(FrameStyle.init(rawValue:)) ?? .none
         if let s = try? c.decode(FrameSpeed.self, forKey: .speed) {
             speed = s
             color = try c.decodeIfPresent(UInt32.self, forKey: .color)
