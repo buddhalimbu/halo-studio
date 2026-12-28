@@ -135,6 +135,7 @@ class Studio(private val context: Context) {
         mixer.start()
         restoreImages()
         if (!lookRestored) { lookRestored = true; restoreLook() }
+        setScene(_scene.value)   // so the facecam opens the right way up
         applyVoiceDelay(voiceDelayFor(_gameInput.value))
         chat.onNew = { main.post { refreshChatOverlay() } }
         main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
