@@ -12,7 +12,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel   # Apple-chip Macs (macos-26) were all busy
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel] } }   # whichever Mac is free first
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -33,9 +34,46 @@ jobs:
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
           zip -qry out/SajiloLive-0.7.1.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+      - name: Prepare saving
+        run: |
+          cat > /tmp/save.sh <<'X'
+          cd out
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.1.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
+          rm -rf /tmp/pub && cp -R . /tmp/pub && cd /tmp/pub && rm -f *.h264 *.pcm sending
+          git init -q -b ipa-0.7
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "iPhone build from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa-0.7
+          X
+          for b in ios-check-shaders ios-check-out ios-check-macos-15 ios-check-macos-15-intel; do git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete $b || true; done
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      # The new frames alone, without anything heavy beside them.
+      - name: Look at the glowing frames
+        timeout-minutes: 25
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        shell: bash
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=app.sajilolive.beta
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloLive.app
+          APPDATA=$(xcrun simctl get_app_container "$UDID" $ID data)
+          for f in 20 22 24 26 28 29 32 33 34 37 10 11; do
+            xcrun simctl terminate "$UDID" $ID 2>/dev/null || true
+            SIMCTL_CHILD_SAJILO_TAB=1 SIMCTL_CHILD_SAJILO_PRESET=1 SIMCTL_CHILD_SAJILO_SELECT=facecam SIMCTL_CHILD_SAJILO_FRAME=$f xcrun simctl launch "$UDID" $ID; sleep 12
+            xcrun simctl spawn "$UDID" launchctl list | grep $ID > /dev/null || { echo "::error::App closed itself at frame $f"; touch out/crashed; }
+            xcrun simctl io "$UDID" screenshot "out/screens/16-frame-$f.png"
+          done
+          cp "$APPDATA/Documents/look.txt" out/; cat out/look.txt; uptime | tee out/uptime.txt
+          R=frames-ok; grep -q FAILED out/look.txt && R=frames-failed; bash /tmp/save.sh $R ${{ matrix.os }}
+          test $R = frames-ok && test ! -e out/crashed
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
-        timeout-minutes: 60
+        timeout-minutes: 50
         shell: bash
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -62,9 +100,6 @@ jobs:
           (cd out && python3 ../ios/check/fake_phone.py 0)
           open_app TAB=0; sleep 20; shot 01-waiting-for-phone
           phone 14; shot 02-phone-connected; wait $PHONE || true
-          # Every frame, with the name tag and the "Young" face effect on.
-          for f in 1 4 6 8 9 10 11 22 24 26 28 32 33 37; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE || true; done
-          cp "$APPDATA/Documents/look.txt" out/ && cat out/look.txt || true
           i=3
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
             open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE || true; i=$((i+1))
@@ -104,13 +139,6 @@ jobs:
       - name: Save results to the ipa-0.7 branch
         if: always()
         env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
-        run: |
-          mkdir -p out && cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive-0.7.1.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
-          git init -q -b ipa-0.7
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -qm "iPhone build from ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa-0.7
+        run: bash /tmp/save.sh ${{ job.status }} ${{ matrix.os }}
 
 # 0.7.0: builds from the ios-0.7 branch only
