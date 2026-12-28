@@ -76,7 +76,7 @@ final class Studio: ObservableObject {
         }
         chat.onNew = { [weak self] in self?.drawChat() }
 
-        facecamTurn = saved.integer(forKey: "facecamTurn")
+        facecamTurn = saved.integer(forKey: "facecamTurn2")
         input = GameInput(rawValue: saved.string(forKey: "game") ?? "") ?? .android
         if !GameInput.available.contains(input) { input = .android }
         layouts = saved.data(forKey: "layouts").flatMap { try? JSONDecoder().decode([StudioScene].self, from: $0) } ?? []
@@ -84,7 +84,7 @@ final class Studio: ObservableObject {
             Destination(platform: p, server: saved.string(forKey: "server_\(p.rawValue)") ?? p.server, key: Keychain.get("key_\(p.rawValue)"), enabled: saved.bool(forKey: "on_\(p.rawValue)"))
         }
         restorePictures()
-        if look != FaceLook() { scene.edit(SourceID.facecam) { $0.frame = look.frame; $0.beauty = look.beauty } }
+        if look != FaceLook() { scene.edit(SourceID.facecam) { $0.frame = look.frame } }
         setScene(scene)
         compositor.start(format)
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.followShape() } }
@@ -124,15 +124,17 @@ final class Studio: ObservableObject {
         if env["SAJILO_720"] != nil { setFormat { $0.resolution = .hd } }
         setSpeakerMode(env["SAJILO_SPEAKER"] != nil)
         if let id = env["SAJILO_SELECT"] { selected = id }
-        if let n = env["SAJILO_FRAME"].flatMap(Int.init) {
+        if let n = env["SAJILO_FRAME"].flatMap(FrameStyle.init) {
             edit(SourceID.facecam) {
-                if n >= 20 { let look = FrameLook.all[n - 20]; $0.frame = look.on(FacecamFrame()); $0.shape = look.shape($0.shape) }
-                else { $0.frame = FacecamFrame(style: FrameStyle.allCases[n], color: n == 3 ? 0xFFFF4D5A : 0xFF25D9FF, tagOn: true, tag: "Name tag"); $0.beauty = Beauty.presets[3].1 }
+                $0.frame = FacecamFrame(style: n, tagOn: env["SAJILO_TAG"] != nil, tag: "Name tag")
+                if env["SAJILO_LOUD"] != nil { $0.frame.color = 0xFFFFD600; $0.frame.size = 1.6; $0.frame.speed = .fast }
+                if n.round { $0.shape = .circle } else if $0.shape == .rectangle { $0.shape = .rounded }
                 $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: format.canvas == .landscape ? 1920 : 1080, height: format.canvas == .landscape ? 1080 : 1920))
             }
-            // What 0.7.0 saved must still open.
-            let old = try? JSONDecoder().decode(FacecamFrame.self, from: Data(#"{"style":"gold","color":4294967295,"size":1.5,"animated":false,"tagOn":true,"tag":"Me"}"#.utf8))
-            try? "frame shader: \(LookKernels.frame == nil ? "FAILED" : "ok")\nglowing frames: \(GlowFrames.ready ? "ok" : "FAILED")\nold settings: \(old?.style == .gold && old?.tag == "Me" && old?.dots == true ? "ok" : "FAILED")\nbeauty shader: \(LookKernels.beauty == nil ? "FAILED" : "ok")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
+            // What 0.7.1 saved must still open: its frames are gone, the name tag stays.
+            let old = try? JSONDecoder().decode(FaceLook.self, from: Data(#"{"frame":{"style":"gold","color":4294967295,"size":1.5,"animated":false,"tagOn":true,"tag":"Me","rainbow":false,"corners":"own","dots":true,"color2":1},"beauty":{"smooth":1}}"#.utf8)).frame
+            let new = (try? JSONEncoder().encode(scene)).flatMap { try? JSONDecoder().decode(StudioScene.self, from: $0) }
+            try? "frame shader: \(LineFrames.kernel == nil ? "FAILED" : "ok")\nold settings: \(old?.style == FrameStyle.none && old?.color == nil && old?.size == 1 && old?.tag == "Me" && old?.tagOn == true ? "ok" : "FAILED")\nnew settings: \(new == scene ? "ok" : "FAILED")\nheld position: \(HeldPosition.selfTest().isEmpty ? "ok" : "FAILED \(HeldPosition.selfTest())")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
         }
         if env["SAJILO_CHAT"] != nil {
             setChatOnStream(true)
@@ -184,7 +186,7 @@ final class Studio: ObservableObject {
 
     func setFacecamTurn(_ d: Int) {
         facecamTurn = d % 360
-        saved.set(facecamTurn, forKey: "facecamTurn")
+        saved.set(facecamTurn, forKey: "facecamTurn2")
         setScene(scene)
     }
 
@@ -252,20 +254,12 @@ final class Studio: ObservableObject {
         if chatOnStream, s.layer(SourceID.chat) == nil { chatOnStream = false }
     }
 
-    /// The facecam's frame and face effects stay on when a ready-made layout is picked. A layout the user saved keeps its own.
+    /// The facecam's frame stays on when a ready-made layout is picked. A layout the user saved keeps its own.
     private func keepLook(_ s: inout StudioScene) {
         guard let i = s.layers.firstIndex(where: { $0.source == SourceID.facecam }) else { return }
-        let now = FaceLook(frame: s.layers[i].frame, beauty: s.layers[i].beauty)
-        if s.id != scene.id, !s.id.hasPrefix("saved-"), now == FaceLook() { s.layers[i].frame = look.frame; s.layers[i].beauty = look.beauty; return }
+        let now = FaceLook(frame: s.layers[i].frame)
+        if s.id != scene.id, !s.id.hasPrefix("saved-"), now == FaceLook() { s.layers[i].frame = look.frame; return }
         if now != look { look = now; saved.set(try? JSONEncoder().encode(look), forKey: "look") }
-    }
-
-    /// What the face effect is doing, in words; nil when there is nothing to say.
-    var beautyNote: String? {
-        if LookKernels.beauty == nil { return "This iPhone can't run the face effects. The facecam filters below still work." }
-        if !cameraOn { return "Turn the camera on to see the effect." }
-        if !compositor.faceSeen { return "Looking for your face. Face the camera in good light." }
-        return compositor.light ? "Using the lighter effect to keep the stream smooth on this phone." : nil
     }
 
     /// Layouts keep the break screen on.

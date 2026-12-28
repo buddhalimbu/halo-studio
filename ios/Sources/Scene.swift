@@ -114,8 +114,6 @@ struct Layer: Identifiable, Codable, Equatable {
     var matchShape = false
     /// Facecam only: a frame and name tag drawn as part of the layer.
     var frame = FacecamFrame()
-    /// Facecam only: effects that follow the face.
-    var beauty = Beauty()
 }
 
 /// Layers are drawn in list order: first = bottom.

@@ -122,6 +122,7 @@ struct SourcesPanel: View {
         }
         Head("Rotate facecam")
         Row { ForEach([0, 90, 180, 270], id: \.self) { d in Chip("\(d)°", studio.facecamTurn == d) { studio.setFacecamTurn(d) } } }
+        Note("Your facecam turns with the phone by itself. Change this only if your face is still sideways.")
         SliderRow("Voice delay", CGFloat(studio.voiceDelay), 0...500, shown: String(format: "%.2f s", Double(studio.voiceDelay) / 1000)) { studio.setDelay(Int($0 / 10) * 10) }
         Note("Holds your mic and facecam back so your voice lands on the game moment you're talking about. If you talk before the game moves, raise it; if after, lower it.")
         Button("Back to the starting value") { studio.setDelay(studio.input.usualDelay) }
@@ -184,7 +185,7 @@ struct LayerPanel: View {
             }
             Button("Fill the whole canvas") { studio.edit(l.id) { $0.box = .full; $0.fit = .fill } }.buttonStyle(.bordered)
         }
-        if l.source == SourceID.facecam { frames(l); beauty(l); filters(l) }
+        if l.source == SourceID.facecam { FrameControls(studio: studio, l: l); filters(l) }
         if l.kind != .text {
             slider("Zoom", l, \.zoom, 1...8) { String(format: "%.1f×", Double($0)) }
             slider("Move picture left/right", l, \.panX, -1...1)
@@ -214,78 +215,6 @@ struct LayerPanel: View {
         }
     }
 
-    @ViewBuilder private func frames(_ l: Layer) -> some View {
-        Head("Facecam frame")
-        Row { ForEach(FrameStyle.shown.filter { $0 != .custom || studio.hasFaceFrame }) { s in
-            Chip(s.label, l.frame.style == s) {
-                let new = s != l.frame.style
-                studio.edit(l.id) { if s.raced, !$0.frame.style.raced, let first = FrameLook.all.first(where: { $0.style == s }) { $0.frame = first.on($0.frame) } else { $0.frame.style = s } }
-                // A frame that shines outside the facecam needs a little room, so nothing of it is cut off.
-                if s.wide, new, !l.locked { moveIn(l) }
-            }
-        } }
-        PictureButton(studio.hasFaceFrame ? "Choose another PNG frame" : "Use my own PNG frame") { studio.addPicture($0, as: .faceFrame) }
-        if l.frame.style == .custom { Note("Use a PNG with a see-through middle, in about the same shape as your facecam.") }
-        else if l.frame.style == .nepal || l.frame.style == .dragon { slider("Frame size", l, \.frame.size, 0.6...1.5) }
-        else if l.frame.style != .none { slider("Frame thickness", l, \.frame.size, 0.4...2.5) }
-        if l.frame.style.tinted { Row { ForEach([("Cyan", UInt32(0xFF25D9FF))] + Self.colors, id: \.1) { c in Chip(c.0, l.frame.color == c.1) { studio.edit(l.id) { $0.frame.color = c.1 } } } } }
-        if l.frame.style.raced { racing(l) }
-        if l.frame.style.raced || l.frame.style == .nepal { toggle(l.frame.style == .energy ? "Flying sparks" : "Moving dots", l, \.frame.dots) }
-        if l.frame.style.wide {
-            Button("Move in from the edge") { moveIn(l) }.buttonStyle(.bordered)
-            Note("Use this when part of the frame is cut off at the side of the screen.")
-        }
-        if l.frame.style.moves { toggle("Moving frame", l, \.frame.animated) }
-        toggle("Name tag", l, \.frame.tagOn)
-        if l.frame.tagOn {
-            TextField("Name on the tag", text: Binding(get: { l.frame.tag }, set: { t in studio.edit(l.id) { $0.frame.tag = String(t.prefix(30)) } })).textFieldStyle(.roundedBorder)
-        }
-    }
-
-    private func moveIn(_ l: Layer) {
-        let wide = studio.format.canvas == .landscape
-        studio.edit(l.id) { $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: wide ? 1920 : 1080, height: wide ? 1080 : 1920)) }
-    }
-
-    /// Ready looks, two colours of the user's own, and the corners.
-    @ViewBuilder private func racing(_ l: Layer) -> some View {
-        Row { ForEach(FrameLook.all.filter { $0.style == l.frame.style }) { look in
-            Chip(look.label, look.on(l.frame) == l.frame) { studio.edit(l.id) { $0.frame = look.on($0.frame); $0.shape = look.shape($0.shape) } }
-        } }
-        toggle("Rainbow colours", l, \.frame.rainbow)
-        if !l.frame.rainbow {
-            colour("First colour", l, \.frame.color)
-            colour("Second colour", l, \.frame.color2)
-        }
-        if l.shape != .circle { Row { ForEach(FrameCorners.allCases) { c in Chip(c.label, l.frame.corners == c) { studio.edit(l.id) { $0.frame.corners = c } } } } }
-    }
-
-    private func colour(_ t: String, _ l: Layer, _ p: WritableKeyPath<Layer, UInt32>) -> some View {
-        ColorPicker(t, selection: Binding(get: { Color(uiColor: argb(l[keyPath: p])) }, set: { c in
-            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-            UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
-            func byte(_ v: CGFloat) -> UInt32 { UInt32((min(1, max(0, v)) * 255).rounded()) }
-            let v: UInt32 = 0xFF000000 | byte(r) << 16 | byte(g) << 8 | byte(b)
-            studio.edit(l.id) { $0[keyPath: p] = v }
-        }), supportsOpacity: false).font(.system(size: 15))
-    }
-
-    @ViewBuilder private func beauty(_ l: Layer) -> some View {
-        Head("Face beauty")
-        Row { ForEach(Beauty.presets, id: \.0) { p in Chip(p.0, l.beauty == p.1) { studio.edit(l.id) { $0.beauty = p.1 } } } }
-        if !l.beauty.isNone { TimelineView(.periodic(from: .now, by: 1)) { _ in if let n = studio.beautyNote { Note(n) } } }
-        Group {
-            slider("Smooth face", l, \.beauty.smooth, 0...1)
-            slider("Younger", l, \.beauty.young, 0...1)
-            slider("Glow", l, \.beauty.glow, 0...1)
-            slider("Bright eyes", l, \.beauty.eyes, 0...1)
-            slider("Whiter teeth", l, \.beauty.teeth, 0...1)
-            slider("Slim face", l, \.beauty.slim, 0...1)
-            slider("Jaw", l, \.beauty.jaw, 0...1)
-            slider("Bigger eyes", l, \.beauty.bigEyes, 0...1)
-        }
-    }
-
     @ViewBuilder private func filters(_ l: Layer) -> some View {
         Head("Facecam filters")
         Row { ForEach(VideoFilter.presets, id: \.0) { p in Chip(p.0, l.filter == p.1) { studio.edit(l.id) { $0.filter = p.1 } } } }
@@ -294,6 +223,70 @@ struct LayerPanel: View {
         slider("Contrast", l, \.filter.contrast, -1...1)
         slider("Colour", l, \.filter.saturation, -1...1)
         slider("Warmth", l, \.filter.warmth, -1...1)
+    }
+}
+
+/// The facecam's frame and name tag.
+private struct FrameControls: View {
+    @ObservedObject var studio: Studio
+    let l: Layer
+    @State private var list: FrameGroup?
+    private static let colors: [(String, UInt32)] = [("Cyan", 0xFF25D9FF), ("White", 0xFFFFFFFF), ("Red", 0xFFFF4D5A), ("Yellow", 0xFFFFC83D), ("Green", 0xFF3DD68C), ("Blue", 0xFF3D8BFF), ("Purple", 0xFFA35CFF), ("Pink", 0xFFFF5CC8), ("Black", 0xFF000000)]
+
+    var body: some View {
+        let f = l.frame, shown = list ?? f.style.group ?? .lines
+        Head("Facecam frame")
+        Row {
+            Chip("None", f.style == .none) { set { $0.style = .none } }
+            ForEach(FrameGroup.allCases) { g in
+                Chip(g.label, f.style.drawn && shown == g) { list = g; if f.style.group != g, let first = FrameStyle.allCases.first(where: { $0.group == g }) { choose(first) } }
+            }
+            if studio.hasFaceFrame { Chip("My PNG", f.style == .custom) { set { $0.style = .custom } } }
+        }
+        PictureButton(studio.hasFaceFrame ? "Choose another PNG frame" : "Use my own PNG frame") { studio.addPicture($0, as: .faceFrame) }
+        if f.style == .custom { Note("Use a PNG with a see-through middle, in about the same shape as your facecam.") }
+        if f.style.drawn {
+            Row { ForEach(FrameStyle.allCases.filter { $0.group == shown }) { s in Chip(s.label, f.style == s) { choose(s) } } }
+            Toggle("Moving frame", isOn: Binding(get: { l.frame.animated }, set: { v in set { $0.animated = v } }))
+            if f.animated { Row { ForEach(FrameSpeed.allCases) { s in Chip(s.label, f.speed == s) { set { $0.speed = s } } } } }
+            SliderRow("Frame size", f.size, FacecamFrame.sizes) { v in set { $0.size = v } }
+            if f.style.tinted {
+                Row {
+                    Chip("Own colour", f.color == nil) { set { $0.color = nil } }
+                    ForEach(Self.colors, id: \.1) { c in Chip(c.0, f.color == c.1) { set { $0.color = c.1 } } }
+                }
+                ColorPicker("Any colour", selection: Binding(get: { Color(uiColor: argb(l.frame.color ?? 0xFFFFFFFF)) }, set: { c in
+                    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                    UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
+                    func byte(_ v: CGFloat) -> UInt32 { UInt32((min(1, max(0, v)) * 255).rounded()) }
+                    let v: UInt32 = 0xFF000000 | byte(r) << 16 | byte(g) << 8 | byte(b)
+                    set { $0.color = v }
+                }), supportsOpacity: false).font(.system(size: 15))
+            }
+            Button("Move in from the edge") { moveIn() }.buttonStyle(.bordered)
+            Note("Use this when part of the frame is cut off at the side of the screen.")
+        }
+        Toggle("Name tag", isOn: Binding(get: { l.frame.tagOn }, set: { v in set { $0.tagOn = v } }))
+        if f.tagOn {
+            TextField("Name on the tag", text: Binding(get: { l.frame.tag }, set: { t in set { $0.tag = String(t.prefix(30)) } })).textFieldStyle(.roundedBorder)
+        }
+    }
+
+    private func set(_ f: (inout FacecamFrame) -> Void) { studio.edit(l.id) { f(&$0.frame) } }
+
+    private func choose(_ s: FrameStyle) {
+        studio.edit(l.id) {
+            // The frames follow the facecam's corners: a square one gets round corners, a round frame makes it a circle.
+            if s.round { $0.shape = .circle } else if $0.shape == .rectangle || ($0.shape == .circle && $0.frame.style.round) { $0.shape = .rounded }
+            $0.frame.style = s
+        }
+        // A little room, so nothing of the frame is cut off at the side of the screen.
+        if !l.locked { moveIn() }
+    }
+
+    private func moveIn() {
+        let wide = studio.format.canvas == .landscape
+        studio.edit(l.id) { $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: wide ? 1920 : 1080, height: wide ? 1080 : 1920)) }
     }
 }
 

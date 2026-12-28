@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreMotion
 import UIKit
 
 enum LinkState { case off, waiting, connecting, connected, error }
@@ -41,6 +42,8 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
     private lazy var session: AVCaptureSession = AVCaptureMultiCamSession.isMultiCamSupported ? AVCaptureMultiCamSession() : AVCaptureSession()
     private let gameOut = AVCaptureVideoDataOutput(), faceOut = AVCaptureVideoDataOutput(), soundOut = AVCaptureAudioDataOutput()
     private var angle = AVCaptureVideoOrientation.portrait
+    private let motion = CMMotionManager()
+    private var position = HeldPosition(), held = false
     private var counts: [String: Int] = [:], sizes: [String: (Int, Int)] = [:]
     private var ticker: Timer?
 
@@ -94,6 +97,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
             turn()
             session.commitConfiguration()
             if !session.isRunning { session.startRunning() }
+            watchPosition()
         }
         #endif
     }
@@ -129,9 +133,10 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
         return true
     }
 
-    /// Keeps camera pictures upright when the device is turned.
+    /// Keeps camera pictures upright when the screen turns; used until the phone's own position is known.
     func setOrientation(_ o: UIInterfaceOrientation) {
         work.async { [self] in
+            guard !held else { return }
             switch o {
             case .landscapeLeft: angle = .landscapeLeft
             case .landscapeRight: angle = .landscapeRight
@@ -139,6 +144,20 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
             default: angle = .portrait
             }
             turn()
+        }
+    }
+
+    /// Follows how the phone is held, so the facecam is upright even while rotation lock keeps the screen from turning.
+    private func watchPosition() {
+        guard motion.isAccelerometerAvailable, !motion.isAccelerometerActive else { return }
+        motion.accelerometerUpdateInterval = 0.2
+        let q = OperationQueue()
+        q.underlyingQueue = work
+        motion.startAccelerometerUpdates(to: q) { [weak self] d, _ in
+            guard let self, let a = d?.acceleration, let now = self.position.see(a.x, a.y, a.z) else { return }
+            self.held = true
+            self.angle = now
+            self.turn()
         }
     }
 
@@ -152,12 +171,12 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
 
     func stop() {
         #if !targetEnvironment(simulator)
-        work.async { [self] in if session.isRunning { session.stopRunning() } }
+        work.async { [self] in motion.stopAccelerometerUpdates(); if session.isRunning { session.stopRunning() } }
         #endif
     }
     func resume() {
         #if !targetEnvironment(simulator)
-        work.async { [self] in if !session.inputs.isEmpty, !session.isRunning { session.startRunning() } }
+        work.async { [self] in if !session.inputs.isEmpty, !session.isRunning { session.startRunning() }; watchPosition() }
         #endif
     }
 
