@@ -6,7 +6,7 @@ import Vision
 // The facecam's frame, name tag and face effects, the same as FacecamLook.kt in the Android app.
 
 enum FrameStyle: String, Codable, CaseIterable, Identifiable {
-    case none, neon, gradient, gaming, gold, minimal, nepali, custom
+    case none, neon, gradient, gaming, gold, minimal, nepali, custom, lights, energy, nepal, dragon
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -18,12 +18,31 @@ enum FrameStyle: String, Codable, CaseIterable, Identifiable {
         case .minimal: return "Minimal"
         case .nepali: return "Nepali style"
         case .custom: return "My PNG"
+        case .lights: return "Neon lights"
+        case .energy: return "Energy"
+        case .nepal: return "Nepal Pride"
+        case .dragon: return "Jade Dragon"
         }
     }
     /// What the frame shader reads.
     var code: CGFloat { CGFloat(FrameStyle.allCases.firstIndex(of: self)!) }
-    var moves: Bool { [.neon, .gradient, .gaming, .gold].contains(self) }
+    var moves: Bool { [.neon, .gradient, .gaming, .gold].contains(self) || wide }
+    /// The user picks two colours and the corners.
+    var raced: Bool { self == .lights || self == .energy }
+    /// Shines well outside the facecam's box.
+    var wide: Bool { code >= 8 }
+    /// The newest first, right after "None".
+    static let shown: [FrameStyle] = [.none, .lights, .energy, .nepal, .dragon, .neon, .gradient, .gaming, .gold, .minimal, .nepali, .custom]
     var tinted: Bool { [.neon, .gaming, .minimal].contains(self) }
+}
+
+/// How a racing frame, and the facecam's picture with it, is cut at the corners.
+enum FrameCorners: String, Codable, CaseIterable, Identifiable {
+    case own, cut, gaming, slant
+    var id: String { rawValue }
+    var label: String { switch self { case .own: return "Facecam's shape"; case .cut: return "Cut corners"; case .gaming: return "Gaming"; case .slant: return "Two cut corners" } }
+    /// What the shader reads.
+    var code: Int { FrameCorners.allCases.firstIndex(of: self)! }
 }
 
 /// Drawn as part of the facecam: it always has the facecam's place, size and shape.
@@ -35,13 +54,101 @@ struct FacecamFrame: Codable, Equatable {
     var animated = true
     var tagOn = false
     var tag = ""
+    /// The second light of the racing frames.
+    var color2: UInt32 = 0xFF1450FF
+    var rainbow = false
+    var corners = FrameCorners.own
+    /// The moving dots, or the sparks that fly off.
+    var dots = true
     var showsTag: Bool { tagOn && !tag.trimmingCharacters(in: .whitespaces).isEmpty }
     var isNone: Bool { style == .none && !showsTag }
+
+    /// Which corners are cut off a facecam of this shape; a round one stays round.
+    func cut(_ shape: LayerShape) -> Int { style.raced && shape != .circle ? corners.code : 0 }
+    /// How much is cut off each corner of a facecam of this size.
+    static func cutSize(_ s: CGSize) -> CGFloat { min(s.width, s.height) * 0.115 }
+
+    /// One drawing unit in pixels: the frames were drawn around a facecam 292 units high.
+    func unit(_ s: CGSize) -> CGFloat {
+        let u = min(s.width, s.height) / 292, own = min(1.5, max(0.6, size))
+        switch style {
+        case .nepal: return min(u, s.width / 430) * own
+        case .dragon: return u * own
+        default: return u * min(2.5, max(0.4, size))
+        }
+    }
+
+    /// `box` moved in from the edges of the canvas, so nothing of the frame is cut off.
+    func movedIn(_ box: NRect, canvas: CGSize) -> NRect {
+        let u = unit(CGSize(width: box.width * canvas.width, height: box.height * canvas.height))
+        let room: (side: CGFloat, top: CGFloat, bottom: CGFloat) = style == .nepal ? (96, 72, 62) : style == .dragon ? (58, 58, 58) : (46, 46, 46)
+        func shift(_ lo: CGFloat, _ hi: CGFloat, _ a: CGFloat, _ b: CGFloat) -> CGFloat {
+            if hi - lo + a + b >= 1 { return (a + 1 - b) / 2 - (lo + hi) / 2 }
+            if lo < a { return a - lo }
+            return hi > 1 - b ? 1 - b - hi : 0
+        }
+        let side = room.side * u / canvas.width
+        let dx = shift(box.left, box.right, side, side), dy = shift(box.top, box.bottom, room.top * u / canvas.height, room.bottom * u / canvas.height)
+        return NRect(box.left + dx, box.top + dy, box.right + dx, box.bottom + dy)
+    }
 
     func thickness(_ box: CGSize) -> CGFloat {
         let side = min(box.width, box.height)
         return max(3, min(side * (style == .nepali ? 0.085 : 0.04) * min(2.5, max(0.4, size)), side * 0.2))
     }
+}
+
+extension FacecamFrame {
+    /// Layouts saved by an older version don't have the newer settings.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        style = try c.decodeIfPresent(FrameStyle.self, forKey: .style) ?? style
+        color = try c.decodeIfPresent(UInt32.self, forKey: .color) ?? color
+        size = try c.decodeIfPresent(CGFloat.self, forKey: .size) ?? size
+        animated = try c.decodeIfPresent(Bool.self, forKey: .animated) ?? animated
+        tagOn = try c.decodeIfPresent(Bool.self, forKey: .tagOn) ?? tagOn
+        tag = try c.decodeIfPresent(String.self, forKey: .tag) ?? tag
+        color2 = try c.decodeIfPresent(UInt32.self, forKey: .color2) ?? color2
+        rainbow = try c.decodeIfPresent(Bool.self, forKey: .rainbow) ?? rainbow
+        corners = try c.decodeIfPresent(FrameCorners.self, forKey: .corners) ?? corners
+        dots = try c.decodeIfPresent(Bool.self, forKey: .dots) ?? dots
+    }
+}
+
+/// A ready-made mix of colours and corners for the racing frames.
+struct FrameLook: Identifiable {
+    let label: String, style: FrameStyle, one: UInt32, two: UInt32
+    var corners = FrameCorners.own, rainbow = false, shape: LayerShape?
+    var id: String { style.rawValue + label }
+    func on(_ f: FacecamFrame) -> FacecamFrame {
+        var r = f
+        r.style = style; r.color = one; r.color2 = two; r.corners = corners; r.rainbow = rainbow
+        return r
+    }
+    /// Only the circle looks make the facecam round; a shape the user chose is kept otherwise.
+    func shape(_ now: LayerShape) -> LayerShape { shape == .circle ? .circle : shape == .rounded && now == .rectangle ? .rounded : now }
+
+    static let all: [FrameLook] = [
+        FrameLook(label: "Blue", style: .lights, one: 0xFF1450FF, two: 0xFF1450FF),
+        FrameLook(label: "Red", style: .lights, one: 0xFFFF1420, two: 0xFFFF1420),
+        FrameLook(label: "Nepal", style: .lights, one: 0xFFFF1432, two: 0xFF1E4BFF, corners: .cut),
+        FrameLook(label: "Purple", style: .lights, one: 0xFF8C28FF, two: 0xFF8C28FF, shape: .rounded),
+        FrameLook(label: "Green Gamer", style: .lights, one: 0xFF1EFF3C, two: 0xFF1EFF3C, corners: .gaming),
+        FrameLook(label: "Gold", style: .lights, one: 0xFFFF9614, two: 0xFFFF9614, corners: .cut),
+        FrameLook(label: "Rainbow", style: .lights, one: 0xFFFF1432, two: 0xFF1E4BFF, rainbow: true, shape: .rounded),
+        FrameLook(label: "Pink x Aqua", style: .lights, one: 0xFFFF1E96, two: 0xFF14D2FF, corners: .gaming),
+        FrameLook(label: "Circle", style: .lights, one: 0xFF1450FF, two: 0xFFA01EFF, shape: .circle),
+        FrameLook(label: "Pink x Aqua", style: .energy, one: 0xFFFF1464, two: 0xFF14E6DC),
+        FrameLook(label: "Fire x Ice", style: .energy, one: 0xFFFF5A0A, two: 0xFF1E8CFF, shape: .rounded),
+        FrameLook(label: "Nepal", style: .energy, one: 0xFFFF1432, two: 0xFF2350FF, corners: .cut),
+        FrameLook(label: "Violet Storm", style: .energy, one: 0xFFA032FF, two: 0xFF28D2FF, corners: .gaming),
+        FrameLook(label: "Toxic x Purple", style: .energy, one: 0xFF5AFF14, two: 0xFFB428FF, corners: .slant),
+        FrameLook(label: "RGB Flow", style: .energy, one: 0xFFFF1464, two: 0xFF14E6DC, rainbow: true, shape: .rounded),
+        FrameLook(label: "Gold", style: .energy, one: 0xFFFFAA1E, two: 0xFFFF4614, corners: .cut),
+        FrameLook(label: "Blood Moon", style: .energy, one: 0xFFFF0F28, two: 0xFFFF5A78, corners: .gaming),
+        FrameLook(label: "Circle", style: .energy, one: 0xFFFF28B4, two: 0xFF28B4FF, shape: .circle),
+    ]
 }
 
 /// Face effects, 0...1 each. All 0 = off, and then nothing extra runs.
@@ -433,6 +540,9 @@ extension Paint {
                 ink = l > 160 ? argb(0xFF101218) : .white
             case .gold: fill = argb(0xFFE6BE64); edge = argb(0xFF7B530F); ink = argb(0xFF3B2604)
             case .nepali: fill = argb(0xFF14306E); edge = .white
+            case .lights, .energy: fill = argb(0xFF080A14); edge = argb(f.color)
+            case .nepal: fill = argb(0xFFC8102E); edge = .white
+            case .dragon: fill = argb(0xFF043C2C); edge = argb(0xFFFFD56A)
             default: break
             }
             fill.setFill(); path.fill()

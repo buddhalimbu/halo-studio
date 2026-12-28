@@ -32,7 +32,7 @@ jobs:
       - name: Package the .ipa
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
-          zip -qry out/SajiloLive-0.7.0.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+          zip -qry out/SajiloLive-0.7.1.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
         timeout-minutes: 60
@@ -67,7 +67,7 @@ jobs:
             open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
           done
           # Every frame, with the name tag and the "Young" face effect on.
-          for f in 1 2 3 4 5 6; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE; done
+          for f in 1 4 6 8 9 10 11 22 24 26 28 32 33 37; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE; done
           cp "$APPDATA/Documents/look.txt" out/ && cat out/look.txt || true
           open_app TAB=6; sleep 6; shot 17-about
           # Goes live to two servers at once and records, then looks at what arrived.
@@ -106,7 +106,7 @@ jobs:
         env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: |
           mkdir -p out && cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive-0.7.0.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive-0.7.1.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
           git init -q -b ipa-0.7
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

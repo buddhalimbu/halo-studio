@@ -24,6 +24,7 @@ final class Compositor: @unchecked Sendable {
     private var timer: DispatchSourceTimer?
     private var pool: CVPixelBufferPool?
     private var shapes: [String: CIImage] = [:]
+    private let glow = GlowFrames()
     private var texts: [String: (TextStyle, CGSize, CIImage)] = [:]
     private var lastTime = CMTime.zero
     private var ticks = 0, began = 0.0, skippedBase = 0
@@ -148,7 +149,7 @@ final class Compositor: @unchecked Sendable {
         draw()
     }
 
-    /// Once a second: a hot or busy phone gets the lighter face effect, and the full one back after a calm minute.
+    /// Once a second: a hot or busy phone gets the lighter face effect and frame, and the full one back after a calm minute.
     private func ease(_ behind: Int) {
         let hot = ProcessInfo.processInfo.thermalState == .serious || ProcessInfo.processInfo.thermalState == .critical
         let late = max(0, behind - lateBefore); lateBefore = behind
@@ -229,7 +230,8 @@ final class Compositor: @unchecked Sendable {
         var extra: CIImage?
         if f.style == .custom { extra = images[SourceID.faceFrame].map { place($0, CGRect(x: 0, y: 0, width: 1, height: 1), box, false) } }
         else if f.style != .none {
-            extra = LookKernels.draw(f, box, radius: l.shape == .rectangle ? 0 : l.shape == .circle ? side / 2 : l.cornerRadius * scale, seconds: Self.now)
+            let round = l.shape == .rectangle ? 0 : l.shape == .circle ? side / 2 : l.cornerRadius * scale
+            extra = f.style.wide ? glow.draw(f, box, radius: round, shape: f.cut(l.shape), seconds: Self.now, light: light) : LookKernels.draw(f, box, radius: round, seconds: Self.now)
         }
         if f.showsTag {
             let h = (min(92 * scale, max(18 * scale + 4, side * 0.15)) / 2).rounded(.down) * 2, room = max(h, (box.width * 0.92 / 8).rounded(.down) * 8)
@@ -237,7 +239,8 @@ final class Compositor: @unchecked Sendable {
             if tags[key] == nil { if tags.count > 40 { tags = [:] }; tags[key] = Paint.tag(f, height: h, room: room) }
             if let t = tags[key] {
                 // Sits on the bottom edge, and never leaves the canvas.
-                let y = max(box.minY - t.extent.height * 0.4, 2 * scale)
+                let under = f.style == .nepal ? 48 * f.unit(box.size) + t.extent.height : t.extent.height * 0.4   // below the badge
+                let y = max(box.minY - under, 2 * scale)
                 let placed = t.transformed(by: CGAffineTransform(translationX: (box.midX - t.extent.width / 2).rounded(), y: y.rounded()))
                 extra = extra.map { placed.composited(over: $0) } ?? placed
             }
@@ -276,7 +279,7 @@ final class Compositor: @unchecked Sendable {
             }
         }
         let scale = min(canvas.width, canvas.height) / 1080
-        if l.shape != .rectangle {
+        if l.shape != .rectangle || cut(l) > 0 {
             o = o.applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: shape(l, area, scale, border: false)])
         }
         if l.border > 0 { o = shape(l, area, scale, border: true).composited(over: o) }
@@ -324,20 +327,23 @@ final class Compositor: @unchecked Sendable {
         return o.cropped(to: area)
     }
 
+    /// Which corners the facecam's frame cuts off its picture.
+    private func cut(_ l: Layer) -> Int { l.source == SourceID.facecam && GlowFrames.race != nil ? l.frame.cut(l.shape) : 0 }
+
     /// The layer's shape as a filled mask, or its border.
     private func shape(_ l: Layer, _ r: CGRect, _ scale: CGFloat, border: Bool) -> CIImage {
         let line = l.border * scale, size = CGSize(width: max(1, r.width.rounded()), height: max(1, r.height.rounded()))
-        let key = "\(size) \(l.shape) \(l.cornerRadius * scale) \(border ? line : 0) \(border ? l.borderColor : 0)"
+        let cut = cut(l), key = "\(size) \(l.shape) \(cut) \(l.cornerRadius * scale) \(border ? line : 0) \(border ? l.borderColor : 0)"
         let image: CIImage
         if let m = shapes[key] { image = m } else {
             image = Paint.image(size) { _ in
                 let b = CGRect(origin: .zero, size: size).insetBy(dx: border ? line / 2 : 0, dy: border ? line / 2 : 0)
                 let path: UIBezierPath
-                switch l.shape {
+                if cut > 0 { path = GlowFrames.path(b, cut, FacecamFrame.cutSize(size)) } else { switch l.shape {
                 case .rectangle: path = UIBezierPath(rect: b)
                 case .rounded: path = UIBezierPath(roundedRect: b, cornerRadius: min(l.cornerRadius * scale, min(b.width, b.height) / 2))
                 case .circle: path = UIBezierPath(roundedRect: b, cornerRadius: min(b.width, b.height) / 2)
-                }
+                } }
                 if border { argb(l.borderColor).setStroke(); path.lineWidth = line; path.stroke() } else { UIColor.white.setFill(); path.fill() }
             }
             if shapes.count > 60 { shapes = [:] }

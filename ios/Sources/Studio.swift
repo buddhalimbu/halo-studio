@@ -125,8 +125,14 @@ final class Studio: ObservableObject {
         setSpeakerMode(env["SAJILO_SPEAKER"] != nil)
         if let id = env["SAJILO_SELECT"] { selected = id }
         if let n = env["SAJILO_FRAME"].flatMap(Int.init) {
-            edit(SourceID.facecam) { $0.frame = FacecamFrame(style: FrameStyle.allCases[n], color: n == 3 ? 0xFFFF4D5A : 0xFF25D9FF, tagOn: true, tag: "Name tag"); $0.beauty = Beauty.presets[3].1 }
-            try? "frame shader: \(LookKernels.frame == nil ? "FAILED" : "ok")\nbeauty shader: \(LookKernels.beauty == nil ? "FAILED" : "ok")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
+            edit(SourceID.facecam) {
+                if n >= 20 { let look = FrameLook.all[n - 20]; $0.frame = look.on(FacecamFrame()); $0.shape = look.shape($0.shape) }
+                else { $0.frame = FacecamFrame(style: FrameStyle.allCases[n], color: n == 3 ? 0xFFFF4D5A : 0xFF25D9FF, tagOn: true, tag: "Name tag"); $0.beauty = Beauty.presets[3].1 }
+                $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: format.canvas == .landscape ? 1920 : 1080, height: format.canvas == .landscape ? 1080 : 1920))
+            }
+            // What 0.7.0 saved must still open.
+            let old = try? JSONDecoder().decode(FacecamFrame.self, from: Data(#"{"style":"gold","color":4294967295,"size":1.5,"animated":false,"tagOn":true,"tag":"Me"}"#.utf8))
+            try? "frame shader: \(LookKernels.frame == nil ? "FAILED" : "ok")\nglowing frames: \(GlowFrames.ready ? "ok" : "FAILED")\nold settings: \(old?.style == .gold && old?.tag == "Me" && old?.dots == true ? "ok" : "FAILED")\nbeauty shader: \(LookKernels.beauty == nil ? "FAILED" : "ok")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
         }
         if env["SAJILO_CHAT"] != nil {
             setChatOnStream(true)

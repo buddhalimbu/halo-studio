@@ -216,16 +216,53 @@ struct LayerPanel: View {
 
     @ViewBuilder private func frames(_ l: Layer) -> some View {
         Head("Facecam frame")
-        Row { ForEach(FrameStyle.allCases.filter { $0 != .custom || studio.hasFaceFrame }) { s in Chip(s.label, l.frame.style == s) { studio.edit(l.id) { $0.frame.style = s } } } }
+        Row { ForEach(FrameStyle.shown.filter { $0 != .custom || studio.hasFaceFrame }) { s in
+            Chip(s.label, l.frame.style == s) {
+                studio.edit(l.id) { if s.raced, !$0.frame.style.raced, let first = FrameLook.all.first(where: { $0.style == s }) { $0.frame = first.on($0.frame) } else { $0.frame.style = s } }
+            }
+        } }
         PictureButton(studio.hasFaceFrame ? "Choose another PNG frame" : "Use my own PNG frame") { studio.addPicture($0, as: .faceFrame) }
         if l.frame.style == .custom { Note("Use a PNG with a see-through middle, in about the same shape as your facecam.") }
+        else if l.frame.style == .nepal || l.frame.style == .dragon { slider("Frame size", l, \.frame.size, 0.6...1.5) }
         else if l.frame.style != .none { slider("Frame thickness", l, \.frame.size, 0.4...2.5) }
         if l.frame.style.tinted { Row { ForEach([("Cyan", UInt32(0xFF25D9FF))] + Self.colors, id: \.1) { c in Chip(c.0, l.frame.color == c.1) { studio.edit(l.id) { $0.frame.color = c.1 } } } } }
+        if l.frame.style.raced { racing(l) }
+        if l.frame.style.raced || l.frame.style == .nepal { toggle(l.frame.style == .energy ? "Flying sparks" : "Moving dots", l, \.frame.dots) }
+        if l.frame.style.wide {
+            Button("Move in from the edge") {
+                let wide = studio.format.canvas == .landscape
+                studio.edit(l.id) { $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: wide ? 1920 : 1080, height: wide ? 1080 : 1920)) }
+            }.buttonStyle(.bordered)
+            Note("Use this when part of the frame is cut off at the side of the screen.")
+        }
         if l.frame.style.moves { toggle("Moving frame", l, \.frame.animated) }
         toggle("Name tag", l, \.frame.tagOn)
         if l.frame.tagOn {
             TextField("Name on the tag", text: Binding(get: { l.frame.tag }, set: { t in studio.edit(l.id) { $0.frame.tag = String(t.prefix(30)) } })).textFieldStyle(.roundedBorder)
         }
+    }
+
+    /// Ready looks, two colours of the user's own, and the corners.
+    @ViewBuilder private func racing(_ l: Layer) -> some View {
+        Row { ForEach(FrameLook.all.filter { $0.style == l.frame.style }) { look in
+            Chip(look.label, look.on(l.frame) == l.frame) { studio.edit(l.id) { $0.frame = look.on($0.frame); $0.shape = look.shape($0.shape) } }
+        } }
+        toggle("Rainbow colours", l, \.frame.rainbow)
+        if !l.frame.rainbow {
+            colour("First colour", l, \.frame.color)
+            colour("Second colour", l, \.frame.color2)
+        }
+        if l.shape != .circle { Row { ForEach(FrameCorners.allCases) { c in Chip(c.label, l.frame.corners == c) { studio.edit(l.id) { $0.frame.corners = c } } } } }
+    }
+
+    private func colour(_ t: String, _ l: Layer, _ p: WritableKeyPath<Layer, UInt32>) -> some View {
+        ColorPicker(t, selection: Binding(get: { Color(uiColor: argb(l[keyPath: p])) }, set: { c in
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
+            func byte(_ v: CGFloat) -> UInt32 { UInt32((min(1, max(0, v)) * 255).rounded()) }
+            let v: UInt32 = 0xFF000000 | byte(r) << 16 | byte(g) << 8 | byte(b)
+            studio.edit(l.id) { $0[keyPath: p] = v }
+        }), supportsOpacity: false).font(.system(size: 15))
     }
 
     @ViewBuilder private func beauty(_ l: Layer) -> some View {
