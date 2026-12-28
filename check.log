@@ -1,0 +1,31 @@
+Performing Streamed Install
+Success
+
+Exit | Sources | Layer | Audio | Go live | Game screen input | iPhone (AirPlay) | Phone (Wi-Fi) | Phone (USB cable) | iPhone screen mirroring | Waiting | Resolution | – | FPS | – | Audio | – | Video | – | ↻  Reconnect | Front camera | Connected
+Exit | Sources | Layer | Audio | Go live | Facecam | Banner | Game screen | Add text | Add image | Banner | Facecam | Show | Lock | Fit | Fill (crop) | Fit | Stretch | Fill the whole canvas | Facecam frame | None | Moving lines | White | Soft white glow | Moving Dashes | Snake Line | Two Colour Chase
+Exit | Sources | Layer | Audio | Go live | Facecam | Banner | Game screen | Add text | Add image | Banner | Facecam | Show | Lock | Fit | Fill (crop) | Fit | Stretch | Fill the whole canvas | Facecam frame | None | Moving lines | White | Soft white glow | White Runner | White Breathing | White Dashes
+Exit | Sources | Layer | Audio | Go live | Top | Bottom | Rotate 0° | Mirror | Shape | Rectangle | Rounded | Circle | Border | Opacity | Bring forward | Send back
+NOT FOUND: Soft skin
+0 NONE 12-28 23:07:31.793  4198  4224 W RINGTEST: live row0=89,106,51 mid=119,76,53 top=255,255,223 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:07:31.811  4198  4224 W RINGTEST: copy row0=89,106,51 mid=119,76,53 top=255,255,223
+12-28 23:07:34.621  4198  4224 W RINGTEST: live row0=88,104,50 mid=119,76,53 top=255,255,223 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:07:34.661  4198  4224 W RINGTEST: copy row0=88,104,50 mid=119,76,53 top=255,255,223
+0 H2 12-28 23:07:31.793  4198  4224 W RINGTEST: live row0=89,106,51 mid=119,76,53 top=255,255,223 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:07:31.811  4198  4224 W RINGTEST: copy row0=89,106,51 mid=119,76,53 top=255,255,223
+12-28 23:07:34.621  4198  4224 W RINGTEST: live row0=88,104,50 mid=119,76,53 top=255,255,223 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:07:34.661  4198  4224 W RINGTEST: copy row0=88,104,50 mid=119,76,53 top=255,255,223
+200 NONE 12-28 23:10:47.643  7453  7478 W RINGTEST: live row0=90,107,50 mid=120,77,54 top=255,255,221 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:10:47.668  7453  7478 W RINGTEST: copy row0=90,107,50 mid=120,77,54 top=255,255,221
+12-28 23:10:50.050  7453  7478 W RINGTEST: live row0=89,106,51 mid=120,77,54 top=255,255,223 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:10:50.068  7453  7478 W RINGTEST: copy row0=89,106,51 mid=120,77,54 top=255,255,223
+200 H2 12-28 23:11:04.774  7546  7571 W RINGTEST: live row0=90,107,50 mid=120,77,54 top=255,255,221 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:11:04.793  7546  7571 W RINGTEST: copy row0=90,107,50 mid=120,77,54 top=255,255,221
+12-28 23:11:07.520  7546  7571 W RINGTEST: live row0=90,107,50 mid=120,77,54 top=255,255,221 matrix=0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0 err=0
+12-28 23:11:07.538  7546  7571 W RINGTEST: copy row0=90,107,50 mid=120,77,54 top=255,255,221
+TURN 90 ['90']
+TURN 270 ['90', '270']
+TURN 180 ['90', '270', '180']
+TURN 0 ['90', '270', '180', '0']
+OPENED SIDEWAYS []
+NOT FOUND: 180
+PROBLEMS: ['filters are missing', 'no Soft skin']
