@@ -338,7 +338,8 @@ kernel vec4 facecamCoil(sampler skin, vec2 tile, vec2 mid, vec2 h, vec4 k) {
     vec2 at = destCoord();
     vec4 c = coil(vec2(at.x - mid.x, mid.y - at.y), h, k.x, k.y, k.z, k.w);
     vec4 s = sample(skin, samplerTransform(skin, vec2((c.x + 0.5) * tile.x, (1.0 - c.y) * tile.y))) * c.z;
-    vec4 glow = vec4(0.0, 0.85, 0.53, 1.0) * c.w;
+    vec2 out1 = abs(at - mid) - h;                       // all gone before the picture ends
+    vec4 glow = vec4(0.0, 0.85, 0.53, 1.0) * (c.w * (1.0 - smoothstep(30.0, 47.0, max(out1.x, out1.y) / k.y)));
     return s + glow * (1.0 - s.a);
 }
 """
