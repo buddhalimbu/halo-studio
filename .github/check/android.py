@@ -48,6 +48,13 @@ sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("
 for f in ("NEON", "GRADIENT", "GAMING", "GOLD", "MINIMAL", "NEPALI"):
     look = '{"frame":{"style":"%s","color":-14296577,"size":1,"animated":true,"tagOn":true,"tag":"Name tag"},"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}' % f
     prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(look)); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + f.lower()); alive("frame " + f)
+# the facecam must look the same way up with and without voice delay, a frame and a face effect
+for d in (0, 200):
+    for name, look in (("plain", None), ("frame", '{"frame":{"style":"MINIMAL","color":-1,"size":1,"animated":true,"tagOn":false,"tag":""}}'), ("beauty", '{"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}')):
+        prefs('<string name="gameName">NONE</string><int name="voiceDelay_NONE" value="%d" />' % d + ('<string name="look">%s</string>' % html.escape(look) if look else ""))
+        sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot(f"way-up-{name}-{d}"); alive(f"way up {name} {d}")
+open("out/log-look.txt", "w").write("\n".join(l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("Compositor|mlkit|MLKit|FaceFinder|halostudio|EmulatedFake|Camera2Stream", l))[-200000:])
+sh("input swipe 900 910 100 910 300"); time.sleep(1); sh("input swipe 900 910 100 910 300"); time.sleep(1)
 if tap("About", 0, must=False) or (sh("input swipe 900 910 200 910 200"), time.sleep(1), tap("About"))[-1]:
     shot("about")
     if not find("Buddha Limbu"): fails.append("author isn't shown")
@@ -83,6 +90,7 @@ def send(port, seconds, name, *slow):
     b = find("192.168.1.20", 3) or find("Not listed", 0)
     sh(f"input tap {b[0] + 60} {(b[1] + b[3]) // 2}"); sh("input keyevent KEYCODE_MOVE_END; " + "input keyevent " + " ".join(["KEYCODE_DEL"] * 24)); sh(f"input text 10.0.2.2:{port}"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
     e = [b for t, c, b in nodes() if t == "Send"]
+    if not e: sh("input swipe 500 1500 500 900 300"); time.sleep(1); e = [b for t, c, b in nodes() if t == "Send"]
     sh(f"input tap {(e[-1][0] + e[-1][2]) // 2} {(e[-1][1] + e[-1][3]) // 2}"); time.sleep(3); shot(name + "-ask")
     tap("Start now"); time.sleep(5); shot(name + "-sending"); say(); alive("sending")
     if not find("Sending to the studio"): fails.append(name + " isn't sending")
