@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +43,8 @@ import app.halostudio.core.Beauty
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FitMode
 import app.halostudio.core.FrameStyle
+import app.halostudio.core.FrameCorners
+import app.halostudio.core.FrameLook
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
 import app.halostudio.core.NRect
@@ -262,7 +266,7 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             OutlinedButton(onClick = { set { it.copy(box = NRect.FULL, fit = FitMode.FILL) } }) { Text("Fill the whole canvas") }
         }
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) {
-            FrameControls(l, studio) { f -> set { it.copy(frame = f) } }
+            FrameControls(l, studio, { shape -> set { it.copy(shape = shape) } }, { box -> set { it.copy(box = box) } }) { f -> set { it.copy(frame = f) } }
             BeautyControls(l, studio) { b -> set { it.copy(beauty = b) } }
         }
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) FilterControls(l) { f -> set { it.copy(filter = f) } }
@@ -317,7 +321,7 @@ private val borderColors = listOf(
 )
 
 @Composable
-private fun FrameControls(l: Layer, studio: Studio, onChange: (FacecamFrame) -> Unit) {
+private fun FrameControls(l: Layer, studio: Studio, onShape: (Shape) -> Unit, onBox: (NRect) -> Unit, onChange: (FacecamFrame) -> Unit) {
     val f = l.frame
     val hasOwn by studio.facecamFrame.collectAsState()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -325,19 +329,48 @@ private fun FrameControls(l: Layer, studio: Studio, onChange: (FacecamFrame) -> 
     }
     Label("Facecam frame")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FrameStyle.entries.forEach { s ->
+        // the newest first, right after "None"
+        FrameStyle.entries.sortedBy { if (it == FrameStyle.NONE) 0 else if (it.wide) 1 else if (it == FrameStyle.CUSTOM) 3 else 2 }.forEach { s ->
             FilterChip(f.style == s, {
                 if (s == FrameStyle.CUSTOM && !hasOwn) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                else onChange(f.copy(style = s))
+                else FrameLook.all.firstOrNull { it.style == s }.let { first -> onChange(if (first != null && !f.style.raced) first.on(f) else f.copy(style = s)) }
             }, label = { Text(s.label) })
         }
     }
     if (f.style == FrameStyle.CUSTOM) {
         OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Choose another PNG") }
         Text("Use a PNG with a see-through middle, in about the same shape as your facecam.", style = MaterialTheme.typography.bodySmall)
-    } else if (f.style != FrameStyle.NONE) SliderRow("Frame thickness", f.size, 0.4f..2.5f) { onChange(f.copy(size = it)) }
+    } else if (f.style == FrameStyle.NEPAL || f.style == FrameStyle.DRAGON) SliderRow("Frame size", f.size.coerceIn(0.6f, 1.5f), 0.6f..1.5f) { onChange(f.copy(size = it)) }
+    else if (f.style != FrameStyle.NONE) SliderRow("Frame thickness", f.size, 0.4f..2.5f) { onChange(f.copy(size = it)) }
     if (f.style.tinted) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         frameColors.forEach { (name, argb) -> FilterChip(f.color == argb, { onChange(f.copy(color = argb)) }, label = { Text(name) }) }
+    }
+    if (f.style.raced) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FrameLook.all.filter { it.style == f.style }.forEach { look ->
+                FilterChip(look.isOn(f), { FrameLook.shape(look, l.shape).let { if (it != l.shape) onShape(it) }; onChange(look.on(f)) }, label = { Text(look.label) })
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Rainbow colours", modifier = Modifier.weight(1f))
+            Switch(f.rainbow, { onChange(f.copy(rainbow = it)) })
+        }
+        if (!f.rainbow) {
+            ColourRow("First colour", f.color) { onChange(f.copy(color = it)) }
+            ColourRow("Second colour", f.color2) { onChange(f.copy(color2 = it)) }
+        }
+        if (l.shape != Shape.CIRCLE) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FrameCorners.entries.forEach { c -> FilterChip(f.corners == c, { onChange(f.copy(corners = c)) }, label = { Text(c.label) }) }
+        }
+    }
+    if (f.style.raced || f.style == FrameStyle.NEPAL) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (f.style == FrameStyle.ENERGY) "Flying sparks" else "Moving dots", modifier = Modifier.weight(1f))
+        Switch(f.dots, { onChange(f.copy(dots = it)) })
+    }
+    if (f.style.wide) {
+        val fmt by studio.format.collectAsState()
+        OutlinedButton(onClick = { onBox(f.movedIn(l.box, fmt.width, fmt.height)) }) { Text("Move in from the edge") }
+        Text("Use this when part of the frame is cut off at the side of the screen.", style = MaterialTheme.typography.bodySmall)
     }
     if (f.style.moves) Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Moving frame", modifier = Modifier.weight(1f))
@@ -349,6 +382,17 @@ private fun FrameControls(l: Layer, studio: Studio, onChange: (FacecamFrame) -> 
     }
     if (f.tagOn) OutlinedTextField(f.tag, { onChange(f.copy(tag = it.replace('\n', ' ').take(30))) }, singleLine = true,
         label = { Text("Name on the tag") }, modifier = Modifier.fillMaxWidth())
+}
+
+/** Any colour: a strip for the hue, shown in the colour itself. */
+@Composable
+private fun ColourRow(label: String, value: Int, onChange: (Int) -> Unit) {
+    val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(value, it) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(110.dp))
+        androidx.compose.foundation.layout.Box(Modifier.width(26.dp).height(26.dp).background(androidx.compose.ui.graphics.Color(value), androidx.compose.foundation.shape.CircleShape))
+        Slider(hsv[0], { onChange(android.graphics.Color.HSVToColor(floatArrayOf(it, 0.92f, 1f))) }, valueRange = 0f..359f, modifier = Modifier.weight(1f).padding(start = 8.dp))
+    }
 }
 
 private val frameColors = listOf("Cyan" to 0xFF25D9FF.toInt()) + borderColors

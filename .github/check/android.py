@@ -44,10 +44,31 @@ adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global wind
 print(adb("install", "-g", apk))
 sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
 
-# every frame with a name tag, and the face effect switched on
-for f in ("NEON", "GRADIENT", "GAMING", "GOLD", "MINIMAL", "NEPALI"):
-    look = '{"frame":{"style":"%s","color":-14296577,"size":1,"animated":true,"tagOn":true,"tag":"Name tag"},"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}' % f
-    prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(look)); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + f.lower()); alive("frame " + f)
+# every frame with a name tag, and the face effect switched on; the old ones without the newer settings, as 0.7.0 saved them
+def frame(name, style, beauty=True, tag=True, **more):
+    import json
+    look = {"frame": {"style": style, "color": -14296577, "size": 1, "animated": True, "tagOn": tag, "tag": "Name tag", **more}}
+    if beauty: look["beauty"] = [0.8, 1, 0.2, 0.6, 0.6, 0.15, 0.1, 0.1]
+    prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(json.dumps(look))); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + name); alive("frame " + name)
+for f in ("NEON", "GOLD", "NEPALI"): frame(f.lower(), f)
+RED, BLUE, PINK, AQUA = -60366, -14791681, -60316, -15407396
+frame("lights-cut", "LIGHTS", color=RED, color2=BLUE, corners="CUT")
+frame("lights-gaming", "LIGHTS", False, color=PINK, color2=AQUA, corners="GAMING")
+frame("lights-rainbow", "LIGHTS", False, False, rainbow=True, dots=False)
+frame("energy", "ENERGY", color=PINK, color2=AQUA)
+frame("energy-slant", "ENERGY", False, False, color=RED, color2=BLUE, corners="SLANT")
+frame("nepal", "NEPAL"); time.sleep(3); shot("frame-nepal-later")
+frame("dragon", "DRAGON", False, False); time.sleep(4); shot("frame-dragon-later")
+# the new controls, and moving the facecam in from the edge
+frame("controls", "LIGHTS", False, False, color=RED, color2=BLUE, corners="CUT")
+if tap("Layer", must=False):
+    tap("Facecam", must=False); shot("layer-facecam"); say()
+    if tap("Neon lights", 6):
+        shot("layer-lights"); tap("Energy", must=False); shot("layer-energy"); say()
+        if tap("Move in from the edge", 3): time.sleep(1); shot("moved-in")
+        alive("frame controls")
+trail = adb("logcat", "-d", "-v", "time")
+for l in sorted(set(re.findall("(?:glowing frames failed|(?:LIGHTS|ENERGY|NEPAL|DRAGON) failed)[^\\n]{0,300}", trail))): print("FRAME:", l); fails.append("a glowing frame failed")
 # a drawn face stands in for the camera, so the face finder and the face effect really run
 if not find("Sources"): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(5)
 adb("push", ".github/check/face.png", "/data/local/tmp/face.png")

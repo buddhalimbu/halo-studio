@@ -286,12 +286,12 @@ class Studio(private val context: Context) {
     private val beautyTuner = app.halostudio.core.BeautyTuner(
         (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice || Runtime.getRuntime().availableProcessors() < 6)
 
-    /** Once a second: a hot or busy phone gets the lighter face effect, so the stream stays smooth. */
+    /** Once a second: a hot or busy phone gets the lighter face effect and frame, so the stream stays smooth. */
     private val beautyWatch = object : Runnable {
         override fun run() {
             if (!started) return
             main.postDelayed(this, 1000)
-            if (_scene.value.layers.none { !it.beauty.isNone }) return
+            if (_scene.value.layers.none { !it.beauty.isNone || it.frame.style.wide }) return
             beautyTuner.second(compositor.stats.value.lateTicks, _format.value.fps, isHot())
             compositor.beautyLight = beautyTuner.light
         }

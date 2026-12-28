@@ -11,7 +11,20 @@ enum class FrameStyle(val label: String, val code: Int, val moves: Boolean = fal
     NEPALI("Nepali style", 6),
     /** The user's own PNG, stretched over the facecam. */
     CUSTOM("My PNG", 7),
+    /** Two lights that race round the outline, with a net of moving dots. */
+    LIGHTS("Neon lights", 8, moves = true),
+    ENERGY("Energy", 9, moves = true),
+    NEPAL("Nepal Pride", 10, moves = true),
+    DRAGON("Jade Dragon", 11, moves = true);
+
+    /** The user picks two colours and the corners. */
+    val raced get() = this == LIGHTS || this == ENERGY
+    /** Shines well outside the facecam's box. */
+    val wide get() = code >= 8
 }
+
+/** How a racing frame, and the facecam's picture with it, is cut at the corners. The numbers are what the shaders read. */
+enum class FrameCorners(val label: String, val code: Int) { OWN("Facecam's shape", 0), CUT("Cut corners", 1), GAMING("Gaming", 2), SLANT("Two cut corners", 3) }
 
 /** A frame drawn as part of the facecam: it always has the facecam's place, size and shape. */
 data class FacecamFrame(
@@ -22,9 +35,87 @@ data class FacecamFrame(
     val animated: Boolean = true,
     val tagOn: Boolean = false,
     val tag: String = "",
+    /** The second light of the racing frames. */
+    val color2: Int = 0xFF1450FF.toInt(),
+    val rainbow: Boolean = false,
+    val corners: FrameCorners = FrameCorners.OWN,
+    /** The moving dots, or the sparks that fly off. */
+    val dots: Boolean = true,
 ) {
     val showsTag get() = tagOn && tag.isNotBlank()
     val isNone get() = style == FrameStyle.NONE && !showsTag
+
+    /** Which corners are cut off a facecam of this shape; a round one stays round. */
+    fun cut(shape: Shape) = if (style.raced && shape != Shape.CIRCLE) corners.code else 0
+
+    /** One drawing unit in pixels: the frames were drawn around a facecam 292 units high. */
+    fun unit(w: Float, h: Float) = when (style) {
+        FrameStyle.NEPAL -> minOf(minOf(w, h) / 292f, w / 430f) * size.coerceIn(0.6f, 1.5f)
+        FrameStyle.DRAGON -> minOf(w, h) / 292f * size.coerceIn(0.6f, 1.5f)
+        else -> minOf(w, h) / 292f * size.coerceIn(0.4f, 2.5f)
+    }
+
+    /** Room the frame needs outside the box, in units: sides, top, bottom. */
+    private val room get() = when (style) {
+        FrameStyle.NEPAL -> Triple(96f, 72f, 62f)
+        FrameStyle.DRAGON -> Triple(58f, 58f, 58f)
+        FrameStyle.LIGHTS, FrameStyle.ENERGY -> Triple(46f, 46f, 46f)
+        else -> Triple(6f, 6f, 6f)
+    }
+
+    /** [box] moved in from the edges of a [canvasW] x [canvasH] canvas, so nothing of the frame is cut off. */
+    fun movedIn(box: NRect, canvasW: Int, canvasH: Int): NRect {
+        val u = unit(box.width * canvasW, box.height * canvasH)
+        val (side, top, bottom) = room
+        fun shift(lo: Float, hi: Float, a: Float, b: Float) = when {
+            hi - lo + a + b >= 1f -> (a + 1f - b) / 2 - (lo + hi) / 2
+            lo < a -> a - lo
+            hi > 1f - b -> 1f - b - hi
+            else -> 0f
+        }
+        val dx = shift(box.left, box.right, side * u / canvasW, side * u / canvasW)
+        val dy = shift(box.top, box.bottom, top * u / canvasH, bottom * u / canvasH)
+        return NRect(box.left + dx, box.top + dy, box.right + dx, box.bottom + dy)
+    }
+}
+
+/** A ready-made mix of colours and corners for the racing frames. */
+class FrameLook(val label: String, val style: FrameStyle, private val one: Long, private val two: Long,
+                private val corners: FrameCorners = FrameCorners.OWN, private val rainbow: Boolean = false, val shape: Shape? = null) {
+    fun on(f: FacecamFrame) = f.copy(style = style, color = one.toInt(), color2 = two.toInt(), corners = corners, rainbow = rainbow)
+    fun isOn(f: FacecamFrame) = on(f) == f
+
+    companion object {
+        private val L = FrameStyle.LIGHTS
+        private val E = FrameStyle.ENERGY
+        val all = listOf(
+            FrameLook("Blue", L, 0xFF1450FF, 0xFF1450FF),
+            FrameLook("Red", L, 0xFFFF1420, 0xFFFF1420),
+            FrameLook("Nepal", L, 0xFFFF1432, 0xFF1E4BFF, FrameCorners.CUT),
+            FrameLook("Purple", L, 0xFF8C28FF, 0xFF8C28FF, shape = Shape.ROUNDED),
+            FrameLook("Green Gamer", L, 0xFF1EFF3C, 0xFF1EFF3C, FrameCorners.GAMING),
+            FrameLook("Gold", L, 0xFFFF9614, 0xFFFF9614, FrameCorners.CUT),
+            FrameLook("Rainbow", L, 0xFFFF1432, 0xFF1E4BFF, rainbow = true, shape = Shape.ROUNDED),
+            FrameLook("Pink x Aqua", L, 0xFFFF1E96, 0xFF14D2FF, FrameCorners.GAMING),
+            FrameLook("Circle", L, 0xFF1450FF, 0xFFA01EFF, shape = Shape.CIRCLE),
+            FrameLook("Pink x Aqua", E, 0xFFFF1464, 0xFF14E6DC),
+            FrameLook("Fire x Ice", E, 0xFFFF5A0A, 0xFF1E8CFF, shape = Shape.ROUNDED),
+            FrameLook("Nepal", E, 0xFFFF1432, 0xFF2350FF, FrameCorners.CUT),
+            FrameLook("Violet Storm", E, 0xFFA032FF, 0xFF28D2FF, FrameCorners.GAMING),
+            FrameLook("Toxic x Purple", E, 0xFF5AFF14, 0xFFB428FF, FrameCorners.SLANT),
+            FrameLook("RGB Flow", E, 0xFFFF1464, 0xFF14E6DC, rainbow = true, shape = Shape.ROUNDED),
+            FrameLook("Gold", E, 0xFFFFAA1E, 0xFFFF4614, FrameCorners.CUT),
+            FrameLook("Blood Moon", E, 0xFFFF0F28, 0xFFFF5A78, FrameCorners.GAMING),
+            FrameLook("Circle", E, 0xFFFF28B4, 0xFF28B4FF, shape = Shape.CIRCLE),
+        )
+
+        /** The facecam's shape after picking a look: only the circle looks make it round, and a shape the user chose is kept otherwise. */
+        fun shape(look: FrameLook, now: Shape) = when {
+            look.shape == Shape.CIRCLE -> Shape.CIRCLE
+            look.shape == Shape.ROUNDED && now == Shape.RECTANGLE -> Shape.ROUNDED
+            else -> now
+        }
+    }
 }
 
 /** Face effects for the facecam, 0..1 each. They follow the face. All 0 = off, and then nothing extra runs. */

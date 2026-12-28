@@ -43,6 +43,9 @@ object TagRenderer {
                 fill.shader = LinearGradient(0f, 0f, 0f, h, Color.rgb(255, 233, 163), Color.rgb(207, 154, 52), Shader.TileMode.CLAMP)
                 edge.color = Color.rgb(123, 83, 15); paint.color = Color.rgb(59, 38, 4)
             }
+            FrameStyle.LIGHTS, FrameStyle.ENERGY -> { fill.color = Color.rgb(8, 10, 20); edge.color = f.color }
+            FrameStyle.NEPAL -> { fill.color = Color.rgb(200, 16, 46); edge.color = Color.WHITE }
+            FrameStyle.DRAGON -> { fill.color = Color.rgb(4, 60, 44); edge.color = Color.rgb(255, 213, 106) }
             FrameStyle.NEPALI -> { fill.color = Color.rgb(20, 48, 110); edge.color = Color.WHITE }
             else -> fill.color = Color.argb(170, 0, 0, 0)
         }

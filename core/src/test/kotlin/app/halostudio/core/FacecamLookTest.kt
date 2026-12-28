@@ -63,6 +63,36 @@ class FacecamLookTest {
         assertNotNull(Beauty.presets.firstOrNull { it.first == "Off" && it.second.isNone })
     }
 
+    @Test fun movedInFrameIsNeverCutOff() {
+        for (style in FrameStyle.entries) for (box in listOf(NRect(0f, 0f, 0.25f, 0.25f), NRect(0.75f, 0.75f, 1f, 1f), NRect(0.7f, 0f, 1f, 0.4f), NRect(0.4f, 0.4f, 0.6f, 0.6f))) {
+            val f = FacecamFrame(style); val b = f.movedIn(box, 1920, 1080)
+            assertEquals(box.width, b.width, 1e-4f); assertEquals(box.height, b.height, 1e-4f)
+            assertTrue("$style $b", b.left > 0f && b.top > 0f && b.right < 1f && b.bottom < 1f)
+            assertEquals(b.left, f.movedIn(b, 1920, 1080).left, 1e-4f)
+        }
+        val middle = NRect(0.4f, 0.4f, 0.6f, 0.6f)
+        assertEquals(middle.left, FacecamFrame(FrameStyle.LIGHTS).movedIn(middle, 1920, 1080).left, 1e-5f)
+        // too large for any room: it goes to the middle instead of off the screen
+        val whole = FacecamFrame(FrameStyle.NEPAL).movedIn(NRect.FULL, 1920, 1080)
+        assertEquals(0f, whole.left, 1e-4f)
+    }
+
+    @Test fun onlyRacingFramesCutCorners() {
+        assertEquals(2, FacecamFrame(FrameStyle.LIGHTS, corners = FrameCorners.GAMING).cut(Shape.RECTANGLE))
+        assertEquals(0, FacecamFrame(FrameStyle.LIGHTS, corners = FrameCorners.GAMING).cut(Shape.CIRCLE))
+        for (s in FrameStyle.entries.filter { !it.raced }) assertEquals(0, FacecamFrame(s, corners = FrameCorners.CUT).cut(Shape.RECTANGLE))
+    }
+
+    @Test fun readyLooks() {
+        assertEquals(9, FrameLook.all.count { it.style == FrameStyle.LIGHTS }); assertEquals(9, FrameLook.all.count { it.style == FrameStyle.ENERGY })
+        for (l in FrameLook.all) {
+            val f = l.on(FacecamFrame(tagOn = true, tag = "Me", size = 2f, animated = false))
+            assertTrue(l.isOn(f)); assertTrue(f.tagOn && f.tag == "Me" && f.size == 2f && !f.animated)
+            assertEquals(1, FrameLook.all.count { it.isOn(f) })
+            assertEquals(Shape.CIRCLE, FrameLook.shape(l, Shape.CIRCLE))
+        }
+    }
+
     @Test fun tunerStepsDownAndComesBack() {
         val t = BeautyTuner(weakPhone = false)
         assertFalse(t.light)

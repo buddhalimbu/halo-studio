@@ -339,21 +339,22 @@ class Compositor {
         if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
         val step = 1f / max(1, min(srcW, srcH)).toFloat()
         val border = l.borderWidth * scale
+        val cut = if (l.sourceId == SourceIds.FACECAM && !glowFailed) l.frame.cut(l.shape) else 0
         if (l.fit == FitMode.FIT && l.blurBars && srcW > 0 && srcH > 0) {
             val box = Geometry.plan(l.copy(fit = FitMode.FILL), srcW, srcH, w, h)
             val pic = Geometry.plan(l, srcW, srcH, w, h)
             if (pic.width < box.width - 1f || pic.height < box.height - 1f) {
                 prog.draw(texture, matrix, box, l.rotation, w, h, radius(l, box, scale), border, l.borderColor, l.opacity,
-                    l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram)
+                    l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram, cut = cut)
                 val inner = if (l.shape == Shape.RECTANGLE) 0f else min(radius(l, box, scale), min(pic.width, pic.height) / 2f)
                 prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity, l.filter, step = step,
-                    flipY = flipY ?: program === oesProgram)
+                    flipY = flipY ?: program === oesProgram, cut = cut)
                 return
             }
         }
         val plan = Geometry.plan(l, srcW, srcH, w, h)
         prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
-            l.filter, step = step, flipY = flipY ?: program === oesProgram)
+            l.filter, step = step, flipY = flipY ?: program === oesProgram, cut = cut)
     }
 
     /** [inner] is a crop inside the picture; [outer] the part of the picture that is not black bars. */
@@ -365,6 +366,8 @@ class Compositor {
 
     private var frameProgram: FrameProgram? = null
     private var frameFailed = false
+    private var glowFrames: GlowFrames? = null
+    private var glowFailed = false
     private val tags = HashMap<String, Pair<String, GlImage>>()   // GL thread only
 
     /** The frame and name tag of a facecam, on top of its picture and exactly as large. */
@@ -377,6 +380,16 @@ class Compositor {
         if (f.style == FrameStyle.CUSTOM) {
             images[SourceIds.FACECAM_FRAME]?.let {
                 bitmapProgram?.draw(it.texture, identity, box.copy(u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f), 0, w, h, 0f, 0f, 0, layer.opacity)
+            }
+        } else if (f.style.wide) {
+            val p = glowFrames ?: if (glowFailed) null else runCatching { GlowFrames() }.onFailure {
+                glowFailed = true
+                Trail.mark("Compositor: glowing frames failed: ${it.message}")
+            }.getOrNull()?.also { glowFrames = it }
+            // the hour divides evenly into every movement, so nothing jumps when it starts again
+            runCatching { p?.draw(f, box, round, f.cut(layer.shape), w, h, layer.opacity, (SystemClock.uptimeMillis() % 3_600_000L) / 1000f, beautyLight) }.onFailure {
+                glowFailed = true; glowFrames = null
+                Trail.mark("Compositor: ${f.style} failed: ${it.message}")
             }
         } else if (f.style != FrameStyle.NONE && !frameFailed) {
             val p = frameProgram ?: runCatching { FrameProgram() }.onFailure {
@@ -402,7 +415,8 @@ class Compositor {
             val img = t.second
             val x = (box.x0 + box.x1 - img.width) / 2f
             // sits on the bottom edge, and never leaves the canvas
-            val y = min(box.y1 - img.height * 0.6f, h - img.height - 2f * scale)
+            val under = if (f.style == FrameStyle.NEPAL) 48f * f.unit(box.width, box.height) else -img.height * 0.6f   // below the badge
+            val y = min(box.y1 + under, h - img.height - 2f * scale)
             bitmapProgram?.draw(img.texture, identity, DrawPlan(x, y, x + img.width, y + img.height, 0f, 0f, 1f, 1f), 0, w, h, 0f, 0f, 0, layer.opacity)
         }
     }
@@ -544,6 +558,7 @@ class Compositor {
 
     private fun releaseLook() {
         frameProgram?.release(); frameProgram = null
+        runCatching { glowFrames?.release() }; glowFrames = null; glowFailed = false
         beautyProgram?.release(); beautyProgram = null
         beautyTarget?.release(); beautyTarget = null; beautyTexture = 0
         lookTarget?.release(); lookTarget = null

@@ -39,14 +39,17 @@ class SceneStore(private val dir: File) {
         /** The facecam's frame and face effects, also kept on their own between two starts of the app. */
         fun putLook(o: JSONObject, f: FacecamFrame, b: Beauty): JSONObject {
             if (f != FacecamFrame()) o.put("frame", JSONObject().put("style", f.style.name).put("color", f.color)
-                .put("size", f.size.toDouble()).put("animated", f.animated).put("tagOn", f.tagOn).put("tag", f.tag))
+                .put("size", f.size.toDouble()).put("animated", f.animated).put("tagOn", f.tagOn).put("tag", f.tag)
+                .put("color2", f.color2).put("rainbow", f.rainbow).put("corners", f.corners.name).put("dots", f.dots))
             if (!b.isNone) o.put("beauty", JSONArray(listOf(b.smooth, b.young, b.glow, b.eyes, b.teeth, b.slim, b.jaw, b.bigEyes).map { it.toDouble() }))
             return o
         }
 
         fun frameFrom(o: JSONObject) = o.optJSONObject("frame")?.let { f ->
             FacecamFrame(FrameStyle.entries.firstOrNull { it.name == f.optString("style") } ?: FrameStyle.NONE, f.optInt("color", -1),
-                f.optDouble("size", 1.0).toFloat(), f.optBoolean("animated", true), f.optBoolean("tagOn", false), f.optString("tag"))
+                f.optDouble("size", 1.0).toFloat(), f.optBoolean("animated", true), f.optBoolean("tagOn", false), f.optString("tag"),
+                f.optInt("color2", FacecamFrame().color2), f.optBoolean("rainbow", false),
+                FrameCorners.entries.firstOrNull { it.name == f.optString("corners") } ?: FrameCorners.OWN, f.optBoolean("dots", true))
         } ?: FacecamFrame()
 
         fun beautyFrom(o: JSONObject) = o.optJSONArray("beauty")?.let { a ->
