@@ -475,8 +475,6 @@ struct AboutPanel: View {
         Text(Self.author).font(.system(size: 18, weight: .medium))
         Note("Stream your game, your face and your voice from a phone.")
         Link(destination: Self.site) { Label("Visit buddhalimbu.github.io", systemImage: "globe").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered)
-        Head("Face effects")
-        Note("Your face is found on this phone. Camera pictures aren't stored or sent anywhere for it.")
     }
 }
 

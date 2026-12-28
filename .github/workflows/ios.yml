@@ -46,7 +46,6 @@ jobs:
           git add . && git commit -qm "iPhone build from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa-0.7
           X
-          for b in ios-check-shaders ios-check-out ios-check-macos-15 ios-check-macos-15-intel; do git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete $b || true; done
         env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
       # The new frames alone, without anything heavy beside them.
       - name: Look at the frames
