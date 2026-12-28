@@ -61,10 +61,10 @@ if tap("Layer", must=False):
     if not find("White Breathing"): fails.append("the soft white list is missing")
     tap("Moving lines"); sh("input swipe 900 1500 100 1500 300"); time.sleep(1); shot("lines-list")
     if tap("White", must=False): time.sleep(1); shot("white-list")
-    if find("Face beauty", 6): fails.append("beauty is still there")
-    for _ in range(12):
+    for _ in range(14):
+        if find("Face beauty"): fails.append("beauty is still there")
         if find("Facecam filters") and find("Soft skin"): break
-        sh("input swipe 540 1900 540 1500 600"); time.sleep(1)
+        sh("input swipe 30 1900 30 1550 600"); time.sleep(1)
     if not find("Facecam filters"): fails.append("filters are missing")
     shot("filters"); say(); tap("Soft skin"); shot("filter-picked"); alive("frame controls")
 if "frames failed" in adb("logcat", "-d"): fails.append("the frames didn't start"); print([l for l in adb("logcat", "-d").splitlines() if "frames failed" in l][:3])
@@ -83,8 +83,10 @@ for want, x, y in ((90, -9.81, 0), (270, 9.81, 0), (180, 0, -9.81), (0, 0, 9.81)
     print("TURN", want, last)
     if not last or int(last[-1]) != want: fails.append(f"facecam didn't turn to {want}")
 held(-9.81, 0); sh(f"am force-stop {PKG}"); start(); time.sleep(7); shot("turn-opened-sideways"); print("OPENED SIDEWAYS", re.findall(r"Facecam turn: (\d+)", trail()))
-if tap("180", 5, must=False): held(0, 9.81); shot("turn-by-hand"); print("BY HAND", re.findall(r"Facecam turn: (\d+)", trail()))
-held(0, 9.81)
+sh(f"am force-stop {PKG}"); held(0, 9.81); start(); time.sleep(7)
+if tap("180", 5):
+    held(-9.81, 0); held(0, 9.81); shot("turn-by-hand"); last = re.findall(r"Facecam turn: (\d+)", trail()); print("BY HAND", last)
+    if last != ["180"]: fails.append("the hand-picked turn didn't stay")
 # closing the app and Android clearing it is not a crash; being ended while it runs still is reported
 prefs('<string name="gameName">NONE</string>'); start(); time.sleep(7); tap("Exit"); time.sleep(4); print("after exit:", trail()[-300:])
 pid = sh(f"pidof {PKG}").strip(); print("pid after exit", pid); sh(f"kill -9 {pid}") if pid else None; time.sleep(3); start(); time.sleep(6); shot("reopened-after-exit")
