@@ -242,7 +242,7 @@ final class Compositor: @unchecked Sendable {
             }
         }
         let scale = min(canvas.width, canvas.height) / 1080
-        if l.shape != .rectangle || cut(l) > 0 {
+        if l.shape != .rectangle {
             o = o.applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: shape(l, area, scale, border: false)])
         }
         if l.border > 0 { o = shape(l, area, scale, border: true).composited(over: o) }
