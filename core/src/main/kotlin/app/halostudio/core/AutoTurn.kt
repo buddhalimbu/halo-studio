@@ -27,5 +27,13 @@ class AutoTurn(start: Int = 0) {
 
     private fun set(t: Int): Boolean { next = -1; val changed = t != turn; turn = t; return changed }
 
-    companion object { const val SETTLE_MS = 350L }
+    companion object {
+        const val SETTLE_MS = 350L
+
+        /** The phone's position from the motion sensor: degrees clockwise from standing up, or -1 when it lies flat. */
+        fun degrees(x: Float, y: Float, z: Float): Int {
+            if ((x * x + y * y) * 4 < z * z || x * x + y * y < 4f) return -1
+            return (Math.round(Math.toDegrees(kotlin.math.atan2(-x, y).toDouble())).toInt() + 360) % 360
+        }
+    }
 }

@@ -62,8 +62,11 @@ if tap("Layer", must=False):
     tap("Moving lines"); sh("input swipe 900 1500 100 1500 300"); time.sleep(1); shot("lines-list")
     if tap("White", must=False): time.sleep(1); shot("white-list")
     if find("Face beauty", 6): fails.append("beauty is still there")
-    if not find("Facecam filters"): find("Facecam filters", 6) or fails.append("filters are missing")
-    shot("filters"); say(); tap("Black and white", must=False); shot("filter-picked"); alive("frame controls")
+    for _ in range(12):
+        if find("Facecam filters") and find("Soft skin"): break
+        sh("input swipe 540 1900 540 1500 600"); time.sleep(1)
+    if not find("Facecam filters"): fails.append("filters are missing")
+    shot("filters"); say(); tap("Soft skin"); shot("filter-picked"); alive("frame controls")
 if "frames failed" in adb("logcat", "-d"): fails.append("the frames didn't start"); print([l for l in adb("logcat", "-d").splitlines() if "frames failed" in l][:3])
 # the facecam must look the same way up with and without voice delay and a frame
 for d in (0, 200):

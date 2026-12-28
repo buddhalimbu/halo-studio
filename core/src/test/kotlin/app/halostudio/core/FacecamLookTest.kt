@@ -82,4 +82,15 @@ class FacecamLookTest {
         assertFalse(Trail.wasClosed("22:01:54.982 [main] Studio started\n"))
         assertFalse(Trail.wasClosed(""))
     }
+
+    @Test fun motionSensor() {
+        assertEquals(0, AutoTurn.degrees(0f, 9.8f, 0f)); assertEquals(90, AutoTurn.degrees(-9.8f, 0f, 0f))
+        assertEquals(180, AutoTurn.degrees(0f, -9.8f, 0f)); assertEquals(270, AutoTurn.degrees(9.8f, 0f, 0f))
+        assertEquals(-1, AutoTurn.degrees(0.4f, 0.3f, 9.7f))
+        // held perfectly still, the way a phone on a stand is
+        val a = AutoTurn(); var t = 0L
+        repeat(5) { assertFalse(a.position(AutoTurn.degrees(0f, 9.8f, 0f), t)); t += 200 }
+        repeat(5) { a.position(AutoTurn.degrees(9.8f, 0f, 0f), t); t += 200 }
+        assertEquals(270, a.turn)
+    }
 }

@@ -367,10 +367,12 @@ class Studio(private val context: Context) {
     val facecamTurn: StateFlow<Int> = _facecamTurn
     private var autoTurn = AutoTurn(_facecamTurn.value)
 
-    private val position = object : android.view.OrientationEventListener(context) {
-        override fun onOrientationChanged(degrees: Int) {
-            if (_facecamAuto.value && autoTurn.position(degrees, android.os.SystemClock.elapsedRealtime())) turnFacecam(autoTurn.turn)
+    // The sensor itself, because it keeps reporting while the phone stands still; OrientationEventListener only reports changes.
+    private val position = object : android.hardware.SensorEventListener {
+        override fun onSensorChanged(e: android.hardware.SensorEvent) {
+            if (_facecamAuto.value && autoTurn.position(AutoTurn.degrees(e.values[0], e.values[1], e.values[2]), android.os.SystemClock.elapsedRealtime())) turnFacecam(autoTurn.turn)
         }
+        override fun onAccuracyChanged(s: android.hardware.Sensor?, accuracy: Int) {}
     }
 
     /** How the screen is turned, as a facecam turn: the best guess until the position sensor answers. */
@@ -381,10 +383,14 @@ class Studio(private val context: Context) {
 
     /** The position sensor runs only while the studio does. Works with the phone's own auto-rotate off, too. */
     private fun watchPosition(on: Boolean) {
-        position.disable()
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as android.hardware.SensorManager
+        sensors.unregisterListener(position)
         if (!on || !_facecamAuto.value) return
         autoTurn = AutoTurn(_facecamTurn.value)
-        if (position.canDetectOrientation()) position.enable() else turnFacecam(screenTurn())
+        val found = sensors.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+            ?.let { sensors.registerListener(position, it, android.hardware.SensorManager.SENSOR_DELAY_NORMAL, main) } ?: false
+        Trail.mark(if (found) "Phone position: on" else "Phone position: no sensor")
+        if (!found) turnFacecam(screenTurn())
     }
 
     private fun turnFacecam(deg: Int) {
