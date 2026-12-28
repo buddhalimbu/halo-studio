@@ -208,7 +208,8 @@ class Studio(private val context: Context) {
                 else scene.copy(layers = scene.layers.map { if (it.sourceId == SourceIds.FACECAM) it.copy(rotation = turn) else it }))
         if (s.id != _scene.value.id) shapeSeen = 0f
         // the face finder is only loaded once someone turns a face effect on
-        if (compositor.faceFinder == null && s.layers.any { !it.beauty.isNone }) compositor.faceFinder = MlKitFaceFinder()
+        if (compositor.faceFinder == null && s.layers.any { !it.beauty.isNone }) compositor.faceFinder =
+            MlKitFaceFinder(File(context.filesDir, "check-face.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) })
         _scene.value = s
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))

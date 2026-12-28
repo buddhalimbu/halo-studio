@@ -13,7 +13,12 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.util.concurrent.Executors
 
 /** Finds the face on the phone itself; pictures are never stored or sent. Made only when a face effect is turned on. */
-class MlKitFaceFinder : FaceFinder {
+class MlKitFaceFinder(
+    /** Looked at instead of the camera; only the automatic check on the virtual phone (it has no face) sets this. */
+    private val check: Bitmap? = null,
+) : FaceFinder {
+    private var told = false
+
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "FaceFinder").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
     private val detector: FaceDetector? by lazy {
         runCatching {
@@ -27,13 +32,16 @@ class MlKitFaceFinder : FaceFinder {
     }
 
     override fun find(picture: Bitmap, done: (FaceMap?) -> Unit) {
+        val picture = check ?: picture
         try {
             worker.execute {
                 val d = detector
                 if (d == null) { done(null); return@execute }
                 try {
                     d.process(InputImage.fromBitmap(picture, 0)).addOnCompleteListener(worker) { t ->
-                        done(if (t.isSuccessful) runCatching { map(t.result.firstOrNull(), picture) }.getOrNull() else null)
+                        val f = if (t.isSuccessful) runCatching { map(t.result.firstOrNull(), picture) }.getOrNull() else null
+                        if (!told && (f != null || !t.isSuccessful)) { told = true; Trail.mark("Face finder: " + (if (f != null) "found a face" else "failed: ${t.exception}")) }
+                        done(f)
                     }
                 } catch (e: Exception) { done(null) }
             }

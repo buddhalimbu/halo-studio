@@ -48,6 +48,18 @@ sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("
 for f in ("NEON", "GRADIENT", "GAMING", "GOLD", "MINIMAL", "NEPALI"):
     look = '{"frame":{"style":"%s","color":-14296577,"size":1,"animated":true,"tagOn":true,"tag":"Name tag"},"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}' % f
     prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(look)); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + f.lower()); alive("frame " + f)
+# a drawn face stands in for the camera, so the face finder and the face effect really run
+if not find("Sources"): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(5)
+adb("push", ".github/check/face.png", "/data/local/tmp/face.png")
+sh(f"mkdir -p /data/data/{PKG}/files; cp /data/local/tmp/face.png /data/data/{PKG}/files/check-face.png; chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/files /data/data/{PKG}/files/check-face.png; restorecon -R /data/data/{PKG}/files")
+for d in (0, 200):
+    prefs('<string name="gameName">NONE</string><int name="voiceDelay_NONE" value="%d" /><string name="look">%s</string>' % (d, html.escape('{"beauty":[1,1,1,1,1,1,1,1]}')))
+    sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(14); shot(f"face-effect-{d}"); alive("face effect")
+trail = sh(f"cat /data/data/{PKG}/files/* 2>/dev/null | strings | grep -iE 'face finder|face effects|frames failed'") + adb("logcat", "-d", "-v", "time")
+for l in sorted(set(re.findall("(?:Face finder|face effects|frames failed)[^\\n]{0,160}", trail))): print("FACE:", l)
+if "Face finder: found a face" not in trail: fails.append("face finder didn't find the drawn face")
+if "face effects failed" in trail: fails.append("face effect failed")
+sh(f"rm -f /data/data/{PKG}/files/check-face.png")
 # the facecam must look the same way up with and without voice delay, a frame and a face effect
 for d in (0, 200):
     for name, look in (("plain", None), ("frame", '{"frame":{"style":"MINIMAL","color":-1,"size":1,"animated":true,"tagOn":false,"tag":""}}'), ("beauty", '{"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}')):
@@ -103,7 +115,7 @@ def send(port, seconds, name, *slow):
     end = time.time() + seconds + 25
     while st.poll() is None and time.time() < end: sh("input swipe 900 700 900 200 200"); sh("input swipe 900 200 900 700 200")
     sh("settings put system user_rotation 0"); time.sleep(3)
-    shot(name + "-after"); say(); tap("Stop sending", 1, must=False); print(open(f"out/{name}.log").read())
+    shot(name + "-after"); say(); tap("Stop sending", 1, must=False); sh("input keyevent KEYCODE_BACK"); time.sleep(1); print(open(f"out/{name}.log").read())
 send(47810, 25, "send")
 send(47811, 60, "slow", "slow")
 
