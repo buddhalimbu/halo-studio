@@ -17,6 +17,7 @@ s = None
 for _ in range(60):
     try: s = socket.create_connection(("127.0.0.1", 47800), 2); break
     except OSError: time.sleep(1)
+s.settimeout(60)   # a busy test Mac can stop reading for a while
 s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 send = lambda kind, flags, t, data: s.sendall(struct.pack(">BBqi", kind, flags, t, len(data)) + data)
 s.sendall(struct.pack(">II", 0x48414C4D, 1))

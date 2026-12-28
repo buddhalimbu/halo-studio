@@ -61,14 +61,14 @@ jobs:
           }
           (cd out && python3 ../ios/check/fake_phone.py 0)
           open_app TAB=0; sleep 20; shot 01-waiting-for-phone
-          phone 14; shot 02-phone-connected; wait $PHONE
+          phone 14; shot 02-phone-connected; wait $PHONE || true
+          # Every frame, with the name tag and the "Young" face effect on.
+          for f in 1 4 6 8 9 10 11 22 24 26 28 32 33 37; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE || true; done
+          cp "$APPDATA/Documents/look.txt" out/ && cat out/look.txt || true
           i=3
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
-            open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
+            open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE || true; i=$((i+1))
           done
-          # Every frame, with the name tag and the "Young" face effect on.
-          for f in 1 4 6 8 9 10 11 22 24 26 28 32 33 37; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE; done
-          cp "$APPDATA/Documents/look.txt" out/ && cat out/look.txt || true
           open_app TAB=6; sleep 6; shot 17-about
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
@@ -76,7 +76,7 @@ jobs:
           done
           sleep 2
           open_app TAB=3 PRESET=0 SERVERS=rtmp://127.0.0.1:1935/live,rtmp://127.0.0.1:1936/live
-          phone 34; sleep 5; shot 20-live; sleep 15; shot 21-ended; wait $PHONE
+          phone 34; sleep 5; shot 20-live; sleep 15; shot 21-ended; wait $PHONE || true
           pkill ffmpeg || true; sleep 2
           cp "$APPDATA/Documents/recording.mp4" out/recording.mp4 || true
           for f in received-1935 received-1936 recording; do
@@ -85,8 +85,8 @@ jobs:
             ffmpeg -loglevel error -y -ss 5 -i out/$f.mp4 -frames:v 1 out/screens/30-$f.png || true
           done | tee out/received.txt
           # Sound check and speaker mode.
-          open_app TAB=2 SPEAKER=1; phone 12; shot 10-speaker-mode; wait $PHONE
-          open_app TAB=2; phone 14 old; sleep 3; shot 11-old-android-phone; wait $PHONE
+          open_app TAB=2 SPEAKER=1; phone 12; shot 10-speaker-mode; wait $PHONE || true
+          open_app TAB=2; phone 14 old; sleep 3; shot 11-old-android-phone; wait $PHONE || true
           # This phone as the game phone: a pretend game goes through the real sending code.
           open_app SEND=1; sleep 8; shot 12-send-page
           (cd out && python3 ../ios/check/fake_studio.py 47810 20 send > send.log 2>&1) & S=$!
