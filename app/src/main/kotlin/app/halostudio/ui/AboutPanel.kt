@@ -37,7 +37,5 @@ fun AboutPanel() {
             failed = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AUTHOR_SITE))) }.isFailure
         }, modifier = Modifier.fillMaxWidth()) { Text("Visit buddhalimbu.github.io") }
         if (failed) Text("No browser found. Open $AUTHOR_SITE yourself.", style = MaterialTheme.typography.bodySmall)
-        Label("Face effects")
-        Text("Your face is found on this phone. Camera pictures aren't stored or sent anywhere for it.", style = MaterialTheme.typography.bodySmall)
     }
 }
