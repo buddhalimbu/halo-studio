@@ -218,7 +218,10 @@ struct LayerPanel: View {
         Head("Facecam frame")
         Row { ForEach(FrameStyle.shown.filter { $0 != .custom || studio.hasFaceFrame }) { s in
             Chip(s.label, l.frame.style == s) {
+                let new = s != l.frame.style
                 studio.edit(l.id) { if s.raced, !$0.frame.style.raced, let first = FrameLook.all.first(where: { $0.style == s }) { $0.frame = first.on($0.frame) } else { $0.frame.style = s } }
+                // A frame that shines outside the facecam needs a little room, so nothing of it is cut off.
+                if s.wide, new, !l.locked { moveIn(l) }
             }
         } }
         PictureButton(studio.hasFaceFrame ? "Choose another PNG frame" : "Use my own PNG frame") { studio.addPicture($0, as: .faceFrame) }
@@ -229,10 +232,7 @@ struct LayerPanel: View {
         if l.frame.style.raced { racing(l) }
         if l.frame.style.raced || l.frame.style == .nepal { toggle(l.frame.style == .energy ? "Flying sparks" : "Moving dots", l, \.frame.dots) }
         if l.frame.style.wide {
-            Button("Move in from the edge") {
-                let wide = studio.format.canvas == .landscape
-                studio.edit(l.id) { $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: wide ? 1920 : 1080, height: wide ? 1080 : 1920)) }
-            }.buttonStyle(.bordered)
+            Button("Move in from the edge") { moveIn(l) }.buttonStyle(.bordered)
             Note("Use this when part of the frame is cut off at the side of the screen.")
         }
         if l.frame.style.moves { toggle("Moving frame", l, \.frame.animated) }
@@ -240,6 +240,11 @@ struct LayerPanel: View {
         if l.frame.tagOn {
             TextField("Name on the tag", text: Binding(get: { l.frame.tag }, set: { t in studio.edit(l.id) { $0.frame.tag = String(t.prefix(30)) } })).textFieldStyle(.roundedBorder)
         }
+    }
+
+    private func moveIn(_ l: Layer) {
+        let wide = studio.format.canvas == .landscape
+        studio.edit(l.id) { $0.box = $0.frame.movedIn($0.box, canvas: CGSize(width: wide ? 1920 : 1080, height: wide ? 1080 : 1920)) }
     }
 
     /// Ready looks, two colours of the user's own, and the corners.
