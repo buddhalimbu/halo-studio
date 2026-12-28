@@ -83,7 +83,9 @@ final class Mixer: @unchecked Sendable {
             // Gentle limiting instead of harsh clipping when both are loud.
             let out = mix.map { v -> Int16 in
                 let x = v * on, a = abs(x)
-                return Int16((a < 0.8 ? x : (x < 0 ? -1 : 1) * (0.8 + 0.2 * tanh((a - 0.8) / 0.2))) * 32767)
+                if a < 0.8 { return Int16(x * 32767) }
+                let soft: Float = 0.8 + 0.2 * tanh((a - 0.8) / 0.2)
+                return Int16((x < 0 ? -soft : soft) * 32767)
             }
             onBlock?(out, began + Double(made) / 44100)
             made += 1024
