@@ -132,6 +132,6 @@ class MainActivity : ComponentActivity() {
         StudioService.start(this)
         Trail.mark("Starting studio")
         studio().startStudio()
-        Trail.mark("Studio started")
+        Trail.mark(Trail.STARTED)
     }
 }

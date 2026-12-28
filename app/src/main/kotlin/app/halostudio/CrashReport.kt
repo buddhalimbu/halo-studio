@@ -75,17 +75,21 @@ object CrashReport {
             ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_LOW_MEMORY,
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_DEPENDENCY_DIED,
         )
-        if (!bad) { prefs.edit().putLong(SEEN, info.timestamp).apply(); return null }
+        // Android clears apps that were already closed whenever it needs the memory: that is not a crash
+        val trail = Trail.previous(context.filesDir)
+        val cleared = info.reason == ApplicationExitInfo.REASON_LOW_MEMORY || info.reason == ApplicationExitInfo.REASON_SIGNALED
+        if (!bad || (cleared && Trail.wasClosed(trail))) { prefs.edit().putLong(SEEN, info.timestamp).apply(); return null }
         val when_ = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(info.timestamp))
         return buildString {
             appendLine("Sajilo Live crash report")
             appendLine(header(context))
             appendLine("How the last run ended: ${reasonName(info.reason)} at $when_")
+            appendLine("Memory used: ${info.rss / 1024} MB")
             appendLine("Status: ${info.status}  Description: ${info.description ?: "-"}")
             nativeHints(info)?.let { appendLine(); appendLine("Native details:"); appendLine(it) }
             appendLine()
             appendLine("Startup steps:")
-            append(Trail.previous(context.filesDir))
+            append(trail)
         }
     }
 
@@ -108,7 +112,7 @@ object CrashReport {
         ApplicationExitInfo.REASON_ANR -> "not responding (ANR)"
         ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "failed to start"
         ApplicationExitInfo.REASON_SIGNALED -> "killed by a signal"
-        ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "the phone ran out of memory"
         ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "used too many resources"
         ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "a dependency died"
         else -> "reason $r"

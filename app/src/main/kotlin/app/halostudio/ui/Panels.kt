@@ -39,12 +39,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 import kotlinx.coroutines.delay
-import app.halostudio.core.Beauty
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FitMode
+import app.halostudio.core.FrameGroup
+import app.halostudio.core.FrameSpeed
 import app.halostudio.core.FrameStyle
-import app.halostudio.core.FrameCorners
-import app.halostudio.core.FrameLook
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
 import app.halostudio.core.NRect
@@ -120,11 +119,13 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
             Switch(cameraOn, { studio.setCameraOn(it) })
         }
         val turn by studio.facecamTurn.collectAsState()
+        val auto by studio.facecamAuto.collectAsState()
         Label("Rotate facecam")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0, 90, 180, 270).forEach { d -> FilterChip(turn == d, { studio.setFacecamTurn(d) }, label = { Text("$d°") }) }
+            FilterChip(auto, { studio.setFacecamAuto(true) }, label = { Text("Automatic") })
+            listOf(0, 90, 180, 270).forEach { d -> FilterChip(!auto && turn == d, { studio.setFacecamTurn(d) }, label = { Text("$d°") }) }
         }
-        Text("0° when this phone stands up. 90° or 270° when it lies on its side, so your face is upright and the picture is wide. 180° if it's upside down.",
+        Text("Automatic keeps your face upright, whether this phone stands up or lies on its side. Pick a number only if you want it to stay fixed.",
             style = MaterialTheme.typography.bodySmall)
         val delay by studio.voiceDelay.collectAsState()
         Label("Voice delay")
@@ -267,7 +268,6 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
         }
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) {
             FrameControls(l, studio, { shape -> set { it.copy(shape = shape) } }, { box -> set { it.copy(box = box) } }) { f -> set { it.copy(frame = f) } }
-            BeautyControls(l, studio) { b -> set { it.copy(beauty = b) } }
         }
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) FilterControls(l) { f -> set { it.copy(filter = f) } }
         if (l.kind == LayerKind.VIDEO || l.kind == LayerKind.IMAGE) {
@@ -328,55 +328,53 @@ private fun FrameControls(l: Layer, studio: Studio, onShape: (Shape) -> Unit, on
         uri?.let { if (studio.setFacecamFrame(it)) onChange(l.frame.copy(style = FrameStyle.CUSTOM)) }
     }
     val fmt by studio.format.collectAsState()
-    // a frame that shines outside the facecam needs a little room, so nothing of it is cut off
-    fun choose(n: FacecamFrame) { onChange(n); if (n.style.wide && n.style != f.style && !l.locked) onBox(n.movedIn(l.box, fmt.width, fmt.height)) }
+    var list by remember { mutableStateOf(f.style.group ?: FrameGroup.LINES) }
+    fun choose(s: FrameStyle) {
+        // the frames follow the facecam's corners: a square one gets round corners, a round frame makes it a circle
+        if (s.round) { if (l.shape != Shape.CIRCLE) onShape(Shape.CIRCLE) }
+        else if (l.shape == Shape.RECTANGLE || (l.shape == Shape.CIRCLE && f.style.round)) onShape(Shape.ROUNDED)
+        val n = f.copy(style = s)
+        onChange(n)
+        // a little room, so nothing of the frame is cut off at the side of the screen
+        if (!l.locked) onBox(n.movedIn(l.box, fmt.width, fmt.height))
+    }
     Label("Facecam frame")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // the newest first, right after "None"
-        FrameStyle.entries.sortedBy { if (it == FrameStyle.NONE) 0 else if (it.wide) 1 else if (it == FrameStyle.CUSTOM) 3 else 2 }.forEach { s ->
-            FilterChip(f.style == s, {
-                if (s == FrameStyle.CUSTOM && !hasOwn) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                else FrameLook.all.firstOrNull { it.style == s }.let { first -> choose(if (first != null && !f.style.raced) first.on(f) else f.copy(style = s)) }
-            }, label = { Text(s.label) })
+        FilterChip(f.style == FrameStyle.NONE, { onChange(f.copy(style = FrameStyle.NONE)) }, label = { Text("None") })
+        FrameGroup.entries.forEach { g ->
+            FilterChip(list == g && f.style != FrameStyle.CUSTOM, { list = g; if (f.style.group != g) choose(FrameStyle.entries.first { it.group == g }) }, label = { Text(g.label) })
         }
+        FilterChip(f.style == FrameStyle.CUSTOM, {
+            if (hasOwn) onChange(f.copy(style = FrameStyle.CUSTOM)) else pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }, label = { Text("My PNG") })
+    }
+    if (f.style.drawn) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FrameStyle.entries.filter { it.group == list }.forEach { s ->
+                FilterChip(f.style == s, { choose(s) }, label = { Text(s.label) })
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Moving frame", modifier = Modifier.weight(1f))
+            Switch(f.animated, { onChange(f.copy(animated = it)) })
+        }
+        if (f.animated) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FrameSpeed.entries.forEach { s -> FilterChip(f.speed == s, { onChange(f.copy(speed = s)) }, label = { Text(s.label) }) }
+        }
+        SliderRow("Frame size", f.size.coerceIn(FacecamFrame.MIN, FacecamFrame.MAX), FacecamFrame.MIN..FacecamFrame.MAX) { onChange(f.copy(size = it)) }
+        if (f.style.tinted) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(f.color == null, { onChange(f.copy(color = null)) }, label = { Text("Own colour") })
+                frameColors.forEach { (name, argb) -> FilterChip(f.color == argb, { onChange(f.copy(color = argb)) }, label = { Text(name) }) }
+            }
+            ColourRow("Any colour", f.color ?: -1) { onChange(f.copy(color = it)) }
+        }
+        OutlinedButton(onClick = { onBox(f.movedIn(l.box, fmt.width, fmt.height)) }) { Text("Move in from the edge") }
+        Text("Use this when part of the frame is cut off at the side of the screen.", style = MaterialTheme.typography.bodySmall)
     }
     if (f.style == FrameStyle.CUSTOM) {
         OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Choose another PNG") }
         Text("Use a PNG with a see-through middle, in about the same shape as your facecam.", style = MaterialTheme.typography.bodySmall)
-    } else if (f.style == FrameStyle.NEPAL || f.style == FrameStyle.DRAGON) SliderRow("Frame size", f.size.coerceIn(0.6f, 1.5f), 0.6f..1.5f) { onChange(f.copy(size = it)) }
-    else if (f.style != FrameStyle.NONE) SliderRow("Frame thickness", f.size, 0.4f..2.5f) { onChange(f.copy(size = it)) }
-    if (f.style.tinted) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        frameColors.forEach { (name, argb) -> FilterChip(f.color == argb, { onChange(f.copy(color = argb)) }, label = { Text(name) }) }
-    }
-    if (f.style.raced) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FrameLook.all.filter { it.style == f.style }.forEach { look ->
-                FilterChip(look.isOn(f), { FrameLook.shape(look, l.shape).let { if (it != l.shape) onShape(it) }; onChange(look.on(f)) }, label = { Text(look.label) })
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Rainbow colours", modifier = Modifier.weight(1f))
-            Switch(f.rainbow, { onChange(f.copy(rainbow = it)) })
-        }
-        if (!f.rainbow) {
-            ColourRow("First colour", f.color) { onChange(f.copy(color = it)) }
-            ColourRow("Second colour", f.color2) { onChange(f.copy(color2 = it)) }
-        }
-        if (l.shape != Shape.CIRCLE) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FrameCorners.entries.forEach { c -> FilterChip(f.corners == c, { onChange(f.copy(corners = c)) }, label = { Text(c.label) }) }
-        }
-    }
-    if (f.style.raced || f.style == FrameStyle.NEPAL) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (f.style == FrameStyle.ENERGY) "Flying sparks" else "Moving dots", modifier = Modifier.weight(1f))
-        Switch(f.dots, { onChange(f.copy(dots = it)) })
-    }
-    if (f.style.wide) {
-        OutlinedButton(onClick = { onBox(f.movedIn(l.box, fmt.width, fmt.height)) }) { Text("Move in from the edge") }
-        Text("Use this when part of the frame is cut off at the side of the screen.", style = MaterialTheme.typography.bodySmall)
-    }
-    if (f.style.moves) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Moving frame", modifier = Modifier.weight(1f))
-        Switch(f.animated, { onChange(f.copy(animated = it)) })
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Name tag", modifier = Modifier.weight(1f))
@@ -398,30 +396,6 @@ private fun ColourRow(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 private val frameColors = listOf("Cyan" to 0xFF25D9FF.toInt()) + borderColors
-
-@Composable
-private fun BeautyControls(l: Layer, studio: Studio, onChange: (Beauty) -> Unit) {
-    val b = l.beauty
-    Label("Face beauty")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Beauty.presets.forEach { (name, p) -> FilterChip(b == p, { onChange(p) }, label = { Text(name) }) }
-    }
-    if (b.isNone && studio.beautyStopped) Text("Face beauty closed the app last time, so it was turned off. If that happens again, this phone can't run it. " +
-        "The facecam filters below still work.", style = MaterialTheme.typography.bodySmall)
-    if (!b.isNone) {
-        var note by remember { mutableStateOf("") }
-        LaunchedEffect(Unit) { while (true) { note = studio.beautyNote(); delay(1000) } }
-        if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
-    }
-    SliderRow("Smooth face", b.smooth, 0f..1f) { onChange(b.copy(smooth = it)) }
-    SliderRow("Younger", b.young, 0f..1f) { onChange(b.copy(young = it)) }
-    SliderRow("Glow", b.glow, 0f..1f) { onChange(b.copy(glow = it)) }
-    SliderRow("Bright eyes", b.eyes, 0f..1f) { onChange(b.copy(eyes = it)) }
-    SliderRow("Whiter teeth", b.teeth, 0f..1f) { onChange(b.copy(teeth = it)) }
-    SliderRow("Slim face", b.slim, 0f..1f) { onChange(b.copy(slim = it)) }
-    SliderRow("Jaw", b.jaw, 0f..1f) { onChange(b.copy(jaw = it)) }
-    SliderRow("Bigger eyes", b.bigEyes, 0f..1f) { onChange(b.copy(bigEyes = it)) }
-}
 
 @Composable
 private fun FilterControls(l: Layer, onChange: (VideoFilter) -> Unit) {

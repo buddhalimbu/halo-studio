@@ -102,6 +102,10 @@ class Camera2Stream(context: Context, private val listener: Listener) {
                             addTarget(target)
                             set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, choice.fps)
                             set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
+                            // some phones turn and crop the picture by themselves when the screen turns; the studio does that
+                            if (Build.VERSION.SDK_INT >= 31 && manager.getCameraCharacteristics(choice.cameraId)
+                                    .get(CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES)?.contains(CaptureRequest.SCALER_ROTATE_AND_CROP_NONE) == true)
+                                set(CaptureRequest.SCALER_ROTATE_AND_CROP, CaptureRequest.SCALER_ROTATE_AND_CROP_NONE)
                         }.build()
                         s.setRepeatingRequest(req, null, handler)
                         listener.onOpened(choice.cameraId, choice.size, choice.fps)

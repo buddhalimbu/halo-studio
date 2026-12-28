@@ -102,7 +102,7 @@ jobs:
           name: ${{ steps.apk.outputs.name }}
           path: ${{ steps.apk.outputs.name }}
 
-      # Same app with PC-chip native code: Google's face library can't run in the virtual phone's phone-chip translation.
+      # Same app with PC-chip native code, for the virtual phone.
       - name: Build the copy for the virtual phone
         run: |
           ./gradlew assembleRelease -Phalo.abis=x86_64
@@ -124,7 +124,7 @@ jobs:
   check:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

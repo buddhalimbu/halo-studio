@@ -44,56 +44,57 @@ adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global wind
 print(adb("install", "-g", apk))
 sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
 
-# every frame with a name tag, and the face effect switched on; the old ones without the newer settings, as 0.7.0 saved them
-def frame(name, style, beauty=True, tag=True, **more):
-    import json
-    look = {"frame": {"style": style, "color": -14296577, "size": 1, "animated": True, "tagOn": tag, "tag": "Name tag", **more}}
-    if beauty: look["beauty"] = [0.8, 1, 0.2, 0.6, 0.6, 0.15, 0.1, 0.1]
-    prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(json.dumps(look))); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + name); alive("frame " + name)
-for f in ("NEON", "GOLD", "NEPALI"): frame(f.lower(), f)
-RED, BLUE, PINK, AQUA = -60366, -14791681, -60316, -15407396
-frame("lights-cut", "LIGHTS", color=RED, color2=BLUE, corners="CUT")
-frame("lights-gaming", "LIGHTS", False, color=PINK, color2=AQUA, corners="GAMING")
-frame("lights-rainbow", "LIGHTS", False, False, rainbow=True, dots=False)
-frame("energy", "ENERGY", color=PINK, color2=AQUA)
-frame("energy-slant", "ENERGY", False, False, color=RED, color2=BLUE, corners="SLANT")
-frame("nepal", "NEPAL"); time.sleep(3); shot("frame-nepal-later")
-frame("dragon", "DRAGON", False, False); time.sleep(4); shot("frame-dragon-later")
-# the new controls, and moving the facecam in from the edge
-frame("controls", "LIGHTS", False, False, color=RED, color2=BLUE, corners="CUT")
+# the new frames, some with a name tag, speed or colour of their own; an old look must simply start without a frame
+import json
+FILES = f"/data/data/{PKG}/files"
+def start(): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity")
+def look(style, tag=False, **more): return html.escape(json.dumps({"frame": {"style": style, "size": 1, "speed": "NORMAL", "animated": True, "tagOn": tag, "tag": "Name tag", "v": 2, **more}}))
+def frame(style, tag=False, **more):
+    prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % look(style, tag, **more)); start(); time.sleep(7); shot("frame-" + style); alive("frame " + style)
+for f in ("F1", "F2", "F4", "F5", "F6", "F7", "F8", "F10", "F12", "F13", "F17", "G1", "G2", "G4", "G6", "G8", "H1", "H3", "H5", "H7", "H8"): frame(f, f in ("F2", "F7", "G2"))
+frame("F2", True, color=-10496, size=1.6, speed="FAST"); frame("DRAGON", True, color=-14296577)
+# the panel: filters there, beauty gone, lists and round frames work
+frame("F3")
 if tap("Layer", must=False):
     tap("Facecam", must=False); shot("layer-facecam"); say()
-    if tap("Neon lights", 6):
-        shot("layer-lights"); tap("Energy", must=False); shot("layer-energy"); say()
-        if tap("Move in from the edge", 3): time.sleep(1); shot("moved-in")
-        sh("input swipe 500 1200 500 2000 300"); time.sleep(1)
-        if find("Nepal Pride") and tap("None") and tap("Nepal Pride"): time.sleep(2); shot("picked-nepal")   # must be whole, both flags showing
-        alive("frame controls")
-trail = adb("logcat", "-d", "-v", "time")
-for l in sorted(set(re.findall("(?:glowing frames failed|(?:LIGHTS|ENERGY|NEPAL|DRAGON) failed)[^\\n]{0,300}", trail))): print("FRAME:", l); fails.append("a glowing frame failed")
-# a drawn face stands in for the camera, so the face finder and the face effect really run
-if not find("Sources"): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(5)
-adb("push", ".github/check/face.png", "/data/local/tmp/face.png")
-sh(f"mkdir -p /data/data/{PKG}/files; cp /data/local/tmp/face.png /data/data/{PKG}/files/check-face.png; chown $(stat -c %u:%g /data/data/{PKG}) /data/data/{PKG}/files /data/data/{PKG}/files/check-face.png; restorecon -R /data/data/{PKG}/files")
+    tap("Soft white glow", 3); time.sleep(1); shot("soft-list"); say()
+    if not find("White Breathing"): fails.append("the soft white list is missing")
+    tap("Moving lines"); sh("input swipe 900 1500 100 1500 300"); time.sleep(1); shot("lines-list")
+    if tap("White", must=False): time.sleep(1); shot("white-list")
+    if find("Face beauty", 6): fails.append("beauty is still there")
+    if not find("Facecam filters"): find("Facecam filters", 6) or fails.append("filters are missing")
+    shot("filters"); say(); tap("Black and white", must=False); shot("filter-picked"); alive("frame controls")
+if "frames failed" in adb("logcat", "-d"): fails.append("the frames didn't start"); print([l for l in adb("logcat", "-d").splitlines() if "frames failed" in l][:3])
+# the facecam must look the same way up with and without voice delay and a frame
 for d in (0, 200):
-    prefs('<string name="gameName">NONE</string><int name="voiceDelay_NONE" value="%d" /><string name="look">%s</string>' % (d, html.escape('{"beauty":[1,1,1,1,1,1,1,1]}')))
-    sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(14); shot(f"face-effect-{d}"); alive("face effect")
-trail = sh(f"cat /data/data/{PKG}/files/* 2>/dev/null | strings | grep -iE 'face finder|face effects|frames failed'") + adb("logcat", "-d", "-v", "time")
-for l in sorted(set(re.findall("(?:Face finder|face effects|frames failed)[^\\n]{0,160}", trail))): print("FACE:", l)
-if "Face finder: found a face" not in trail: fails.append("face finder didn't find the drawn face")
-if "face effects failed" in trail: fails.append("face effect failed")
-sh(f"rm -f /data/data/{PKG}/files/check-face.png")
-# the facecam must look the same way up with and without voice delay, a frame and a face effect
-for d in (0, 200):
-    for name, look in (("plain", None), ("frame", '{"frame":{"style":"MINIMAL","color":-1,"size":1,"animated":true,"tagOn":false,"tag":""}}'), ("beauty", '{"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}')):
-        prefs('<string name="gameName">NONE</string><int name="voiceDelay_NONE" value="%d" />' % d + ('<string name="look">%s</string>' % html.escape(look) if look else ""))
-        sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot(f"way-up-{name}-{d}"); alive(f"way up {name} {d}")
-open("out/log-look.txt", "w").write("\n".join(l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("Compositor|mlkit|MLKit|FaceFinder|halostudio|EmulatedFake|Camera2Stream", l))[-200000:])
+    for name, style in (("plain", "NONE"), ("frame", "H2")):
+        prefs('<string name="gameName">NONE</string><int name="voiceDelay_NONE" value="%d" /><string name="look">%s</string>' % (d, look(style)))
+        start(); time.sleep(7); shot(f"way-up-{name}-{d}"); alive(f"way up {name} {d}")
+# turning the phone turns the facecam, also when 0.7.1 had saved another turn, and a hand-picked turn stays
+def held(x, y): adb("emu", "sensor", "set", "acceleration", f"{x}:{y}:0"); time.sleep(3)
+trail = lambda: sh(f"cat {FILES}/trail.txt")
+held(0, 9.81); prefs('<string name="gameName">NONE</string><int name="facecamTurn" value="270" />'); start(); time.sleep(7); shot("turn-standing")
+if "Facecam turn" in trail(): fails.append("facecam opened turned"); print(trail())
+for want, x, y in ((90, -9.81, 0), (270, 9.81, 0), (180, 0, -9.81), (0, 0, 9.81)):
+    held(x, y); shot(f"turn-{want}"); last = re.findall(r"Facecam turn: (\d+)", trail())
+    print("TURN", want, last)
+    if not last or int(last[-1]) != want: fails.append(f"facecam didn't turn to {want}")
+held(-9.81, 0); sh(f"am force-stop {PKG}"); start(); time.sleep(7); shot("turn-opened-sideways"); print("OPENED SIDEWAYS", re.findall(r"Facecam turn: (\d+)", trail()))
+if tap("180", 5, must=False): held(0, 9.81); shot("turn-by-hand"); print("BY HAND", re.findall(r"Facecam turn: (\d+)", trail()))
+held(0, 9.81)
+# closing the app and Android clearing it is not a crash; being ended while it runs still is reported
+prefs('<string name="gameName">NONE</string>'); start(); time.sleep(7); tap("Exit"); time.sleep(4); print("after exit:", trail()[-300:])
+pid = sh(f"pidof {PKG}").strip(); print("pid after exit", pid); sh(f"kill -9 {pid}") if pid else None; time.sleep(3); start(); time.sleep(6); shot("reopened-after-exit")
+if find("closed unexpectedly"): fails.append("false crash report after closing the app")
+sh(f"kill -9 $(pidof {PKG})"); time.sleep(3); start(); time.sleep(6); shot("reopened-after-kill")
+if not find("closed unexpectedly"): fails.append("a real sudden end isn't reported")
+else: say(); tap("Open the studio"); time.sleep(6)
+if not find("Sources"): fails.append("studio didn't open after the report")
+open("out/log-look.txt", "w").write("\n".join(l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("Compositor|halostudio|EmulatedFake|Camera2Stream", l))[-200000:])
 sh("input swipe 900 910 100 910 300"); time.sleep(1); sh("input swipe 900 910 100 910 300"); time.sleep(1)
 if tap("About", 0, must=False) or (sh("input swipe 900 910 200 910 200"), time.sleep(1), tap("About"))[-1]:
     shot("about")
     if not find("Buddha Limbu"): fails.append("author isn't shown")
-if re.search("face effects failed|frames failed", adb("logcat", "-d")): fails.append("a facecam effect didn't start")
 # receiving a game phone, every tab
 prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800")

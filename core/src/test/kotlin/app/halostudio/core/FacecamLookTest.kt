@@ -2,112 +2,84 @@ package app.halostudio.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import kotlin.math.abs
 
 class FacecamLookTest {
-    private fun ring(cx: Float, cy: Float, rx: Float, ry: Float, tilt: Float = 0f, ox: Float = 100f, oy: Float = 120f) = FloatArray(72) { i ->
-        val t = (i / 2) * 2 * PI / 36
-        val x = cx + rx * cos(t).toFloat() - ox; val y = cy + ry * sin(t).toFloat() - oy
-        if (i % 2 == 0) ox + x * cos(tilt) - y * sin(tilt) else oy + x * sin(tilt) + y * cos(tilt)
-    }
-    private fun face(tilt: Float = 0f, swap: Boolean = false): FaceMap {
-        val a = ring(80f, 100f, 10f, 4f, tilt); val b = ring(120f, 100f, 10f, 4f, tilt)
-        return FaceMap.from(200, 240, ring(100f, 120f, 50f, 70f, tilt), if (swap) b else a, if (swap) a else b,
-            ring(100f, 160f, 18f, 8f, tilt), ring(100f, 160f, 14f, 3f, tilt)) { _, _ -> 0xFFCC9966.toInt() }!!
+    private val drawn = FrameStyle.entries.filter { it.drawn }
+
+    @Test fun everyFrameIsInAList() {
+        assertEquals(36, drawn.size)
+        assertEquals(18, drawn.count { it.group == FrameGroup.LINES })
+        assertEquals(9, drawn.count { it.group == FrameGroup.WHITE })
+        assertEquals(9, drawn.count { it.group == FrameGroup.SOFT })
+        // no name twice in one list
+        FrameGroup.entries.forEach { g -> val l = drawn.filter { it.group == g }.map { it.label }; assertEquals(l.size, l.toSet().size) }
+        assertTrue(drawn.all { it.room > 0f })
     }
 
-    @Test fun findsThePartsOfAFace() {
-        val f = face()
-        assertEquals(80f, f.eye0X, 0.5f); assertEquals(120f, f.eye1X, 0.5f); assertEquals(10f, f.eyeR, 0.2f)
-        assertEquals(100f, f.faceX, 0.5f); assertEquals(120f, f.faceY, 0.5f); assertEquals(50f, f.faceW, 0.5f); assertEquals(70f, f.faceH, 0.5f)
-        assertEquals(18f, f.mouthW, 0.3f); assertEquals(3f, f.mouthOpen, 0.2f); assertEquals(0.8f, f.r, 0.01f)
+    @Test fun plansAreSoundAtEveryMomentAndSize() {
+        for (s in drawn) for ((hx, hy, r) in listOf(Triple(226.0, 142.0, 18.0), Triple(146.0, 146.0, 146.0), Triple(82.0, 146.0, 0.0), Triple(400.0, 81.0, 40.0)))
+            for (i in 0..60) {
+                val p = LinePlan(s, hx, hy, r, i / 60.0 % 1.0, null)
+                for (v in listOf(p.a1, p.b1, p.a2, p.b2, p.corner, p.r1, p.r2, p.k, p.q)) assertTrue("$s", v.all { it.isFinite() })
+                assertTrue("$s step", p.a1[2] > 0f && p.a2[2] > 0f)
+                assertTrue("$s length ${p.a1[1]}", p.a1[1] <= p.a1[2] + 0.01f)
+                if (s == FrameStyle.F12 || s == FrameStyle.G6 || s == FrameStyle.H6) assertTrue("$s corners", p.corner.all { it > 0f })
+            }
     }
 
-    @Test fun eyeOrderDoesNotMatter() {
-        assertEquals(face().eye0X, face(swap = true).eye0X, 0.01f)
-    }
-
-    @Test fun tiltedHeadKeepsItsSize() {
-        val f = face(tilt = 0.4f)
-        assertEquals(50f, f.faceW, 1f); assertEquals(70f, f.faceH, 1f); assertEquals(10f, f.eyeR, 0.3f)
-        assertEquals(100f, f.faceX, 1f); assertEquals(120f, f.faceY, 1f)
-    }
-
-    /** The same turning as the layer shader: upright (dx, dy) to stored (sx, sy). */
-    @Test fun turnedFacecam() {
-        val f = face()
-        val dx = f.eye0X / f.w; val dy = f.eye0Y / f.h
-        for ((turn, want) in listOf(0 to (dx to dy), 90 to (dy to 1 - dx), 180 to (1 - dx to 1 - dy), 270 to (1 - dy to dx))) {
-            val sw = if (turn % 180 == 0) 400f else 480f; val sh = if (turn % 180 == 0) 480f else 400f
-            val s = f.stored(turn, sw, sh)
-            assertEquals("turn $turn x", want.first * sw, s.eye0X, 0.5f); assertEquals("turn $turn y", want.second * sh, s.eye0Y, 0.5f)
-            assertEquals(20f, s.eyeR, 0.5f)
-            // the mouth stays on the "down" side of the eye line
-            val ex = s.eye1X - s.eye0X; val ey = s.eye1Y - s.eye0Y
-            assertTrue("turn $turn", ex * (s.mouthY - s.eye0Y) - ey * (s.mouthX - s.eye0X) > 0)
+    /** The pictures of the last and the first moment must join up, or the frame jumps every six seconds. */
+    @Test fun roundsJoinUp() {
+        for (s in drawn) {
+            val a = LinePlan(s, 226.0, 142.0, 18.0, 0.0, null); val b = LinePlan(s, 226.0, 142.0, 18.0, 0.9999999, null)
+            fun apart(x: Float, y: Float, step: Float): Float { val d = abs(x - y) % step; return minOf(d, step - d) }
+            val colours = a.k[1]
+            if (a.b1[3] > 0f && b.b1[3] > 0f) assertTrue("$s ${a.a1[0]} ${b.a1[0]} ${a.a1[2]}", apart(a.a1[0], b.a1[0], a.a1[2] * colours) < 0.1f)
+            if (a.b2[3] > 0f) assertTrue("$s second", apart(a.a2[0], b.a2[0], a.a2[2]) < 0.1f)
         }
     }
 
-    @Test fun noFaceWithoutEnoughPoints() =
-        assertNull(FaceMap.from(200, 240, FloatArray(0), FloatArray(0), FloatArray(0), FloatArray(0), FloatArray(0)) { _, _ -> 0 })
-
-    @Test fun lookIsOffByDefault() {
-        assertTrue(FacecamFrame().isNone); assertFalse(FacecamFrame().tagOn); assertTrue(Beauty().isNone)
-        assertTrue(FacecamFrame(tagOn = true, tag = "  ").isNone)
-        assertNotNull(Beauty.presets.firstOrNull { it.first == "Off" && it.second.isNone })
+    @Test fun ownColourOnlyWhereItFits() {
+        assertEquals(0x123456, LinePlan(FrameStyle.F2, 226.0, 142.0, 18.0, 0.0, 0x123456).c[0])
+        assertEquals(0x123456, LinePlan(FrameStyle.G1, 226.0, 142.0, 18.0, 0.0, 0x123456).gc)
+        assertEquals(0xe3173e, LinePlan(FrameStyle.F3, 226.0, 142.0, 18.0, 0.0, 0x123456).c[0])
     }
 
-    @Test fun movedInFrameIsNeverCutOff() {
-        for (style in FrameStyle.entries) for (box in listOf(NRect(0f, 0f, 0.25f, 0.25f), NRect(0.75f, 0.75f, 1f, 1f), NRect(0.7f, 0f, 1f, 0.4f), NRect(0.4f, 0.4f, 0.6f, 0.6f))) {
-            val f = FacecamFrame(style); val b = f.movedIn(box, 1920, 1080)
-            assertEquals(box.width, b.width, 1e-4f); assertEquals(box.height, b.height, 1e-4f)
-            assertTrue("$style $b", b.left > 0f && b.top > 0f && b.right < 1f && b.bottom < 1f)
-            assertEquals(b.left, f.movedIn(b, 1920, 1080).left, 1e-4f)
-        }
-        val middle = NRect(0.4f, 0.4f, 0.6f, 0.6f)
-        assertEquals(middle.left, FacecamFrame(FrameStyle.LIGHTS).movedIn(middle, 1920, 1080).left, 1e-5f)
-        // too large for any room: it goes to the middle instead of off the screen
-        val whole = FacecamFrame(FrameStyle.NEPAL).movedIn(NRect.FULL, 1920, 1080)
-        assertEquals(0f, whole.left, 1e-4f)
+    @Test fun frameMovesInFromTheEdge() {
+        val f = FacecamFrame(FrameStyle.G1)
+        val b = f.movedIn(NRect(0.8f, 0f, 1f, 0.25f), 1920, 1080)
+        val room = f.style.room * f.unit(384f, 270f)
+        assertEquals(1920 - room, b.right * 1920, 0.5f); assertEquals(room, b.top * 1080, 0.5f)
+        assertEquals(0.2f, b.width, 0.0001f); assertEquals(0.25f, b.height, 0.0001f)
+        val inside = NRect(0.4f, 0.4f, 0.6f, 0.6f)
+        assertEquals(inside, f.movedIn(inside, 1920, 1080))
     }
 
-    @Test fun onlyRacingFramesCutCorners() {
-        assertEquals(2, FacecamFrame(FrameStyle.LIGHTS, corners = FrameCorners.GAMING).cut(Shape.RECTANGLE))
-        assertEquals(0, FacecamFrame(FrameStyle.LIGHTS, corners = FrameCorners.GAMING).cut(Shape.CIRCLE))
-        for (s in FrameStyle.entries.filter { !it.raced }) assertEquals(0, FacecamFrame(s, corners = FrameCorners.CUT).cut(Shape.RECTANGLE))
+    @Test fun facecamFollowsThePhone() {
+        val t = AutoTurn()
+        assertFalse(t.position(2, 0)); assertEquals(0, t.turn)
+        // passing through a slant changes nothing, and neither does a quick swing
+        assertFalse(t.position(50, 100)); assertFalse(t.position(85, 200)); assertFalse(t.position(10, 300)); assertEquals(0, t.turn)
+        // settled on its side
+        assertFalse(t.position(80, 1000)); assertFalse(t.position(92, 1200)); assertTrue(t.position(91, 1360)); assertEquals(90, t.turn)
+        // flat on the table: stays as it was
+        assertFalse(t.position(-1, 2000)); assertFalse(t.position(-1, 9000)); assertEquals(90, t.turn)
+        assertFalse(t.position(271, 9100)); assertTrue(t.position(268, 9500)); assertEquals(270, t.turn)
+        assertFalse(t.position(359, 9600)); assertTrue(t.position(1, 9990)); assertEquals(0, t.turn)
     }
 
-    @Test fun readyLooks() {
-        assertEquals(9, FrameLook.all.count { it.style == FrameStyle.LIGHTS }); assertEquals(9, FrameLook.all.count { it.style == FrameStyle.ENERGY })
-        for (l in FrameLook.all) {
-            val f = l.on(FacecamFrame(tagOn = true, tag = "Me", size = 2f, animated = false))
-            assertTrue(l.isOn(f)); assertTrue(f.tagOn && f.tag == "Me" && f.size == 2f && !f.animated)
-            assertEquals(1, FrameLook.all.count { it.isOn(f) })
-            assertEquals(Shape.CIRCLE, FrameLook.shape(l, Shape.CIRCLE))
-        }
+    @Test fun facecamOpensTheWayThePhoneIsHeld() {
+        val t = AutoTurn(0)
+        assertTrue(t.position(268, 0)); assertEquals(270, t.turn)
     }
 
-    @Test fun tunerStepsDownAndComesBack() {
-        val t = BeautyTuner(weakPhone = false)
-        assertFalse(t.light)
-        repeat(2) { assertFalse(t.second(10, 30, false)) }
-        assertTrue(t.second(10, 30, false)); assertTrue(t.light)
-        repeat(59) { assertFalse(t.second(0, 30, false)) }
-        assertTrue(t.second(0, 30, false)); assertFalse(t.light)
-        assertTrue(t.second(0, 30, true)); assertTrue(t.light)
-        repeat(119) { assertFalse(t.second(0, 30, false)) }   // waits longer the second time
-        assertTrue(t.second(0, 30, false))
-    }
-
-    @Test fun weakPhoneStaysLight() {
-        val t = BeautyTuner(weakPhone = true)
-        repeat(2000) { t.second(0, 30, false) }
-        assertTrue(t.light)
+    @Test fun closingTheAppIsNotACrash() {
+        val run = "22:01:54.982 [main] Studio started\n05:05:06.724 [main] shutdown\n05:05:06.900 [main] Studio stopped\n"
+        assertTrue(Trail.wasClosed(run))
+        assertFalse(Trail.wasClosed(run + "05:06:00.000 [main] Studio started\n"))
+        assertFalse(Trail.wasClosed("22:01:54.982 [main] Studio started\n"))
+        assertFalse(Trail.wasClosed(""))
     }
 }

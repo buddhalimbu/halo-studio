@@ -19,7 +19,7 @@ import app.halostudio.capture.mirror.MirrorReceiver
 import app.halostudio.chat.ChatHub
 import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
-import app.halostudio.core.Beauty
+import app.halostudio.core.AutoTurn
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FitMode
 import app.halostudio.core.Layer
@@ -138,7 +138,7 @@ class Studio(private val context: Context) {
         applyVoiceDelay(voiceDelayFor(_gameInput.value))
         chat.onNew = { main.post { refreshChatOverlay() } }
         main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
-        main.removeCallbacks(beautyWatch); main.postDelayed(beautyWatch, 1000)
+        watchPosition(true)
         Trail.mark("game input select")
         selectGame(savedGame())
     }
@@ -160,9 +160,10 @@ class Studio(private val context: Context) {
         boundGame?.unbind(); boundGame = null
         facecam.unbind()
         chat.stopYouTube(); chat.stopFacebook()
-        main.removeCallbacks(shapeWatch); main.removeCallbacks(beautyWatch)
+        main.removeCallbacks(shapeWatch); watchPosition(false)
         mixer.stop()
         compositor.stop()
+        Trail.mark(Trail.STOPPED)
     }
 
     /** True while streaming or recording. */
@@ -207,9 +208,6 @@ class Studio(private val context: Context) {
         val s = keepLook(if (scene.layers.none { it.sourceId == SourceIds.FACECAM && it.rotation != turn }) scene
                 else scene.copy(layers = scene.layers.map { if (it.sourceId == SourceIds.FACECAM) it.copy(rotation = turn) else it }))
         if (s.id != _scene.value.id) shapeSeen = 0f
-        // the face finder is only loaded once someone turns a face effect on
-        if (compositor.faceFinder == null && s.layers.any { !it.beauty.isNone }) compositor.faceFinder =
-            MlKitFaceFinder(File(context.filesDir, "check-face.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }, faceTrying)
         _scene.value = s
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))
@@ -217,37 +215,33 @@ class Studio(private val context: Context) {
     }
 
     /**
-     * The facecam's frame and face effects stay on when a ready-made layout is picked or the app is
+     * The facecam's frame stays on when a ready-made layout is picked or the app is
      * opened again. A layout the user saved keeps the look it was saved with.
      */
     private fun keepLook(s: Scene): Scene {
         val cam = s.layers.firstOrNull { it.sourceId == SourceIds.FACECAM } ?: return s
-        if (s.id != _scene.value.id && !s.id.startsWith("saved-") && cam.frame == FacecamFrame() && cam.beauty.isNone) {
-            val (f, b) = look
-            return if (f == FacecamFrame() && b.isNone) s else s.update(cam.id) { it.copy(frame = f, beauty = b) }
+        if (s.id != _scene.value.id && !s.id.startsWith("saved-") && cam.frame == FacecamFrame()) {
+            val f = look
+            return if (f == FacecamFrame()) s else s.update(cam.id) { it.copy(frame = f) }
         }
-        val now = cam.frame to cam.beauty
+        val now = cam.frame
         if (now != look) {
             look = now
-            prefs.edit().putString("look", SceneStore.putLook(JSONObject(), now.first, now.second).toString()).apply()
+            prefs.edit().putString("look", SceneStore.putFrame(JSONObject(), now).toString()).apply()
         }
         return s
     }
 
-    private val faceTrying get() = File(context.filesDir, "face-trying")
-    /** The app closed itself while it first looked for a face, so the face effects stay off until they're picked again. */
-    val beautyStopped = faceTrying.exists().also { if (it) { faceTrying.delete(); Trail.mark("Face effects turned off: the app closed while starting them") } }
+    private var look: FacecamFrame = runCatching {
+        SceneStore.frameFrom(JSONObject(prefs.getString("look", null) ?: "{}"))
+    }.getOrDefault(FacecamFrame())
 
-    private var look: Pair<FacecamFrame, Beauty> = runCatching {
-        JSONObject(prefs.getString("look", null) ?: "{}").let { SceneStore.frameFrom(it) to (if (beautyStopped) Beauty.NONE else SceneStore.beautyFrom(it)) }
-    }.getOrDefault(FacecamFrame() to Beauty.NONE)
-
-    /** The look from last time, on the layout the app opens with. */
+    /** The frame from last time, on the layout the app opens with. */
     private fun restoreLook() {
-        val (f, b) = look
-        if (f == FacecamFrame() && b.isNone) return
-        _scene.value.layers.firstOrNull { it.sourceId == SourceIds.FACECAM && it.frame == FacecamFrame() && it.beauty.isNone }?.let { cam ->
-            updateLayer(cam.id) { it.copy(frame = f, beauty = b) }
+        val f = look
+        if (f == FacecamFrame()) return
+        _scene.value.layers.firstOrNull { it.sourceId == SourceIds.FACECAM && it.frame == FacecamFrame() }?.let { cam ->
+            updateLayer(cam.id) { it.copy(frame = f) }
         }
     }
 
@@ -280,35 +274,6 @@ class Studio(private val context: Context) {
 
     /** True once the game picture's shape is known, so the match button can work. */
     fun gameShapeKnown() = compositor.pictureAspect(SourceIds.GAME, false) != null
-
-    // ------------------------------------------------------------------ face effects
-
-    private val beautyTuner = app.halostudio.core.BeautyTuner(
-        (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice || Runtime.getRuntime().availableProcessors() < 6)
-
-    /** Once a second: a hot or busy phone gets the lighter face effect and frame, so the stream stays smooth. */
-    private val beautyWatch = object : Runnable {
-        override fun run() {
-            if (!started) return
-            main.postDelayed(this, 1000)
-            if (_scene.value.layers.none { !it.beauty.isNone || it.frame.style.wide }) return
-            beautyTuner.second(compositor.stats.value.lateTicks, _format.value.fps, isHot())
-            compositor.beautyLight = beautyTuner.light
-        }
-    }
-
-    private fun isHot() = Build.VERSION.SDK_INT >= 29 && runCatching {
-        (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_SEVERE
-    }.getOrDefault(false)
-
-    /** What the face effect is doing, in words; empty when there is nothing to say. */
-    fun beautyNote(): String = when {
-        compositor.beautyError != null -> "This phone's graphics chip can't run the face effects. The facecam filters below still work."
-        !_cameraOn.value -> "Turn the camera on to see the effect."
-        !compositor.faceSeen -> "Looking for your face. Face the camera in good light."
-        beautyTuner.light -> "Using the lighter effect to keep the stream smooth on this phone."
-        else -> ""
-    }
 
     // ------------------------------------------------------------------ voice delay
 
@@ -393,14 +358,53 @@ class Studio(private val context: Context) {
 
     // ------------------------------------------------------------------ facecam direction
 
-    private val _facecamTurn = MutableStateFlow(prefs.getInt("facecamTurn", 0))
+    // 0.7.1 and older kept the last hand-picked turn, which is why the facecam could open turned
+    private val _facecamAuto = MutableStateFlow(prefs.getBoolean("facecamAuto", true))
+    /** The facecam keeps itself upright, however the phone is held. */
+    val facecamAuto: StateFlow<Boolean> = _facecamAuto
+    private val _facecamTurn = MutableStateFlow(if (_facecamAuto.value) screenTurn() else prefs.getInt("facecamTurn", 0))
     /** Facecam rotation, clockwise: 0, 90, 180 or 270 degrees. */
     val facecamTurn: StateFlow<Int> = _facecamTurn
+    private var autoTurn = AutoTurn(_facecamTurn.value)
 
-    fun setFacecamTurn(deg: Int) {
-        _facecamTurn.value = ((deg % 360) + 360) % 360
-        prefs.edit().putInt("facecamTurn", deg).apply()
+    private val position = object : android.view.OrientationEventListener(context) {
+        override fun onOrientationChanged(degrees: Int) {
+            if (_facecamAuto.value && autoTurn.position(degrees, android.os.SystemClock.elapsedRealtime())) turnFacecam(autoTurn.turn)
+        }
+    }
+
+    /** How the screen is turned, as a facecam turn: the best guess until the position sensor answers. */
+    @Suppress("DEPRECATION")
+    private fun screenTurn(): Int = runCatching {
+        (4 - (context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager).defaultDisplay.rotation) % 4 * 90
+    }.getOrDefault(0)
+
+    /** The position sensor runs only while the studio does. Works with the phone's own auto-rotate off, too. */
+    private fun watchPosition(on: Boolean) {
+        position.disable()
+        if (!on || !_facecamAuto.value) return
+        autoTurn = AutoTurn(_facecamTurn.value)
+        if (position.canDetectOrientation()) position.enable() else turnFacecam(screenTurn())
+    }
+
+    private fun turnFacecam(deg: Int) {
+        if (_facecamTurn.value == deg) return
+        _facecamTurn.value = deg
+        Trail.mark("Facecam turn: $deg")
         setScene(_scene.value)
+    }
+
+    fun setFacecamAuto(on: Boolean) {
+        _facecamAuto.value = on
+        prefs.edit().putBoolean("facecamAuto", on).putInt("facecamTurn", _facecamTurn.value).apply()
+        if (started) watchPosition(on)
+    }
+
+    /** Turns the facecam by hand; it then stays that way until automatic is switched on again. */
+    fun setFacecamTurn(deg: Int) {
+        val d = ((deg % 360) + 360) % 360
+        turnFacecam(d)
+        setFacecamAuto(false)
     }
 
     /** Switching 16:9 / 9:16 picks that shape's first layout so the boxes fit the canvas. */

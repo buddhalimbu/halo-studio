@@ -32,7 +32,6 @@ class LayerProgram(private val external: Boolean) {
     private val uBlur: Int
     private val uStep: Int
     private val uDim: Int
-    private val uCut: Int
     private val vao: Int
 
     init {
@@ -79,17 +78,13 @@ uniform float uWarm;         // -1..1
 uniform float uBlur;         // blur radius in texture units, 0 = off (the bars beside a fitted picture)
 uniform float uStep;         // about one source pixel in texture units
 uniform float uDim;          // 0..1 darkening, used with the blur
-uniform vec2 uCut;           // corners cut off by a facecam frame: which (0 = none) and how much
 out vec4 outColor;
-float edge(vec2 p, vec2 h, float r) { return 0.0; }   // not used for cut corners
-${GlowFrames.OUTLINE}
 void main() {
     vec2 size = uQuad.zw - uQuad.xy;
     vec2 p = (vLocal - 0.5) * size;
     float r = min(uRadius, 0.5 * min(size.x, size.y));
     vec2 q = abs(p) - (0.5 * size - vec2(r));
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;   // signed distance, <0 inside
-    if (uCut.x > 0.5) d = outline(p, 0.5 * size, r, uCut.x, uCut.y);
     float mask = clamp(0.5 - d, 0.0, 1.0);
     vec4 c = texture(sTex, vTex);                                   // premultiplied (bitmaps) or opaque (video)
     if (uBlur > 0.0) {
@@ -153,7 +148,6 @@ void main() {
         uBlur = GLES30.glGetUniformLocation(program, "uBlur")
         uStep = GLES30.glGetUniformLocation(program, "uStep")
         uDim = GLES30.glGetUniformLocation(program, "uDim")
-        uCut = GLES30.glGetUniformLocation(program, "uCut")
 
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(corners)
@@ -175,8 +169,6 @@ void main() {
         filter: VideoFilter = VideoFilter.NONE, blur: Float = 0f, dim: Float = 0f, step: Float = 0.0015f,
         /** Texture rows start at the bottom (video frames, and pictures drawn into the studio's own buffers). */
         flipY: Boolean = external,
-        /** Which corners are cut off, see FrameCorners; 0 = none. */
-        cut: Int = 0,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -203,7 +195,6 @@ void main() {
         GLES30.glUniform1f(uBlur, blur)
         GLES30.glUniform1f(uStep, step)
         GLES30.glUniform1f(uDim, dim)
-        GLES30.glUniform2f(uCut, cut.toFloat(), if (cut == 0) 0f else GlowFrames.cutSize(plan.width, plan.height))
         GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)

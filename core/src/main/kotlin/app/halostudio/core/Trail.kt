@@ -24,6 +24,15 @@ object Trail {
     fun previous(dir: File): String = runCatching { File(dir, "trail-prev.txt").readText() }.getOrDefault("")
     fun current(): String = runCatching { file?.readText() ?: "" }.getOrDefault("")
 
+    /** True when that run had already been closed by the user, so whatever ended it later was not a crash. */
+    fun wasClosed(trail: String): Boolean {
+        val stopped = trail.lastIndexOf("] $STOPPED")
+        return stopped >= 0 && stopped > trail.lastIndexOf("] $STARTED")
+    }
+
+    const val STARTED = "Studio started"
+    const val STOPPED = "Studio stopped"
+
     fun mark(step: String) {
         val f = file ?: return
         val line = synchronized(time) { time.format(Date()) } + " [" + Thread.currentThread().name + "] " + step + "\n"
