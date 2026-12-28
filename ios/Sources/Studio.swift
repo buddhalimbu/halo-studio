@@ -37,6 +37,8 @@ final class Studio: ObservableObject {
     /// This phone is the game phone now, so the studio rests: camera, mic and receiving are off.
     @Published private(set) var sendOpen = false
     @Published private(set) var speakerMode = UserDefaults.standard.bool(forKey: "speakerMode")
+    private var look = UserDefaults.standard.data(forKey: "look").flatMap { try? JSONDecoder().decode(FaceLook.self, from: $0) } ?? FaceLook()
+    @Published private(set) var hasFaceFrame = false
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
 
@@ -82,6 +84,7 @@ final class Studio: ObservableObject {
             Destination(platform: p, server: saved.string(forKey: "server_\(p.rawValue)") ?? p.server, key: Keychain.get("key_\(p.rawValue)"), enabled: saved.bool(forKey: "on_\(p.rawValue)"))
         }
         restorePictures()
+        if look != FaceLook() { scene.edit(SourceID.facecam) { $0.frame = look.frame; $0.beauty = look.beauty } }
         setScene(scene)
         compositor.start(format)
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.followShape() } }
@@ -121,6 +124,10 @@ final class Studio: ObservableObject {
         if env["SAJILO_720"] != nil { setFormat { $0.resolution = .hd } }
         setSpeakerMode(env["SAJILO_SPEAKER"] != nil)
         if let id = env["SAJILO_SELECT"] { selected = id }
+        if let n = env["SAJILO_FRAME"].flatMap(Int.init) {
+            edit(SourceID.facecam) { $0.frame = FacecamFrame(style: FrameStyle.allCases[n], color: n == 3 ? 0xFFFF4D5A : 0xFF25D9FF, tagOn: true, tag: "Name tag"); $0.beauty = Beauty.presets[3].1 }
+            try? "frame shader: \(LookKernels.frame == nil ? "FAILED" : "ok")\nbeauty shader: \(LookKernels.beauty == nil ? "FAILED" : "ok")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
+        }
         if env["SAJILO_CHAT"] != nil {
             setChatOnStream(true)
             chat.add([ChatMessage(platform: "YouTube", author: "Sita", text: "Namaste dai! Great game", id: "1"), ChatMessage(platform: "Facebook", author: "Ram", text: "Rank push today?", id: "2")], speak: false)
@@ -230,12 +237,29 @@ final class Studio: ObservableObject {
     func setScene(_ s: StudioScene) {
         var s = s
         for i in s.layers.indices where s.layers[i].source == SourceID.facecam { s.layers[i].rotation = facecamTurn }
+        keepLook(&s)
         if s.id != scene.id { shapeSeen = 0 }
         scene = s
         compositor.set(s)
         if s.canvas != format.canvas { format.canvas = s.canvas; compositor.start(format) }
         if s.layer(SourceID.chat)?.box != chatBox { drawChat() }
         if chatOnStream, s.layer(SourceID.chat) == nil { chatOnStream = false }
+    }
+
+    /// The facecam's frame and face effects stay on when a ready-made layout is picked. A layout the user saved keeps its own.
+    private func keepLook(_ s: inout StudioScene) {
+        guard let i = s.layers.firstIndex(where: { $0.source == SourceID.facecam }) else { return }
+        let now = FaceLook(frame: s.layers[i].frame, beauty: s.layers[i].beauty)
+        if s.id != scene.id, !s.id.hasPrefix("saved-"), now == FaceLook() { s.layers[i].frame = look.frame; s.layers[i].beauty = look.beauty; return }
+        if now != look { look = now; saved.set(try? JSONEncoder().encode(look), forKey: "look") }
+    }
+
+    /// What the face effect is doing, in words; nil when there is nothing to say.
+    var beautyNote: String? {
+        if LookKernels.beauty == nil { return "This iPhone can't run the face effects. The facecam filters below still work." }
+        if !cameraOn { return "Turn the camera on to see the effect." }
+        if !compositor.faceSeen { return "Looking for your face. Face the camera in good light." }
+        return compositor.light ? "Using the lighter effect to keep the stream smooth on this phone." : nil
     }
 
     /// Layouts keep the break screen on.
@@ -278,7 +302,7 @@ final class Studio: ObservableObject {
 
     // MARK: Pictures
 
-    enum Use { case layer, banner, facePhoto, game }
+    enum Use { case layer, banner, facePhoto, game, faceFrame }
 
     func addPicture(_ data: Data, as use: Use) {
         guard let ui = UIImage(data: data) else { return }
@@ -287,12 +311,13 @@ final class Studio: ObservableObject {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1
         let png = UIGraphicsImageRenderer(size: size, format: f).pngData { _ in ui.draw(in: CGRect(origin: .zero, size: size)) }
         let id: String
-        switch use { case .layer: id = "image-" + UUID().uuidString.prefix(6); case .banner: id = SourceID.banner; case .facePhoto: id = SourceID.photo; case .game: id = SourceID.game }
+        switch use { case .layer: id = "image-" + UUID().uuidString.prefix(6); case .banner: id = SourceID.banner; case .facePhoto: id = SourceID.photo; case .game: id = SourceID.game; case .faceFrame: id = SourceID.faceFrame }
         try? png.write(to: Self.folder.appendingPathComponent(id + ".png"))
         compositor.setImage(id, Self.load(id))
         switch use {
         case .facePhoto: hasFacePhoto = true
         case .game: break
+        case .faceFrame: hasFaceFrame = true; if let c = scene.layers.first(where: { $0.source == SourceID.facecam }) { edit(c.id) { $0.frame.style = .custom } }
         case .banner:
             if let b = scene.layers.first(where: { $0.source == SourceID.banner }) { edit(b.id) { $0.visible = true } }
             else { add(Presets.banner(scene.canvas == .landscape ? NRect(40 / 1920, 30 / 1080, 680 / 1920, 190 / 1080) : NRect(60 / 1080, 48 / 1920, 1020 / 1080, 208 / 1920))) }
@@ -317,6 +342,7 @@ final class Studio: ObservableObject {
             let id = String(f.dropLast(4))
             if id != SourceID.game { compositor.setImage(id, Self.load(id)) }
             if id == SourceID.photo { hasFacePhoto = true }
+            if id == SourceID.faceFrame { hasFaceFrame = true }
         }
         if !FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent("banner.png").path) {
             compositor.setImage(SourceID.banner, Paint.text(TextStyle(text: "Your banner goes here", size: 0.4, background: 0xFF1E222A), CGSize(width: 1920, height: 200)))

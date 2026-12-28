@@ -28,6 +28,15 @@ final class Compositor: @unchecked Sendable {
     private var lastTime = CMTime.zero
     private var ticks = 0, began = 0.0, skippedBase = 0
     private var _skipped = 0
+    private let faces = FaceTracker()
+    /// How the facecam is turned while a face effect is on; nil = no effect.
+    private var faceTurn: Int?
+    private var strength: CGFloat = 0, _faceSeen = false, _light = false, calm = 0, lateBefore = 0
+    private var tags: [String: CIImage] = [:]
+    /// True while a face is being followed.
+    var faceSeen: Bool { lock.withLock { _faceSeen } }
+    /// True while a hot or busy phone uses the lighter face effect.
+    var light: Bool { lock.withLock { _light } }
 
     /// Called on the compositor's queue with every finished frame.
     var onFrame: ((CMSampleBuffer, CVPixelBuffer, CMTime) -> Void)?
@@ -39,7 +48,8 @@ final class Compositor: @unchecked Sendable {
     func setImage(_ id: String, _ image: CIImage?) { lock.withLock { images[id] = image } }
 
     func setFrame(_ id: String, _ buffer: CVPixelBuffer) {
-        let delay = lock.withLock { delays[id] ?? 0 }
+        let (delay, turn, light) = lock.withLock { (delays[id] ?? 0, id == SourceID.facecam ? faceTurn : nil, _light) }
+        if let turn { faces.offer(buffer, turn: turn, light: light) }
         // A camera has only a few picture buffers, so a held-back picture is kept as a copy.
         let kept = delay > 0 ? copy(buffer, id) ?? buffer : buffer
         lock.withLock {
@@ -56,7 +66,13 @@ final class Compositor: @unchecked Sendable {
 
     func clear(_ id: String) { lock.withLock { live[id] = nil } }
     func setDelay(_ id: String, _ seconds: Double) { lock.withLock { delays[id] = seconds; live[id]?.buffers.removeAll() } }
-    func set(_ s: StudioScene) { lock.withLock { scene = s } }
+    func set(_ s: StudioScene) {
+        let cam = s.layers.first { $0.source == SourceID.facecam && $0.visible && !$0.beauty.isNone }
+        lock.withLock {
+            if faceTurn != cam?.rotation { faces.forget() }
+            scene = s; faceTurn = cam?.rotation
+        }
+    }
 
     /// Width / height of a source's picture, without the black borders when `trimmed`.
     func aspect(_ id: String, trimmed: Bool) -> CGFloat? {
@@ -128,8 +144,17 @@ final class Compositor: @unchecked Sendable {
         ticks += 1
         let due = Int((Self.now - began) * Double(format.fps))
         lock.withLock { _skipped = max(0, due - ticks) }
-        if ticks % format.fps == 0 { probe() }
+        if ticks % format.fps == 0 { probe(); ease(max(0, due - ticks)) }
         draw()
+    }
+
+    /// Once a second: a hot or busy phone gets the lighter face effect, and the full one back after a calm minute.
+    private func ease(_ behind: Int) {
+        let hot = ProcessInfo.processInfo.thermalState == .serious || ProcessInfo.processInfo.thermalState == .critical
+        let late = max(0, behind - lateBefore); lateBefore = behind
+        let hard = hot || late * 10 > format.fps
+        calm = hard ? 0 : calm + 1
+        lock.withLock { if hard { _light = true } else if calm >= 60 { _light = false } }
     }
 
     // MARK: Drawing
@@ -147,14 +172,17 @@ final class Compositor: @unchecked Sendable {
                 if l.visible, let s = live[l.source], let b = s.buffers.first?.buffer {
                     var l = l
                     if l.autoTrim, l.rotation == 0, let t = s.trim { l.crop = l.crop.within(t) }
-                    top = picture(l, CIImage(cvPixelBuffer: b, options: [.colorSpace: NSNull()]), size)
+                    let image = CIImage(cvPixelBuffer: b, options: [.colorSpace: NSNull()])
+                    if l.source == SourceID.facecam {
+                        top = looked(l, picture(l, beautiful(l, image, s.buffers.first?.at ?? 0), size), image.extent.size, images, size)
+                    } else { top = picture(l, image, size) }
                 } else if l.visible, let p = images[l.source] {
                     top = picture(l, p, size)
                 } else if l.source == SourceID.facecam, let p = images[SourceID.photo] {
                     // Camera off or hidden: the chosen photo takes its place.
                     var l = l
                     l.crop = .full; l.zoom = 1; l.panX = 0; l.panY = 0; l.rotation = 0; l.mirror = false; l.filter = VideoFilter()
-                    top = picture(l, p, size)
+                    top = looked(l, picture(l, p, size), p.extent.size, images, size)
                 }
             case .image: if l.visible, let i = images[l.source] { top = picture(l, i, size) }
             case .text:
@@ -178,6 +206,46 @@ final class Compositor: @unchecked Sendable {
         var sample: CMSampleBuffer?
         CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: out, formatDescription: desc, sampleTiming: &timing, sampleBufferOut: &sample)
         if let sample { onFrame?(sample, out, now) }
+    }
+
+    /// The facecam picture with its face effects.
+    private func beautiful(_ l: Layer, _ image: CIImage, _ at: Double) -> CIImage {
+        if l.beauty.isNone { strength = 0; return image }
+        let m = faces.face(at: at > 0 ? at : Self.now)
+        strength = min(1, max(0, strength + (m == nil ? -0.12 : 0.12)))
+        lock.withLock { _faceSeen = m != nil }
+        guard let m else { return image }
+        return LookKernels.apply(l.beauty, m, turn: l.rotation, strength: strength, light: light, to: image)
+    }
+
+    /// Adds the frame and name tag, exactly as large as the facecam.
+    private func looked(_ l: Layer, _ top: CIImage?, _ source: CGSize, _ images: [String: CIImage], _ canvas: CGSize) -> CIImage? {
+        let f = l.frame
+        guard var o = top, !f.isNone else { return top }
+        var whole = l
+        if l.fit == .fit, l.blurBars { whole.fit = .fill }
+        let shown = l.rotation % 180 == 0 ? source : CGSize(width: source.height, height: source.width)
+        let box = flip(DrawPlan(whole, picture: shown, canvas: canvas).quad, canvas), scale = min(canvas.width, canvas.height) / 1080, side = min(box.width, box.height)
+        var extra: CIImage?
+        if f.style == .custom { extra = images[SourceID.faceFrame].map { place($0, CGRect(x: 0, y: 0, width: 1, height: 1), box, false) } }
+        else if f.style != .none {
+            extra = LookKernels.draw(f, box, radius: l.shape == .rectangle ? 0 : l.shape == .circle ? side / 2 : l.cornerRadius * scale, seconds: Self.now)
+        }
+        if f.showsTag {
+            let h = (min(92 * scale, max(18 * scale + 4, side * 0.15)) / 2).rounded(.down) * 2, room = max(h, (box.width * 0.92 / 8).rounded(.down) * 8)
+            let key = "\(f.style) \(f.color) \(h) \(room) \(f.tag)"
+            if tags[key] == nil { if tags.count > 40 { tags = [:] }; tags[key] = Paint.tag(f, height: h, room: room) }
+            if let t = tags[key] {
+                // Sits on the bottom edge, and never leaves the canvas.
+                let y = max(box.minY - t.extent.height * 0.4, 2 * scale)
+                let placed = t.transformed(by: CGAffineTransform(translationX: (box.midX - t.extent.width / 2).rounded(), y: y.rounded()))
+                extra = extra.map { placed.composited(over: $0) } ?? placed
+            }
+        }
+        guard var e = extra else { return o }
+        if l.opacity < 1 { e = e.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: l.opacity)]) }
+        o = e.composited(over: o)
+        return o
     }
 
     /// One layer: its picture in its box, with blurred bars, filter, shape, border and opacity.

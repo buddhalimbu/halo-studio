@@ -100,6 +100,8 @@ final class SendModel: ObservableObject {
 struct SendScreen: View {
     @StateObject private var m = SendModel()
     @Environment(\.scenePhase) private var phase
+    @State private var scanning = false
+    @State private var note = ""
     let done: () -> Void
 
     var body: some View {
@@ -114,6 +116,14 @@ struct SendScreen: View {
                 if let s = m.state { status(s) }
                 Head("1. Pick the streaming phone")
                 if m.blocked { Text("Turn on Local Network for Sajilo Live in Settings, so it can find the streaming phone.").font(.system(size: 14)).foregroundColor(Look.amber) }
+                if !m.sending {
+                    if scanning {
+                        Note("Point the camera at the QR code on the streaming phone.")
+                        QrScanner(found: scanned) { note = $0; scanning = false }.frame(height: 280).clipShape(RoundedRectangle(cornerRadius: 14))
+                        Button("Cancel scanning") { scanning = false }.buttonStyle(.bordered)
+                    } else { Button { note = ""; scanning = true } label: { Label("Scan QR code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered) }
+                    if !note.isEmpty { Text(note).font(.system(size: 14)).foregroundColor(Look.amber) }
+                }
                 if m.found.isEmpty { Note("Looking on this Wi-Fi… It shows here when Sajilo Live is open there.") }
                 Group {
                     ForEach(m.found, id: \.self) { n in choice(n, m.plan.service == n) { m.pick(n) } }
@@ -143,6 +153,14 @@ struct SendScreen: View {
         .onAppear { m.open() }.onDisappear { m.close() }
         .onChange(of: phase) { if $0 == .active { m.browse() } }
         .interactiveDismissDisabled()
+    }
+
+    private func scanned(_ t: String) {
+        guard scanning else { return }
+        guard let c = PairCode(t), let a = c.best else { note = "That isn't a Sajilo Live code. Open the code on the streaming phone: Sources, Phone (Wi-Fi), Show QR code."; return }
+        scanning = false
+        m.address = "\(a.host):\(a.port)"; m.useAddress()
+        note = "Ready to send to \(c.name.isEmpty ? a.host : c.name). Tap Start sending."
     }
 
     private func status(_ s: SendState) -> some View {

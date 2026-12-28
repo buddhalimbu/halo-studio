@@ -28,7 +28,7 @@ struct StudioView: View {
     @ObservedObject var studio: Studio
     @ObservedObject var broadcast: Broadcast
     @State private var tab = 0
-    private static let tabs = ["Sources", "Layer", "Audio", "Go live", "Chat", "Layouts"]
+    private static let tabs = ["Sources", "Layer", "Audio", "Go live", "Chat", "Layouts", "About"]
 
     init(studio: Studio, broadcast: Broadcast) {
         self.studio = studio; self.broadcast = broadcast
@@ -67,7 +67,7 @@ struct StudioView: View {
 
     private var header: some View {
         HStack {
-            Text("Sajilo Live").font(.system(size: 18, weight: .bold))
+            Text("Sajilo Live Beta").font(.system(size: 18, weight: .bold))
             Spacer()
             if let s = broadcast.startedAt {
                 TimelineView(.periodic(from: s, by: 1)) { t in
@@ -115,7 +115,8 @@ struct StudioView: View {
                     case 2: AudioPanel(studio: studio)
                     case 3: GoLivePanel(studio: studio, broadcast: broadcast)
                     case 4: ChatPanel(studio: studio, chat: studio.chat)
-                    default: LayoutsPanel(studio: studio, busy: broadcast.running)
+                    case 5: LayoutsPanel(studio: studio, busy: broadcast.running)
+                    default: AboutPanel()
                     }
                 }
                 .padding(14)

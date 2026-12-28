@@ -54,7 +54,7 @@ struct NRect: Codable, Equatable {
 }
 
 enum SourceID {
-    static let game = "game", facecam = "facecam", banner = "banner", photo = "facecam-photo", chat = "chat", cover = "brb"
+    static let game = "game", facecam = "facecam", banner = "banner", photo = "facecam-photo", chat = "chat", cover = "brb", faceFrame = "facecam-frame"
 }
 
 /// Colour and beauty adjustments; all 0 = untouched.
@@ -112,6 +112,10 @@ struct Layer: Identifiable, Codable, Equatable {
     /// Fit only: 0 = whole picture, 1 = box filled.
     var fillAmount: CGFloat = 0
     var matchShape = false
+    /// Facecam only: a frame and name tag drawn as part of the layer.
+    var frame = FacecamFrame()
+    /// Facecam only: effects that follow the face.
+    var beauty = Beauty()
 }
 
 /// Layers are drawn in list order: first = bottom.

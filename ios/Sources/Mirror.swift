@@ -268,6 +268,13 @@ final class MirrorReceiver: @unchecked Sendable {
 
     private func send(_ s: SourceStatus) { DispatchQueue.main.async { self.onStatus?(s) } }
 
+    /// What the QR code on this phone says; nil until it is listening on a network.
+    func pairCode() -> PairCode? {
+        guard let port = queue.sync(execute: { listener?.port?.rawValue }), port > 0 else { return nil }
+        let list = LocalNet.mine().prefix(4).map { PairCode.Address(host: $0.host, port: port) }
+        return list.isEmpty ? nil : PairCode(addresses: Array(list), name: name)
+    }
+
     static func address() -> String? {
         var list: UnsafeMutablePointer<ifaddrs>?, found: [String: String] = [:]
         guard getifaddrs(&list) == 0 else { return nil }

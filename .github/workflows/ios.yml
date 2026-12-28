@@ -1,13 +1,13 @@
-name: Build iPhone app
+name: Build iPhone app 0.7
 on:
   push:
-    branches: [ios]
+    branches: [ios-0.7]
     paths: ['ios/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: ios
+  group: ios-0.7
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
       - name: Package the .ipa
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
-          zip -qry out/SajiloLive.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+          zip -qry out/SajiloLive-0.7.0.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
         timeout-minutes: 25
@@ -39,7 +39,7 @@ jobs:
           import json,sys
           d=json.load(sys.stdin)['devices']
           print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
-          ID=app.sajilolive.studio
+          ID=app.sajilolive.beta
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloLive.app
           APPDATA=$(xcrun simctl get_app_container "$UDID" $ID data)
@@ -63,6 +63,10 @@ jobs:
           for set in "TAB=1 PRESET=1 SELECT=facecam" "TAB=2 PRESET=2" "TAB=3 PRESET=3" "TAB=4 PRESET=4 CHAT=1" "TAB=5 PRESET=5" "TAB=5 PRESET=6" "TAB=3 PRESET=0 COVER=1"; do
             open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE; i=$((i+1))
           done
+          # Every frame, with the name tag and the "Young" face effect on.
+          for f in 1 2 3 4 5 6; do open_app TAB=1 PRESET=$((f % 3)) SELECT=facecam FRAME=$f; phone 12; shot "16-frame-$f"; wait $PHONE; done
+          cp "$APPDATA/Documents/look.txt" out/ && cat out/look.txt || true
+          open_app TAB=6; sleep 6; shot 17-about
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
             ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:$p/live/test -t 10 -c copy out/received-$p.mp4 < /dev/null > out/server-$p.log 2>&1 &
@@ -92,16 +96,16 @@ jobs:
           rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
           uptime; rm -f out/phone.h264 out/sending
-          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt
-      # The newest .ipa, the pictures and the build log are kept on the "ipa" branch.
-      - name: Save results to the ipa branch
+          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt
+      # The newest .ipa, the pictures and the build log are kept on the "ipa-0.7" branch.
+      - name: Save results to the ipa-0.7 branch
         if: always()
         env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: |
           mkdir -p out && cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
-          git init -q -b ipa
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s, result: ${{ job.status }}.\nSajiloLive-0.7.0.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" > README.md
+          git init -q -b ipa-0.7
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -qm "iPhone build from ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ipa-0.7

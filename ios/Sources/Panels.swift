@@ -105,6 +105,7 @@ struct SourcesPanel: View {
         case .android:
             StatusCard(title: "Game phone over Wi-Fi", s: studio.gameStatus) { studio.reconnectGame() }
             Note("On the game phone (Android or iPhone), open Sajilo Live: Sources > \"Send this phone's screen\". Game sound needs Android 10 or newer, or any iPhone with this app. The game phone can also join this iPhone's Personal Hotspot.")
+            PairButton { studio.mirror.pairCode() }
         case .card:
             StatusCard(title: "HDMI capture card", s: studio.gameStatus) { studio.reconnectGame() }
             Note("Shows the card's picture. Sound comes from the iPad's current audio input.")
@@ -183,7 +184,7 @@ struct LayerPanel: View {
             }
             Button("Fill the whole canvas") { studio.edit(l.id) { $0.box = .full; $0.fit = .fill } }.buttonStyle(.bordered)
         }
-        if l.source == SourceID.facecam { filters(l) }
+        if l.source == SourceID.facecam { frames(l); beauty(l); filters(l) }
         if l.kind != .text {
             slider("Zoom", l, \.zoom, 1...8) { String(format: "%.1f×", Double($0)) }
             slider("Move picture left/right", l, \.panX, -1...1)
@@ -210,6 +211,36 @@ struct LayerPanel: View {
             Button("Bring forward") { studio.move(l.id, by: 1) }.buttonStyle(.bordered)
             Button("Send back") { studio.move(l.id, by: -1) }.buttonStyle(.bordered)
             if l.kind != .video { Button("Remove", role: .destructive) { if l.id == SourceID.cover { studio.setCover(nil) } else { studio.remove(l.id) } } }
+        }
+    }
+
+    @ViewBuilder private func frames(_ l: Layer) -> some View {
+        Head("Facecam frame")
+        Row { ForEach(FrameStyle.allCases.filter { $0 != .custom || studio.hasFaceFrame }) { s in Chip(s.label, l.frame.style == s) { studio.edit(l.id) { $0.frame.style = s } } } }
+        PictureButton(studio.hasFaceFrame ? "Choose another PNG frame" : "Use my own PNG frame") { studio.addPicture($0, as: .faceFrame) }
+        if l.frame.style == .custom { Note("Use a PNG with a see-through middle, in about the same shape as your facecam.") }
+        else if l.frame.style != .none { slider("Frame thickness", l, \.frame.size, 0.4...2.5) }
+        if l.frame.style.tinted { Row { ForEach([("Cyan", UInt32(0xFF25D9FF))] + Self.colors, id: \.1) { c in Chip(c.0, l.frame.color == c.1) { studio.edit(l.id) { $0.frame.color = c.1 } } } } }
+        if l.frame.style.moves { toggle("Moving frame", l, \.frame.animated) }
+        toggle("Name tag", l, \.frame.tagOn)
+        if l.frame.tagOn {
+            TextField("Name on the tag", text: Binding(get: { l.frame.tag }, set: { t in studio.edit(l.id) { $0.frame.tag = String(t.prefix(30)) } })).textFieldStyle(.roundedBorder)
+        }
+    }
+
+    @ViewBuilder private func beauty(_ l: Layer) -> some View {
+        Head("Face beauty")
+        Row { ForEach(Beauty.presets, id: \.0) { p in Chip(p.0, l.beauty == p.1) { studio.edit(l.id) { $0.beauty = p.1 } } } }
+        if !l.beauty.isNone { TimelineView(.periodic(from: .now, by: 1)) { _ in if let n = studio.beautyNote { Note(n) } } }
+        Group {
+            slider("Smooth face", l, \.beauty.smooth, 0...1)
+            slider("Younger", l, \.beauty.young, 0...1)
+            slider("Glow", l, \.beauty.glow, 0...1)
+            slider("Bright eyes", l, \.beauty.eyes, 0...1)
+            slider("Whiter teeth", l, \.beauty.teeth, 0...1)
+            slider("Slim face", l, \.beauty.slim, 0...1)
+            slider("Jaw", l, \.beauty.jaw, 0...1)
+            slider("Bigger eyes", l, \.beauty.bigEyes, 0...1)
         }
     }
 
@@ -395,6 +426,22 @@ struct LayoutsPanel: View {
             TextField("Save this layout as", text: $name).textFieldStyle(.roundedBorder)
             Button("Save") { studio.saveLayout(name.isEmpty ? "My layout" : name); name = "" }.buttonStyle(.bordered)
         }
+    }
+}
+
+// MARK: - About
+
+struct AboutPanel: View {
+    static let author = "Buddha Limbu", site = URL(string: "https://buddhalimbu.github.io")!
+    var body: some View {
+        Text("Sajilo Live Beta").font(.system(size: 22, weight: .bold))
+        Note("Version " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
+        Head("Developer")
+        Text(Self.author).font(.system(size: 18, weight: .medium))
+        Note("Stream your game, your face and your voice from a phone.")
+        Link(destination: Self.site) { Label("Visit buddhalimbu.github.io", systemImage: "globe").frame(maxWidth: .infinity, minHeight: 32) }.buttonStyle(.bordered)
+        Head("Face effects")
+        Note("Your face is found on this phone. Camera pictures aren't stored or sent anywhere for it.")
     }
 }
 

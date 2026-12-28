@@ -31,7 +31,7 @@ struct SendState: Codable, Equatable {
 /// The app and its broadcast talk over connections that never leave this phone. (The usual way, a shared
 /// folder, isn't possible for apps installed with a free Apple ID.)
 enum Inside {
-    static let plan: UInt16 = 47802, state: UInt16 = 47803
+    static let plan: UInt16 = 47822, state: UInt16 = 47823
 
     /// Answers every connection with `reply`.
     static func serve(_ port: UInt16, on q: DispatchQueue, _ reply: @escaping () -> Data) -> NWListener? {
