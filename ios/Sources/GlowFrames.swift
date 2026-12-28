@@ -59,7 +59,7 @@ final class GlowFrames {
         let e = i.extent
         if let move, let k = Self.moving {
             let area = e.insetBy(dx: 0, dy: -(e.height * 0.1).rounded(.up))
-            i = k.apply(extent: area, roiCallback: { _, _ in e }, arguments: [i, CIVector(x: e.width, y: e.height), move]) ?? i
+            i = k.apply(extent: area, roiCallback: { _, _ in e }, arguments: [i, CIVector(x: e.width, y: e.height), move])?.cropped(to: area) ?? i
         }
         var t = CGAffineTransform(scaleX: units.width / e.width, y: units.height / e.height)
         t = t.concatenating(CGAffineTransform(translationX: edges.0, y: -edges.3))
@@ -217,7 +217,7 @@ vec3 dotAt(vec2 c, float time) {
 }
 float joined(vec2 p, vec3 a, vec3 b, float th) {
     float far = distance(a.xy, b.xy);
-    return a.z * b.z * (1.0 - smoothstep(0.7, 1.55, far)) * exp(-part(p, a.xy, b.xy) / th);
+    return a.z * b.z * (1.0 - smoothstep(0.7, 1.55, far)) * exp(part(p, a.xy, b.xy) / th * -1.0);   // an iPhone refuses a minus right before one of our own functions
 }
 // Two lights race round the outline. style 0 = neon with a net of dots, 1 = electric energy.
 // u = one drawing unit in pixels, more = the dots or the far sparks
@@ -349,7 +349,7 @@ kernel vec4 movingPicture(sampler src, vec2 size, vec4 move) {
     vec2 k = vec2(at.x / size.x, 1.0 - at.y / size.y);
     float w = k.x * 6.2 - move.y;
     k.y -= sin(w) * k.x * move.x;
-    vec4 c = sample(src, samplerTransform(src, vec2(k.x, 1.0 - clamp(k.y, 0.0, 1.0)) * size)) * step(abs(k.y - 0.5), 0.5);
+    vec4 c = sample(src, samplerTransform(src, vec2(k.x, 1.0 - clamp(k.y, 0.0, 1.0)) * size)) * step(abs(k.y - 0.5), 0.5) * step(abs(k.x - 0.5), 0.5);
     float shade = move.x > 0.0 ? 1.0 + 0.28 * cos(w) * k.x : 1.0;
     float s = (k.x + k.y * 0.18 - move.z) * 13.0;
     vec3 rgb = min(c.rgb * shade + vec3(0.75 * exp(-s * s) * c.a), vec3(c.a));
