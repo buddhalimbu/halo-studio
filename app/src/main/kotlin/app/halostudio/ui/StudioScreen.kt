@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 
-private val tabs = listOf("Sources", "Layer", "Audio", "Go live", "Chat", "Layouts")
+private val tabs = listOf("Sources", "Layer", "Audio", "Go live", "Chat", "Layouts", "About")
 
 @Composable
 fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPermissions: () -> Unit, onExit: () -> Unit = {}) {
@@ -73,7 +73,8 @@ fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPerm
                         2 -> AudioPanel(studio)
                         3 -> GoLivePanel(studio)
                         4 -> ChatPanel(studio)
-                        else -> LayoutsPanel(studio)
+                        5 -> LayoutsPanel(studio)
+                        else -> AboutPanel()
                     }
                 }
             }

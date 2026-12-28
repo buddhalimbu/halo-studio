@@ -37,7 +37,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 import kotlinx.coroutines.delay
+import app.halostudio.core.Beauty
+import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FitMode
+import app.halostudio.core.FrameStyle
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
 import app.halostudio.core.NRect
@@ -54,6 +57,9 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.asImageBitmap
 
 // ---------------------------------------------------------------- Sources
 
@@ -62,6 +68,7 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
     val game by studio.gameInput.collectAsState()
     val airplay by (if (Studio.GameInput.AIRPLAY.available) studio.airplay.status else studio.mirror.status).collectAsState()
     val mirror by studio.mirror.status.collectAsState()
+    val usbPhone by studio.usbPhone.status.collectAsState()
     val hdmi by studio.hdmi.status.collectAsState()
     val screen by studio.screen.status.collectAsState()
     val face by studio.facecam.status.collectAsState()
@@ -87,6 +94,14 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
                 SourceStatusCard("Game phone over Wi-Fi", mirror, onReconnect = studio::reconnectGame)
                 Text("On the game phone (Android or iPhone), install Sajilo Live, open it and tap \"Send this phone's screen\" at the bottom of Sources. " +
                     "Both phones need the same Wi-Fi (or the game phone can join this phone's hotspot). Then pick this phone in its list.",
+                    style = MaterialTheme.typography.bodySmall)
+                PairButton(studio)
+            }
+            Studio.GameInput.USB_PHONE -> {
+                SourceStatusCard("Game phone over USB cable", usbPhone, onReconnect = studio::reconnectGame)
+                Text("Android phones only. 1. Connect both phones with a USB cable. 2. Allow the connection on this phone. " +
+                    "3. On the game phone open Sajilo Live Beta, tap \"Send this phone's screen\", then \"Send through the USB cable\". " +
+                    "Steadier than Wi-Fi and needs no network. This phone's battery also charges the game phone a little.",
                     style = MaterialTheme.typography.bodySmall)
             }
             Studio.GameInput.HDMI -> SourceStatusCard("HDMI capture card", hdmi, onReconnect = studio::reconnectGame)
@@ -122,6 +137,27 @@ fun SourcesPanel(studio: Studio, onRequestScreenCapture: () -> Unit) {
         OutlinedButton(onClick = { context.startActivity(Intent(context, app.halostudio.SendActivity::class.java)) }) {
             Text("Send this phone's screen")
         }
+    }
+}
+
+/** Shows a QR code the game phone can scan instead of searching for this phone. */
+@Composable
+private fun PairButton(studio: Studio) {
+    var code by remember { mutableStateOf<String?>(null) }
+    var none by remember { mutableStateOf(false) }
+    OutlinedButton(onClick = { code = studio.mirror.pairCode()?.text(); none = code == null }) { Text("Show QR code") }
+    if (none) Text("This phone isn't on a Wi-Fi network yet. Connect it, or turn on its hotspot, and try again.", style = MaterialTheme.typography.bodySmall)
+    code?.let { c ->
+        val picture = remember(c) { Qr.picture(c)?.asImageBitmap() }
+        AlertDialog(onDismissRequest = { code = null }, confirmButton = { TextButton({ code = null }) { Text("Close") } },
+            title = { Text("Scan with the game phone") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (picture != null) Image(picture, contentDescription = "QR code for connecting the game phone", modifier = Modifier.size(260.dp))
+                    Text("On the game phone open Sajilo Live Beta, tap \"Send this phone's screen\", then \"Scan QR code\". Both phones must be on the same Wi-Fi.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            })
     }
 }
 
@@ -225,6 +261,10 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             }
             OutlinedButton(onClick = { set { it.copy(box = NRect.FULL, fit = FitMode.FILL) } }) { Text("Fill the whole canvas") }
         }
+        if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) {
+            FrameControls(l, studio) { f -> set { it.copy(frame = f) } }
+            BeautyControls(l, studio) { b -> set { it.copy(beauty = b) } }
+        }
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) FilterControls(l) { f -> set { it.copy(filter = f) } }
         if (l.kind == LayerKind.VIDEO || l.kind == LayerKind.IMAGE) {
             SliderRow("Zoom", l.zoom, 1f..8f) { v -> set { it.copy(zoom = v) } }
@@ -275,6 +315,65 @@ private val borderColors = listOf(
     "Green" to 0xFF3DD68C.toInt(), "Blue" to 0xFF3D8BFF.toInt(), "Purple" to 0xFFA35CFF.toInt(),
     "Pink" to 0xFFFF5CC8.toInt(), "Black" to 0xFF000000.toInt(),
 )
+
+@Composable
+private fun FrameControls(l: Layer, studio: Studio, onChange: (FacecamFrame) -> Unit) {
+    val f = l.frame
+    val hasOwn by studio.facecamFrame.collectAsState()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let { if (studio.setFacecamFrame(it)) onChange(l.frame.copy(style = FrameStyle.CUSTOM)) }
+    }
+    Label("Facecam frame")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FrameStyle.entries.forEach { s ->
+            FilterChip(f.style == s, {
+                if (s == FrameStyle.CUSTOM && !hasOwn) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                else onChange(f.copy(style = s))
+            }, label = { Text(s.label) })
+        }
+    }
+    if (f.style == FrameStyle.CUSTOM) {
+        OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Choose another PNG") }
+        Text("Use a PNG with a see-through middle, in about the same shape as your facecam.", style = MaterialTheme.typography.bodySmall)
+    } else if (f.style != FrameStyle.NONE) SliderRow("Frame thickness", f.size, 0.4f..2.5f) { onChange(f.copy(size = it)) }
+    if (f.style.tinted) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        frameColors.forEach { (name, argb) -> FilterChip(f.color == argb, { onChange(f.copy(color = argb)) }, label = { Text(name) }) }
+    }
+    if (f.style.moves) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Moving frame", modifier = Modifier.weight(1f))
+        Switch(f.animated, { onChange(f.copy(animated = it)) })
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Name tag", modifier = Modifier.weight(1f))
+        Switch(f.tagOn, { onChange(f.copy(tagOn = it)) })
+    }
+    if (f.tagOn) OutlinedTextField(f.tag, { onChange(f.copy(tag = it.replace('\n', ' ').take(30))) }, singleLine = true,
+        label = { Text("Name on the tag") }, modifier = Modifier.fillMaxWidth())
+}
+
+private val frameColors = listOf("Cyan" to 0xFF25D9FF.toInt()) + borderColors
+
+@Composable
+private fun BeautyControls(l: Layer, studio: Studio, onChange: (Beauty) -> Unit) {
+    val b = l.beauty
+    Label("Face beauty")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Beauty.presets.forEach { (name, p) -> FilterChip(b == p, { onChange(p) }, label = { Text(name) }) }
+    }
+    if (!b.isNone) {
+        var note by remember { mutableStateOf("") }
+        LaunchedEffect(Unit) { while (true) { note = studio.beautyNote(); delay(1000) } }
+        if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
+    }
+    SliderRow("Smooth face", b.smooth, 0f..1f) { onChange(b.copy(smooth = it)) }
+    SliderRow("Younger", b.young, 0f..1f) { onChange(b.copy(young = it)) }
+    SliderRow("Glow", b.glow, 0f..1f) { onChange(b.copy(glow = it)) }
+    SliderRow("Bright eyes", b.eyes, 0f..1f) { onChange(b.copy(eyes = it)) }
+    SliderRow("Whiter teeth", b.teeth, 0f..1f) { onChange(b.copy(teeth = it)) }
+    SliderRow("Slim face", b.slim, 0f..1f) { onChange(b.copy(slim = it)) }
+    SliderRow("Jaw", b.jaw, 0f..1f) { onChange(b.copy(jaw = it)) }
+    SliderRow("Bigger eyes", b.bigEyes, 0f..1f) { onChange(b.copy(bigEyes = it)) }
+}
 
 @Composable
 private fun FilterControls(l: Layer, onChange: (VideoFilter) -> Unit) {

@@ -132,7 +132,7 @@ class ScreenSendService : Service() {
         }
 
         fun start(context: Context, code: Int, data: Intent, host: String, port: Int, s: MirrorSender.Settings) {
-            _state.value = MirrorSender.State(MirrorSender.Phase.CONNECTING, "Connecting to $host")
+            _state.value = MirrorSender.State(MirrorSender.Phase.CONNECTING, if (host == MirrorSender.CABLE) "Connecting through the USB cable" else "Connecting to $host")
             ContextCompat.startForegroundService(context, Intent(context, ScreenSendService::class.java)
                 .putExtra(EXTRA_CODE, code).putExtra(EXTRA_DATA, data).putExtra(EXTRA_HOST, host).putExtra(EXTRA_PORT, port)
                 .putExtra(EXTRA_LEVEL, s.level.name)

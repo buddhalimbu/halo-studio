@@ -9,6 +9,8 @@ coroutines = "1.9.0"
 oboe = "1.9.3"
 rootencoder = "2.8.2"
 uvcandroid = "1.0.13"
+mlkit-face = "16.1.7"
+zxing = "3.3.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx" }
@@ -22,6 +24,11 @@ oboe = { group = "com.google.oboe", name = "oboe", version.ref = "oboe" }
 rootencoder-rtmp = { group = "com.github.pedroSG94.RootEncoder", name = "rtmp", version.ref = "rootencoder" }
 # UVCAndroid (Apache-2.0) libuvc wrapper for USB HDMI capture cards, Maven Central
 uvcandroid = { group = "com.herohan", name = "UVCAndroid", version.ref = "uvcandroid" }
+
+# finds the face on the phone itself (the model is inside the app)
+mlkit-face = { group = "com.google.mlkit", name = "face-detection", version.ref = "mlkit-face" }
+# QR codes (Apache-2.0); 3.3.3 is the last line that needs nothing newer than Android 6
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }
 compose-ui = { group = "androidx.compose.ui", name = "ui" }

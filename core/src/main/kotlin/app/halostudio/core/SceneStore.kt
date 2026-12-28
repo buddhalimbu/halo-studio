@@ -36,6 +36,24 @@ class SceneStore(private val dir: File) {
         private fun rect(r: NRect) = JSONArray(listOf(r.left, r.top, r.right, r.bottom).map { it.toDouble() })
         private fun rectFrom(a: JSONArray) = NRect(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat(), a.getDouble(3).toFloat())
 
+        /** The facecam's frame and face effects, also kept on their own between two starts of the app. */
+        fun putLook(o: JSONObject, f: FacecamFrame, b: Beauty): JSONObject {
+            if (f != FacecamFrame()) o.put("frame", JSONObject().put("style", f.style.name).put("color", f.color)
+                .put("size", f.size.toDouble()).put("animated", f.animated).put("tagOn", f.tagOn).put("tag", f.tag))
+            if (!b.isNone) o.put("beauty", JSONArray(listOf(b.smooth, b.young, b.glow, b.eyes, b.teeth, b.slim, b.jaw, b.bigEyes).map { it.toDouble() }))
+            return o
+        }
+
+        fun frameFrom(o: JSONObject) = o.optJSONObject("frame")?.let { f ->
+            FacecamFrame(FrameStyle.entries.firstOrNull { it.name == f.optString("style") } ?: FrameStyle.NONE, f.optInt("color", -1),
+                f.optDouble("size", 1.0).toFloat(), f.optBoolean("animated", true), f.optBoolean("tagOn", false), f.optString("tag"))
+        } ?: FacecamFrame()
+
+        fun beautyFrom(o: JSONObject) = o.optJSONArray("beauty")?.let { a ->
+            fun v(i: Int) = a.optDouble(i, 0.0).toFloat().coerceIn(0f, 1f)
+            Beauty(v(0), v(1), v(2), v(3), v(4), v(5), v(6), v(7))
+        } ?: Beauty.NONE
+
         private fun layerJson(l: Layer) = JSONObject()
             .put("id", l.id).put("name", l.name).put("kind", l.kind.name).put("sourceId", l.sourceId)
             .put("box", rect(l.box)).put("fit", l.fit.name).put("crop", rect(l.crop))
@@ -50,6 +68,7 @@ class SceneStore(private val dir: File) {
                 .put("contrast", l.filter.contrast.toDouble()).put("saturation", l.filter.saturation.toDouble())
                 .put("warmth", l.filter.warmth.toDouble()))
             .apply {
+                putLook(this, l.frame, l.beauty)
                 l.textStyle?.let { t ->
                     put("text", JSONObject().put("text", t.text).put("color", t.colorArgb)
                         .put("size", t.sizeFraction.toDouble()).put("bold", t.bold)
@@ -79,6 +98,7 @@ class SceneStore(private val dir: File) {
                 VideoFilter(f.optDouble("smooth", 0.0).toFloat(), f.optDouble("brightness", 0.0).toFloat(),
                     f.optDouble("contrast", 0.0).toFloat(), f.optDouble("saturation", 0.0).toFloat(), f.optDouble("warmth", 0.0).toFloat())
             } ?: VideoFilter.NONE,
+            frame = frameFrom(o), beauty = beautyFrom(o),
             textStyle = o.optJSONObject("text")?.let { t ->
                 TextStyle(t.optString("text"), t.optInt("color", -1), t.optDouble("size", 0.6).toFloat(),
                     t.optBoolean("bold", true), t.optInt("bg", 0), t.optBoolean("shadow", true))

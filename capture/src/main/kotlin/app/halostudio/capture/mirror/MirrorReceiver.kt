@@ -31,10 +31,10 @@ import java.nio.ByteBuffer
  * local network, decodes H.264 into the compositor's sink and keeps the sender's game sound
  * for the mixer. Runs on its own threads, so it keeps going while the app is in the background.
  */
-class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
+class MirrorReceiver(context: Context, val deviceName: String, private val cable: Boolean = false) : VideoSource {
 
     override val id = SourceIds.GAME
-    override val label = "Phone (Wi-Fi)"
+    override val label = if (cable) "Phone (USB cable)" else "Phone (Wi-Fi)"
     private val _status = MutableStateFlow(SourceStatus(message = "Phone mirroring is off"))
     override val status: StateFlow<SourceStatus> = _status
 
@@ -70,7 +70,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     private val ringLock = Any()
 
     val audioInput: AudioInput = object : AudioInput {
-        override val id = "mirror_audio"
+        override val id = if (cable) "usb_phone_audio" else "mirror_audio"
         override val label = "Game phone sound"
         override fun start() = true
         override fun stop() {}
@@ -113,13 +113,15 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     override fun restart() {
         // drop the current sender; it reconnects by itself
         runCatching { client?.close() }
+        askAgain = true
+        usb?.close()
     }
 
     override fun release() = unbind()
 
     private fun start() {
         running = true
-        Thread({ serve() }, "MirrorServer").start()
+        if (cable) Thread({ serveCable() }, "MirrorCable").start() else Thread({ serve() }, "MirrorServer").start()
     }
 
     private fun stop() {
@@ -128,6 +130,51 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
         runCatching { client?.close() }
         runCatching { server?.close() }
         client = null; server = null
+        usb?.close()
+    }
+
+    // ------------------------------------------------------------------ USB cable
+
+    @Volatile private var usb: UsbCable.Host? = null
+    @Volatile private var usbNote = UsbCable.WAITING
+    @Volatile private var askAgain = false
+
+    /** Looks for a game phone on the cable once a second, and reads its stream while there is one. */
+    private fun serveCable() {
+        val asked = HashSet<String>()
+        while (running) {
+            if (askAgain) { askAgain = false; asked.clear() }
+            val h = runCatching { UsbCable.look(ctx, asked) { usbNote = it } }
+                .onFailure { Log.w(TAG, "cable", it); usbNote = "USB problem: ${it.message}. Unplug the cable and plug it in again" }.getOrNull()
+            if (h != null && running) {
+                usb = h
+                try {
+                    usbNote = "Cable connected. On the game phone tap \"Send this phone's screen\", then \"Send through the USB cable\""
+                    publish()
+                    // the game phone takes this as soon as its app has opened the cable
+                    while (running && !h.ready()) { publish(); if (UsbCable.gone(ctx)) throw java.io.IOException("cable unplugged"); Thread.sleep(300) }
+                    val inp = DataInputStream(BufferedInputStream(h.input(QUIET_MS), 1 shl 16))
+                    UsbCable.skipTo(UsbCable.MARK, inp)
+                    usbLive = true
+                    session(inp) { usb === h }
+                } catch (e: Exception) {
+                    if (running) Log.i(TAG, "cable session ended: $e")
+                } finally {
+                    usbLive = false
+                    h.close(); usb = null
+                    ended()
+                }
+            }
+            if (running) runCatching { Thread.sleep(700) }
+        }
+    }
+    @Volatile private var usbLive = false
+
+    /** What the QR code on this phone says; null until it is listening. */
+    fun pairCode(): PairCode? {
+        val port = server?.localPort ?: return null
+        val list = PairCode.mine().map { PairCode.Address(it.first, port) }
+        return if (list.isEmpty()) null else PairCode(list.take(4), deviceName)
     }
 
     private fun serve() {
@@ -168,32 +215,40 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
             s.tcpNoDelay = true
             s.soTimeout = 15_000   // nothing for 15 s: the sender is gone
             val inp = DataInputStream(BufferedInputStream(s.getInputStream(), 1 shl 16))
-            MirrorProtocol.readHeader(inp)
-            publish()
-            while (running && client === s) {
-                val p = MirrorProtocol.read(inp)
-                when (p.type) {
-                    MirrorProtocol.HELLO -> { sender = String(p.data, Charsets.UTF_8).take(40); publish() }
-                    MirrorProtocol.CONFIG -> configure(p.data)
-                    MirrorProtocol.FRAME -> decode(p)
-                    MirrorProtocol.AUDIO -> audio(p.data)
-                    MirrorProtocol.INFO -> soundNote = String(p.data, Charsets.UTF_8).substringAfter("sound=", "").substringBefore('\n')
-                    MirrorProtocol.BYE -> break
-                }
-            }
+            session(inp) { client === s }
         } catch (e: Exception) {
             if (running && client === s) Log.i(TAG, "sender left: $e")
         } finally {
             runCatching { s.close() }
             if (client === s) {
                 client = null
-                releaseDecoder()
-                sink?.clearFrame()
-                sender = ""
-                soundNote = ""
-                publish()
+                ended()
             }
         }
+    }
+
+    private fun session(inp: DataInputStream, mine: () -> Boolean) {
+        MirrorProtocol.readHeader(inp)
+        publish()
+        while (running && mine()) {
+            val p = MirrorProtocol.read(inp)
+            when (p.type) {
+                MirrorProtocol.HELLO -> { sender = String(p.data, Charsets.UTF_8).take(40); publish() }
+                MirrorProtocol.CONFIG -> configure(p.data)
+                MirrorProtocol.FRAME -> decode(p)
+                MirrorProtocol.AUDIO -> audio(p.data)
+                MirrorProtocol.INFO -> soundNote = String(p.data, Charsets.UTF_8).substringAfter("sound=", "").substringBefore('\n')
+                MirrorProtocol.BYE -> break
+            }
+        }
+    }
+
+    private fun ended() {
+        releaseDecoder()
+        sink?.clearFrame()
+        sender = ""
+        soundNote = ""
+        publish()
     }
 
     private fun configure(d: ByteArray) {
@@ -222,6 +277,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
             c.configure(f, target.surface, null, 0)
             c.start()
             decoder = c
+            needKey = false
         } catch (e: Exception) {
             runCatching { c.release() }
             throw e
@@ -231,16 +287,33 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     private fun decode(p: MirrorProtocol.Packet) {
         val c = decoder ?: return
         bytes += p.data.size
-        val idx = c.dequeueInputBuffer(30_000)
-        if (idx >= 0) {
-            val buf = c.getInputBuffer(idx)
-            if (buf != null && buf.capacity() >= p.data.size) {
-                buf.clear(); buf.put(p.data)
-                c.queueInputBuffer(idx, 0, p.data.size, p.ptsUs, 0)
-            } else c.queueInputBuffer(idx, 0, 0, p.ptsUs, 0)
+        val key = p.flags and MirrorProtocol.FLAG_KEY != 0
+        // after a picture had to be left out, the ones that build on it would show as smears: wait for a full one
+        if (needKey && !key) { show(c); return }
+        // a slow decoder only takes the next picture after its finished ones are fetched, so do both in turn
+        var idx = -1
+        val until = System.nanoTime() + 60_000_000
+        while (idx < 0) {
+            show(c)
+            idx = c.dequeueInputBuffer(5_000)
+            if (idx < 0 && System.nanoTime() > until) { needKey = true; return }
         }
+        val buf = c.getInputBuffer(idx)
+        if (buf != null && buf.capacity() >= p.data.size) {
+            buf.clear(); buf.put(p.data)
+            c.queueInputBuffer(idx, 0, p.data.size, p.ptsUs, 0)
+            needKey = false
+        } else { c.queueInputBuffer(idx, 0, 0, p.ptsUs, 0); needKey = true }
+        show(c)
+    }
+
+    private var needKey = false
+
+    private fun show(c: MediaCodec) {
         while (true) {
             val out = c.dequeueOutputBuffer(info, 0)
+            // a format or buffer change is only news; the finished pictures come after it
+            if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) continue
             if (out >= 0) { c.releaseOutputBuffer(out, true); frames++ } else break
         }
     }
@@ -287,7 +360,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     }
 
     private fun publish() {
-        val connected = client != null
+        val connected = client != null || usbLive
         val streaming = connected && decoder != null
         val port = server?.localPort ?: 0
         val addr = MirrorProtocol.localAddress()
@@ -301,6 +374,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
             streaming -> SourceStatus(ConnectionState.CONNECTED, sender.ifEmpty { "Game phone" }, width, height,
                 sink?.fps?.takeIf { it > 0f } ?: fps.toFloat(), "H.264", kbps, audio, "Mirroring ${sender.ifEmpty { "the game phone" }}")
             connected -> SourceStatus(ConnectionState.CONNECTING, sender, message = "Game phone connected, waiting for its screen")
+            cable -> SourceStatus(ConnectionState.WAITING, deviceName, message = usbNote)
             else -> SourceStatus(ConnectionState.WAITING, deviceName, message =
                 "On the game phone open Sajilo Live, tap Send this phone's screen and pick \"$deviceName\". Both phones must be on the same Wi-Fi" +
                     (if (addr != null && port > 0) ". If it isn't listed, type $addr:$port" else ""))
@@ -310,5 +384,7 @@ class MirrorReceiver(context: Context, val deviceName: String) : VideoSource {
     private companion object {
         const val TAG = "MirrorReceiver"
         const val PORT_HINT = 47_800
+        /** A sending phone says something at least once a second. */
+        const val QUIET_MS = 4_000L
     }
 }

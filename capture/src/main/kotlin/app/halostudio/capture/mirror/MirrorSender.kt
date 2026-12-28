@@ -69,7 +69,8 @@ class MirrorSender(
     @Volatile private var running = true
     @Volatile private var out: DataOutputStream? = null
     private var socket: Socket? = null
-    private val writeLock = Any()
+    private val overCable = host == CABLE
+    private val writeLock = if (overCable) UsbCable.writeLock else Any()
 
     private var display: VirtualDisplay? = null
     @Volatile private var encoder: MediaCodec? = null
@@ -118,6 +119,7 @@ class MirrorSender(
                 else runCatching { encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, tuner.bitrate) }) }
                 _state.value = _state.value.copy(quality = tuner.level, lowered = tuner.reason)
             }
+            if (overCable) sendInfo()   // tells the studio that this phone is still there
             if (record != null) sound(if (System.currentTimeMillis() - lastLoudMs < 8000) Sound.ON else Sound.SILENT)
         }
     }
@@ -138,7 +140,13 @@ class MirrorSender(
         sendInfo()
     }
 
-    private fun sendInfo() = send(MirrorProtocol.INFO, 0, 0, "sound=${_state.value.sound.code}".toByteArray(Charsets.UTF_8))
+    private fun sendInfo() {
+        val info = "sound=${_state.value.sound.code}".toByteArray(Charsets.UTF_8)
+        // a cable whose other end stopped listening holds a write until it listens again; that must not hold this thread
+        val q = infoQueue
+        if (q == null) send(MirrorProtocol.INFO, 0, 0, info) else runCatching { q.execute { send(MirrorProtocol.INFO, 0, 0, info) } }
+    }
+    private val infoQueue = if (!overCable) null else java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "MirrorInfo").apply { isDaemon = true } }
 
     fun stop() = handler.post { finish(Phase.STOPPED, "Stopped") }
 
@@ -147,33 +155,57 @@ class MirrorSender(
     private fun connect() {
         if (!running) return
         try {
+            if (overCable) {
+                _state.value = _state.value.copy(phase = Phase.CONNECTING, message = "Connecting through the USB cable. Pick \"Phone (USB cable)\" on the streaming phone")
+                UsbCable.attach(ctx, onCable)
+                return
+            }
             _state.value = _state.value.copy(phase = Phase.CONNECTING, message = "Connecting to $host")
             val s = Socket()
             s.tcpNoDelay = true
             s.sendBufferSize = 1 shl 18   // small, so a slow network shows at once instead of adding delay
             s.connect(InetSocketAddress(host, port), 5000)
             socket = s
-            val o = DataOutputStream(BufferedOutputStream(s.getOutputStream(), 1 shl 16))
-            synchronized(writeLock) {
-                MirrorProtocol.writeHeader(o)
-                MirrorProtocol.write(o, MirrorProtocol.HELLO, 0, 0, name.toByteArray(Charsets.UTF_8))
-                o.flush()
-            }
-            out = o
-            if (display == null) {
-                val (w, h) = size()
-                startEncoder(w, h)
-                startSound()
-            } else {
-                // reconnected: ask for a keyframe so the studio can start decoding at once
-                encoder?.let { e -> resendConfig(e); keyframe(e) }
-            }
-            _state.value = _state.value.copy(phase = Phase.SENDING, message = "Sending to the studio", quality = tuner.level)
-            sendInfo()
+            begin(DataOutputStream(BufferedOutputStream(s.getOutputStream(), 1 shl 16)))
         } catch (e: Exception) {
             Log.w(TAG, "connect", e)
-            retry("Can't reach the studio phone: ${e.message}")
+            retry(if (overCable) "USB cable: ${e.message}" else "Can't reach the studio phone: ${e.message}")
         }
+    }
+
+    /** The studio is ready on the other end of the cable (again), or the cable was pulled out. */
+    private val onCable: (java.io.OutputStream?) -> Unit = { o ->
+        handler.post {
+            if (!running) return@post
+            if (o == null) { out = null; retry("The USB cable was disconnected"); return@post }
+            try {
+                out = null
+                synchronized(writeLock) { o.write(UsbCable.MARK) }
+                begin(DataOutputStream(BufferedOutputStream(o, UsbCable.CHUNK)))
+            } catch (e: Exception) {
+                Log.w(TAG, "cable", e)
+                retry("USB cable: ${e.message}")
+            }
+        }
+    }
+
+    private fun begin(o: DataOutputStream) {
+        synchronized(writeLock) {
+            MirrorProtocol.writeHeader(o)
+            MirrorProtocol.write(o, MirrorProtocol.HELLO, 0, 0, name.toByteArray(Charsets.UTF_8))
+            o.flush()
+        }
+        out = o
+        if (display == null) {
+            val (w, h) = size()
+            startEncoder(w, h)
+            startSound()
+        } else {
+            // reconnected: ask for a keyframe so the studio can start decoding at once
+            encoder?.let { e -> resendConfig(e); keyframe(e) }
+        }
+        _state.value = _state.value.copy(phase = Phase.SENDING, message = "Sending to the studio", quality = tuner.level)
+        sendInfo()
     }
 
     private fun retry(why: String) {
@@ -189,6 +221,7 @@ class MirrorSender(
         try {
             val t = System.nanoTime()
             synchronized(writeLock) {
+                if (out !== o) return   // a new connection started while this packet waited
                 MirrorProtocol.write(o, type, flags, pts, data, off, len)
                 o.flush()
             }
@@ -359,7 +392,12 @@ class MirrorSender(
         if (!running) return
         running = false
         handler.removeCallbacksAndMessages(null)
-        runCatching { out?.let { o -> synchronized(writeLock) { MirrorProtocol.write(o, MirrorProtocol.BYE, 0, 0, ByteArray(0)); o.flush() } } }
+        val bye = Thread({
+            runCatching { out?.let { o -> synchronized(writeLock) { MirrorProtocol.write(o, MirrorProtocol.BYE, 0, 0, ByteArray(0)); o.flush() } } }
+        }, "MirrorBye").apply { isDaemon = true; start() }
+        runCatching { bye.join(400) }   // a stuck connection must not keep this phone busy
+        if (overCable) UsbCable.detach(onCable)
+        infoQueue?.shutdownNow()
         out = null
         runCatching { socket?.close() }
         record?.let { r -> record = null; runCatching { r.stop() }; runCatching { r.release() } }
@@ -375,5 +413,9 @@ class MirrorSender(
         thread.quitSafely()
     }
 
-    private companion object { const val TAG = "MirrorSender" }
+    companion object {
+        private const val TAG = "MirrorSender"
+        /** Used as the host to send through the USB cable. */
+        const val CABLE = "usb-cable"
+    }
 }

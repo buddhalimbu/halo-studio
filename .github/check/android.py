@@ -1,6 +1,6 @@
 """Drives Sajilo Live on a virtual Android phone and takes pictures."""
 import re, subprocess, sys, time, html
-apk = sys.argv[1]; PKG = "app.halostudio"
+apk = sys.argv[1]; PKG = "app.halostudio.beta"
 def adb(*a, out=False, ok=False):
     r = subprocess.run(["adb", *a], capture_output=True)
     if r.returncode and not ok: print("adb", a, r.stdout[-300:], r.stderr[-300:])
@@ -42,10 +42,18 @@ def phone(sec, *extra):
 
 adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
 print(adb("install", "-g", apk))
-sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
+sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
 
+# every frame with a name tag, and the face effect switched on
+for f in ("NEON", "GRADIENT", "GAMING", "GOLD", "MINIMAL", "NEPALI"):
+    look = '{"frame":{"style":"%s","color":-14296577,"size":1,"animated":true,"tagOn":true,"tag":"Name tag"},"beauty":[0.8,1,0.2,0.6,0.6,0.15,0.1,0.1]}' % f
+    prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % html.escape(look)); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(8); shot("frame-" + f.lower()); alive("frame " + f)
+if tap("About", 0, must=False) or (sh("input swipe 900 910 200 910 200"), time.sleep(1), tap("About"))[-1]:
+    shot("about")
+    if not find("Buddha Limbu"): fails.append("author isn't shown")
+if re.search("face effects failed|frames failed", adb("logcat", "-d")): fails.append("a facecam effect didn't start")
 # receiving a game phone, every tab
-prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep(6)
+prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800")
 p = phone(100); shot("receiving"); say(); logs("receiving"); print(sh("netstat -ltn | grep 478")); alive("receiving")
 if not find("Connected"): fails.append("phone not connected")
@@ -70,7 +78,7 @@ p.kill(); p.wait(); time.sleep(3)
 import threading
 def send(port, seconds, name, *slow):
     st = subprocess.Popen(["python3", "../.github/check/fake_studio.py", str(port), str(seconds), name, *slow], cwd="out", stdout=open(f"out/{name}.log", "w"), stderr=subprocess.STDOUT)
-    sh(f"am start -W -n {PKG}/.SendActivity"); time.sleep(3)
+    sh(f"am start -W -n {PKG}/app.halostudio.SendActivity"); time.sleep(3)
     if name == "send": shot("send-page"); say()
     b = find("192.168.1.20", 3) or find("Not listed", 0)
     sh(f"input tap {b[0] + 60} {(b[1] + b[3]) // 2}"); sh("input keyevent KEYCODE_MOVE_END; " + "input keyevent " + " ".join(["KEYCODE_DEL"] * 24)); sh(f"input text 10.0.2.2:{port}"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)

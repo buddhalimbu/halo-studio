@@ -19,6 +19,8 @@ import app.halostudio.capture.mirror.MirrorReceiver
 import app.halostudio.chat.ChatHub
 import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
+import app.halostudio.core.Beauty
+import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FitMode
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
@@ -52,7 +54,7 @@ import java.util.UUID
 class Studio(private val context: Context) {
 
     enum class GameInput(val label: String) {
-        AIRPLAY("iPhone (AirPlay)"), ANDROID("Phone (Wi-Fi)"), HDMI("HDMI capture card"),
+        AIRPLAY("iPhone (AirPlay)"), ANDROID("Phone (Wi-Fi)"), USB_PHONE("Phone (USB cable)"), HDMI("HDMI capture card"),
         SCREEN("This phone's screen"), NONE("None");
 
         /** AirPlay's receiver needs Android 8.0; everything else works on every supported version. */
@@ -74,6 +76,7 @@ class Studio(private val context: Context) {
     val airplay by lazy { AirPlaySource(airplayReceiver) }
     val hdmi = HdmiCaptureSource(context)
     val mirror = MirrorReceiver(context, "Sajilo Live ${Build.MODEL}".take(40))
+    val usbPhone = MirrorReceiver(context, "Sajilo Live", cable = true)
     val screen = ScreenCaptureSource(context)
     val facecam = FacecamSource(context)
     val chat = ChatHub(context)
@@ -85,6 +88,7 @@ class Studio(private val context: Context) {
     fun gameSource(input: GameInput): VideoSource? = when (input) {
         GameInput.AIRPLAY -> if (GameInput.AIRPLAY.available) airplay else null
         GameInput.ANDROID -> mirror
+        GameInput.USB_PHONE -> usbPhone
         GameInput.HDMI -> hdmi
         GameInput.SCREEN -> screen
         GameInput.NONE -> null
@@ -111,6 +115,7 @@ class Studio(private val context: Context) {
     val destinations: StateFlow<List<Destination>> = _destinations
 
     private var started = false
+    private var lookRestored = false
 
     /** Starts preview rendering, facecam and the mixer. Call after camera and mic permissions are granted. */
     fun startStudio() {
@@ -129,9 +134,11 @@ class Studio(private val context: Context) {
         Trail.mark("mixer start")
         mixer.start()
         restoreImages()
+        if (!lookRestored) { lookRestored = true; restoreLook() }
         applyVoiceDelay(voiceDelayFor(_gameInput.value))
         chat.onNew = { main.post { refreshChatOverlay() } }
         main.removeCallbacks(shapeWatch); main.postDelayed(shapeWatch, 1000)
+        main.removeCallbacks(beautyWatch); main.postDelayed(beautyWatch, 1000)
         Trail.mark("game input select")
         selectGame(savedGame())
     }
@@ -153,7 +160,7 @@ class Studio(private val context: Context) {
         boundGame?.unbind(); boundGame = null
         facecam.unbind()
         chat.stopYouTube(); chat.stopFacebook()
-        main.removeCallbacks(shapeWatch)
+        main.removeCallbacks(shapeWatch); main.removeCallbacks(beautyWatch)
         mixer.stop()
         compositor.stop()
     }
@@ -184,6 +191,7 @@ class Studio(private val context: Context) {
         // capture card sound joins the mix only with the HDMI input, the game phone's only with phone mirroring
         if (input == GameInput.HDMI) mixer.add(usbAudio) else mixer.remove(usbAudio.id)
         if (input == GameInput.ANDROID) mixer.add(mirror.audioInput) else mixer.remove(mirror.audioInput.id)
+        if (input == GameInput.USB_PHONE) mixer.add(usbPhone.audioInput) else mixer.remove(usbPhone.audioInput.id)
         if (_speakerMode.value) muteGameSound(true)
         applyVoiceDelay(voiceDelayFor(input))
         Trail.mark("game input: $input bind")
@@ -196,13 +204,46 @@ class Studio(private val context: Context) {
 
     fun setScene(scene: Scene) {
         val turn = _facecamTurn.value
-        val s = if (scene.layers.none { it.sourceId == SourceIds.FACECAM && it.rotation != turn }) scene
-                else scene.copy(layers = scene.layers.map { if (it.sourceId == SourceIds.FACECAM) it.copy(rotation = turn) else it })
+        val s = keepLook(if (scene.layers.none { it.sourceId == SourceIds.FACECAM && it.rotation != turn }) scene
+                else scene.copy(layers = scene.layers.map { if (it.sourceId == SourceIds.FACECAM) it.copy(rotation = turn) else it }))
         if (s.id != _scene.value.id) shapeSeen = 0f
+        // the face finder is only loaded once someone turns a face effect on
+        if (compositor.faceFinder == null && s.layers.any { !it.beauty.isNone }) compositor.faceFinder = MlKitFaceFinder()
         _scene.value = s
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))
         if (s.layer(CHAT_LAYER)?.box != chatBox) refreshChatOverlay()
+    }
+
+    /**
+     * The facecam's frame and face effects stay on when a ready-made layout is picked or the app is
+     * opened again. A layout the user saved keeps the look it was saved with.
+     */
+    private fun keepLook(s: Scene): Scene {
+        val cam = s.layers.firstOrNull { it.sourceId == SourceIds.FACECAM } ?: return s
+        if (s.id != _scene.value.id && !s.id.startsWith("saved-") && cam.frame == FacecamFrame() && cam.beauty.isNone) {
+            val (f, b) = look
+            return if (f == FacecamFrame() && b.isNone) s else s.update(cam.id) { it.copy(frame = f, beauty = b) }
+        }
+        val now = cam.frame to cam.beauty
+        if (now != look) {
+            look = now
+            prefs.edit().putString("look", SceneStore.putLook(JSONObject(), now.first, now.second).toString()).apply()
+        }
+        return s
+    }
+
+    private var look: Pair<FacecamFrame, Beauty> = runCatching {
+        JSONObject(prefs.getString("look", null) ?: "{}").let { SceneStore.frameFrom(it) to SceneStore.beautyFrom(it) }
+    }.getOrDefault(FacecamFrame() to Beauty.NONE)
+
+    /** The look from last time, on the layout the app opens with. */
+    private fun restoreLook() {
+        val (f, b) = look
+        if (f == FacecamFrame() && b.isNone) return
+        _scene.value.layers.firstOrNull { it.sourceId == SourceIds.FACECAM && it.frame == FacecamFrame() && it.beauty.isNone }?.let { cam ->
+            updateLayer(cam.id) { it.copy(frame = f, beauty = b) }
+        }
     }
 
     // ------------------------------------------------------------------ game shape
@@ -235,6 +276,35 @@ class Studio(private val context: Context) {
     /** True once the game picture's shape is known, so the match button can work. */
     fun gameShapeKnown() = compositor.pictureAspect(SourceIds.GAME, false) != null
 
+    // ------------------------------------------------------------------ face effects
+
+    private val beautyTuner = app.halostudio.core.BeautyTuner(
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).isLowRamDevice || Runtime.getRuntime().availableProcessors() < 6)
+
+    /** Once a second: a hot or busy phone gets the lighter face effect, so the stream stays smooth. */
+    private val beautyWatch = object : Runnable {
+        override fun run() {
+            if (!started) return
+            main.postDelayed(this, 1000)
+            if (_scene.value.layers.none { !it.beauty.isNone }) return
+            beautyTuner.second(compositor.stats.value.lateTicks, _format.value.fps, isHot())
+            compositor.beautyLight = beautyTuner.light
+        }
+    }
+
+    private fun isHot() = Build.VERSION.SDK_INT >= 29 && runCatching {
+        (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_SEVERE
+    }.getOrDefault(false)
+
+    /** What the face effect is doing, in words; empty when there is nothing to say. */
+    fun beautyNote(): String = when {
+        compositor.beautyError != null -> "This phone's graphics chip can't run the face effects. The facecam filters below still work."
+        !_cameraOn.value -> "Turn the camera on to see the effect."
+        !compositor.faceSeen -> "Looking for your face. Face the camera in good light."
+        beautyTuner.light -> "Using the lighter effect to keep the stream smooth on this phone."
+        else -> ""
+    }
+
     // ------------------------------------------------------------------ voice delay
 
     /**
@@ -249,6 +319,7 @@ class Studio(private val context: Context) {
     fun defaultVoiceDelay(input: GameInput) = when (input) {
         GameInput.AIRPLAY -> 200
         GameInput.ANDROID -> 150
+        GameInput.USB_PHONE -> 120
         GameInput.HDMI -> 60
         GameInput.SCREEN, GameInput.NONE -> 0
     }
@@ -303,9 +374,10 @@ class Studio(private val context: Context) {
         if (_speakerMode.value) return SoundCheck(true, "Speaker mode is on, so the mic brings the game. Check that the Microphone bar moves with the game.")
         val now = System.currentTimeMillis()
         if (mixer.channels.value.any { it.id != "mic" && it.level > 0.002f }) lastGameLoud = now
-        if (input == GameInput.ANDROID) lastGameLoud = maxOf(lastGameLoud, mirror.lastLoudMs)
+        val phone = when (input) { GameInput.ANDROID -> mirror; GameInput.USB_PHONE -> usbPhone; else -> null }
+        if (phone != null) lastGameLoud = maxOf(lastGameLoud, phone.lastLoudMs)
         if (now - lastGameLoud < 6000) return SoundCheck(true, "Game sound is arriving.")
-        return SoundCheck(false, when (if (input == GameInput.ANDROID) mirror.soundNote else "") {
+        return SoundCheck(false, when (phone?.soundNote.orEmpty()) {
             "off" -> "\"Send game sound\" is turned off on the game phone. Turn it on there and send again."
             "old" -> "The game phone has Android 9 or older, which can't share game sound. Use Speaker mode below."
             "permission" -> "The game phone didn't allow the Microphone permission, which Android needs to share game sound. Allow it there and send again."
@@ -393,6 +465,18 @@ class Studio(private val context: Context) {
         _facecamPhoto.value = true
     }
 
+    private val _facecamFrame = MutableStateFlow(File(context.filesDir, "facecam-frame.png").exists())
+    /** True when the user has chosen a frame picture of their own. */
+    val facecamFrame: StateFlow<Boolean> = _facecamFrame
+
+    fun setFacecamFrame(uri: Uri): Boolean {
+        val bmp = decode(uri) ?: return false
+        compositor.setImage(SourceIds.FACECAM_FRAME, bmp)
+        runCatching { File(context.filesDir, "facecam-frame.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        _facecamFrame.value = true
+        return true
+    }
+
     private val _cameraOn = MutableStateFlow(true)
     val cameraOn: StateFlow<Boolean> = _cameraOn
 
@@ -476,7 +560,8 @@ class Studio(private val context: Context) {
         File(context.filesDir, "facecam-bg.png").delete()   // left over from build 11's background swap
         val p = File(context.filesDir, "facecam-photo.png")
         if (p.exists()) android.graphics.BitmapFactory.decodeFile(p.path)?.let { compositor.setImage(SourceIds.FACECAM_PHOTO, it) }
-
+        val own = File(context.filesDir, "facecam-frame.png")
+        if (own.exists()) android.graphics.BitmapFactory.decodeFile(own.path)?.let { compositor.setImage(SourceIds.FACECAM_FRAME, it) }
     }
 
     private fun decode(uri: Uri): Bitmap? = if (Build.VERSION.SDK_INT < 28) decodeLegacy(uri) else runCatching {

@@ -24,6 +24,11 @@ import app.halostudio.core.Scene
 import app.halostudio.core.Shape
 import app.halostudio.core.SourceIds
 import app.halostudio.core.TextStyle
+import app.halostudio.core.Beauty
+import app.halostudio.core.FaceFinder
+import app.halostudio.core.FaceMap
+import app.halostudio.core.FacecamFrame
+import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.ConcurrentHashMap
@@ -176,6 +181,7 @@ class Compositor {
             egl.makeCurrent()
             egl.destroy(encoderSurface); egl.destroy(previewSurface)
             oesProgram?.release(); bitmapProgram?.release()
+            releaseLook()
             if (probeFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(probeFbo), 0)
             if (probeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(probeTex), 0)
             if (probePbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(probePbo), 0)
@@ -231,6 +237,7 @@ class Compositor {
         // (even with no output attached, so producers such as MediaCodec never stall)
         egl.makeCurrent()
         sinks.values.forEach { it.latch() }
+        updateBeauty()
         updateRings()
         val s = scene ?: return
         val f = format
@@ -281,14 +288,21 @@ class Compositor {
                         // held back (voice delay): an earlier frame from the studio's own buffer
                         drawPicture(layer, bitmapProgram, ringTex, identity, sink.contentW, sink.contentH, w, h, scale, sink.trim,
                             flipY = true)
+                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale)
+                    } else if (layer.visible && sink != null && sink.hasFrame && layer.sourceId == SourceIds.FACECAM && beautyTexture != 0) {
+                        drawPicture(layer, bitmapProgram, beautyTexture, identity, sink.contentW, sink.contentH, w, h, scale, sink.trim,
+                            flipY = true)
+                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale)
                     } else if (layer.visible && sink != null && sink.hasFrame) {
                         drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim)
+                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale)
                     } else if (layer.sourceId == SourceIds.FACECAM) {
                         // facecam hidden or camera off: show the chosen photo in the same box and shape
                         val photo = images[SourceIds.FACECAM_PHOTO] ?: continue
                         val asPhoto = layer.copy(crop = NRect.FULL, zoom = 1f, panX = 0f, panY = 0f, rotation = 0,
                             mirror = false, filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false)
                         drawPicture(asPhoto, bitmapProgram, photo.texture, identity, photo.width, photo.height, w, h, scale, null)
+                        drawLook(asPhoto, photo.width, photo.height, w, h, scale)
                     }
                 }
                 LayerKind.IMAGE -> {
@@ -346,6 +360,197 @@ class Compositor {
     private fun within(outer: NRect, inner: NRect) = NRect(
         outer.left + inner.left * outer.width, outer.top + inner.top * outer.height,
         outer.left + inner.right * outer.width, outer.top + inner.bottom * outer.height)
+
+    // ------------------------------------------------------------------ facecam frame and name tag
+
+    private var frameProgram: FrameProgram? = null
+    private var frameFailed = false
+    private val tags = HashMap<String, Pair<String, GlImage>>()   // GL thread only
+
+    /** The frame and name tag of a facecam, on top of its picture and exactly as large. */
+    private fun drawLook(layer: Layer, srcW: Int, srcH: Int, w: Int, h: Int, scale: Float) {
+        val f = layer.frame
+        if (f.isNone) return
+        val barred = layer.fit == FitMode.FIT && layer.blurBars
+        val box = Geometry.plan(if (barred) layer.copy(fit = FitMode.FILL) else layer, srcW, srcH, w, h)
+        val round = radius(layer, box, scale)
+        if (f.style == FrameStyle.CUSTOM) {
+            images[SourceIds.FACECAM_FRAME]?.let {
+                bitmapProgram?.draw(it.texture, identity, box.copy(u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f), 0, w, h, 0f, 0f, 0, layer.opacity)
+            }
+        } else if (f.style != FrameStyle.NONE && !frameFailed) {
+            val p = frameProgram ?: runCatching { FrameProgram() }.onFailure {
+                frameFailed = true
+                Trail.mark("Compositor: frames failed: ${it.message}")
+            }.getOrNull()?.also { frameProgram = it }
+            p?.draw(f, box, round, w, h, layer.opacity, (SystemClock.uptimeMillis() % 60_000L) / 1000f)
+        }
+        if (f.showsTag) {
+            val side = min(box.width, box.height)
+            // whole steps of 2 px, so dragging the facecam doesn't redraw the tag for every pixel
+            val th = ((side * 0.15f).coerceIn(18f * scale + 4f, 92f * scale) / 2f).toInt() * 2
+            val room = (box.width * 0.92f / 8f).toInt() * 8
+            val key = "${f.style} ${f.color} $th $room ${f.tag}"
+            var t = tags[layer.id]
+            if (t == null || t.first != key) {
+                t?.second?.delete()
+                val bmp = TagRenderer.render(f, th, room)
+                t = key to GlImage.upload(bmp)
+                bmp.recycle()
+                tags[layer.id] = t
+            }
+            val img = t.second
+            val x = (box.x0 + box.x1 - img.width) / 2f
+            // sits on the bottom edge, and never leaves the canvas
+            val y = min(box.y1 - img.height * 0.6f, h - img.height - 2f * scale)
+            bitmapProgram?.draw(img.texture, identity, DrawPlan(x, y, x + img.width, y + img.height, 0f, 0f, 1f, 1f), 0, w, h, 0f, 0f, 0, layer.opacity)
+        }
+    }
+
+    // ------------------------------------------------------------------ face effects
+
+    /** Finds the face for the face effects; without one they stay off. */
+    @Volatile var faceFinder: FaceFinder? = null
+    /** Fewer steps for weak or hot phones. */
+    @Volatile var beautyLight = false
+    /** Set when this phone's graphics driver refused the face effect. */
+    @Volatile var beautyError: String? = null; private set
+    /** True while a face is being followed. */
+    @Volatile var faceSeen = false; private set
+
+    private var beautyProgram: BeautyProgram? = null
+    private var beautyTarget: GlUtil.Target? = null
+    /** The facecam with its face effects for this tick, or 0 when it is shown as it is. */
+    private var beautyTexture = 0
+    private var beautyFor: List<Any?>? = null
+    private var faceStrength = 0f
+
+    @Volatile private var face: FaceMap? = null
+    @Volatile private var faceAt = 0L
+    @Volatile private var finding = false
+    private var lookTarget: GlUtil.Target? = null
+    private var lookPbo = 0
+    private var lookPending = 0      // 0 = nothing, otherwise ticks since the copy was asked for
+    private var lookNext = 0L
+    private var lookBitmap: Bitmap? = null
+    private var lookBuffer: ByteBuffer? = null
+
+    private fun updateBeauty() {
+        beautyTexture = 0
+        val layer = scene?.layers?.firstOrNull { it.sourceId == SourceIds.FACECAM && it.kind == LayerKind.VIDEO && it.visible }
+        val b = layer?.beauty ?: Beauty.NONE
+        val sink = sinks[SourceIds.FACECAM]
+        if (layer == null || b.isNone || beautyError != null || sink == null || !sink.hasFrame || sink.contentW <= 0 || sink.contentH <= 0) {
+            if (beautyTarget != null) { beautyTarget?.release(); beautyTarget = null; beautyFor = null }
+            face = null; faceSeen = false; faceStrength = 0f
+            return
+        }
+        try {
+            look(sink, layer.rotation)
+            val now = SystemClock.uptimeMillis()
+            val f = face
+            val seen = f != null && now - faceAt < 600
+            faceSeen = seen
+            faceStrength = (faceStrength + if (seen) 0.12f else -0.12f).coerceIn(0f, 1f)
+            if (f == null || faceStrength <= 0f) { if (!seen) face = null; return }
+            val k = min(1f, 1080f / min(sink.contentW, sink.contentH))
+            val w = (sink.contentW * k).toInt() and 1.inv()
+            val h = (sink.contentH * k).toInt() and 1.inv()
+            var t = beautyTarget
+            if (t == null || t.w != w || t.h != h) { t?.release(); t = GlUtil.Target(w, h); beautyTarget = t; beautyFor = null }
+            // the camera gives fewer pictures than a 60 fps stream asks for: don't work twice on the same one
+            val key = listOf(sink.frameId, f, b, faceStrength, beautyLight, layer.rotation)
+            if (key != beautyFor) {
+                val p = beautyProgram ?: BeautyProgram().also { beautyProgram = it }
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t.fbo)
+                GLES30.glViewport(0, 0, w, h)
+                GLES30.glDisable(GLES30.GL_BLEND)
+                p.draw(sink.texture, sink.matrix, f.stored(layer.rotation, w.toFloat(), h.toFloat()), b, faceStrength, beautyLight, w, h)
+                beautyFor = key
+            }
+            beautyTexture = t.texture
+        } catch (e: Throwable) {
+            beautyError = e.message ?: e.toString()
+            Trail.mark("Compositor: face effects failed: $beautyError")
+            Log.e(TAG, "face effects", e)
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        }
+    }
+
+    /**
+     * About 12 times a second (6 in the light setting) copies the facecam into a small upright picture
+     * for the face finder. The copy is read a tick later, so the render loop never waits for it.
+     */
+    private fun look(sink: Sink, turn: Int) {
+        val finder = faceFinder ?: return
+        val now = SystemClock.uptimeMillis()
+        val lt = lookTarget
+        if (lookPending > 0 && lt != null) {
+            if (++lookPending < 3) return
+            lookPending = 0
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, lookPbo)
+            val mapped = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, lt.w * lt.h * 4, GLES30.GL_MAP_READ_BIT) as? ByteBuffer
+            if (mapped != null) { give(finder, mapped, lt.w, lt.h); GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER) }
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            return
+        }
+        if (finding || now < lookNext) return
+        lookNext = now + if (beautyLight) 160 else 80
+        val side = turn % 180 != 0
+        val pw = if (side) sink.contentH else sink.contentW
+        val ph = if (side) sink.contentW else sink.contentH
+        val k = 400f / max(pw, ph)
+        val w = max(16, (pw * k).toInt() and 3.inv()); val h = max(16, (ph * k).toInt() and 3.inv())
+        var t = lt
+        if (t == null || t.w != w || t.h != h) {
+            t?.release(); t = GlUtil.Target(w, h); lookTarget = t
+            if (lookPbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(lookPbo), 0)
+            val id = IntArray(1); GLES30.glGenBuffers(1, id, 0); lookPbo = id[0]
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, lookPbo)
+            GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, w * h * 4, null, GLES30.GL_STREAM_READ)
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            lookBuffer = null
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t.fbo)
+        GLES30.glViewport(0, 0, w, h)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        // drawn upside down on purpose: rows are read back from the bottom, so the picture comes out upright
+        oesProgram?.draw(sink.texture, sink.matrix, DrawPlan(0f, 0f, w.toFloat(), h.toFloat(), 0f, 1f, 1f, 0f), turn, w, h, 0f, 0f, 0, 1f)
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, lookPbo)
+            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, 0)
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            lookPending = 1
+        } else {
+            val d = lookBuffer ?: ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder()).also { lookBuffer = it }
+            d.rewind()
+            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, d)
+            give(finder, d, w, h)
+        }
+    }
+
+    private fun give(finder: FaceFinder, pixels: ByteBuffer, w: Int, h: Int) {
+        var bmp = lookBitmap
+        if (bmp == null || bmp.width != w || bmp.height != h) { bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); lookBitmap = bmp }
+        pixels.rewind()
+        bmp.copyPixelsFromBuffer(pixels)
+        finding = true
+        finder.find(bmp) { f ->
+            if (f != null) { face = f.after(face); faceAt = SystemClock.uptimeMillis() }
+            finding = false
+        }
+    }
+
+    private fun releaseLook() {
+        frameProgram?.release(); frameProgram = null
+        beautyProgram?.release(); beautyProgram = null
+        beautyTarget?.release(); beautyTarget = null; beautyTexture = 0
+        lookTarget?.release(); lookTarget = null
+        if (lookPbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(lookPbo), 0)
+        lookPbo = 0
+        tags.values.forEach { it.second.delete() }; tags.clear()
+    }
 
     // ------------------------------------------------------------------ voice delay (video side)
 
@@ -415,7 +620,9 @@ class Compositor {
             GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, r.tex[r.head], 0)
             GLES30.glViewport(0, 0, w, h)
             GLES30.glDisable(GLES30.GL_BLEND)
-            prog.draw(sink.texture, sink.matrix, DrawPlan(0f, 0f, w.toFloat(), h.toFloat(), 0f, 0f, 1f, 1f), 0, w, h, 0f, 0f, 0, 1f)
+            val whole = DrawPlan(0f, 0f, w.toFloat(), h.toFloat(), 0f, 0f, 1f, 1f)
+            if (id == SourceIds.FACECAM && beautyTexture != 0) bitmapProgram?.draw(beautyTexture, identity, whole, 0, w, h, 0f, 0f, 0, 1f, flipY = true)
+            else prog.draw(sink.texture, sink.matrix, whole, 0, w, h, 0f, 0f, 0, 1f)
             r.filled = min(r.filled + 1, r.count)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         }
@@ -584,6 +791,8 @@ class Compositor {
         @Volatile var contentW = 0; private set
         @Volatile var contentH = 0; private set
         @Volatile var hasFrame = false; private set
+        /** Goes up with every new picture. */
+        var frameId = 0L; private set
         @Volatile private var pending = 0
         @Volatile private var arrived = 0
         @Volatile private var windowStart = SystemClock.uptimeMillis()
@@ -630,6 +839,7 @@ class Compositor {
             while (n-- > 0) {
                 try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return }
                 st.getTransformMatrix(matrix)
+                frameId++
                 hasFrame = true
             }
         }

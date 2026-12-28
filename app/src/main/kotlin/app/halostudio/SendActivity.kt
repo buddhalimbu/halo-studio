@@ -49,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import app.halostudio.capture.mirror.MirrorProtocol
 import app.halostudio.Studio.Companion.studio
 import app.halostudio.capture.mirror.MirrorSender
+import app.halostudio.capture.mirror.PairCode
 import app.halostudio.capture.mirror.SendLevel
+import app.halostudio.capture.mirror.UsbCable
+import app.halostudio.ui.QrScanner
 import app.halostudio.ui.LiveRed
 import app.halostudio.ui.StudioTheme
 import kotlinx.coroutines.delay
@@ -78,6 +81,30 @@ class SendActivity : ComponentActivity() {
         if (r.resultCode == RESULT_OK && data != null) freePhone()
         if (r.resultCode == RESULT_OK && data != null) ScreenSendService.start(this, r.resultCode, data, p.host, p.port, p.settings)
         pending = null
+    }
+
+    private var scanning by mutableStateOf(false)
+    private var note by mutableStateOf("")
+
+    private val askCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) { freePhone(); scanning = true } else note = "Allow the camera to scan the code, or pick the phone from the list."
+    }
+
+    /** The studio rests first, because many phones can't run the front and back camera together. */
+    private fun scan() {
+        note = ""
+        if (studio().isBroadcasting) { note = "End the stream on this phone first."; return }
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) askCamera.launch(Manifest.permission.CAMERA)
+        else { freePhone(); scanning = true }
+    }
+
+    private fun scanned(text: String, s: MirrorSender.Settings) {
+        if (!scanning) return
+        val code = PairCode.parse(text)
+        if (code == null) { note = "That isn't a Sajilo Live code. Open the code on the streaming phone: Sources, Phone (Wi-Fi), Show QR code."; return }
+        val to = code.best(PairCode.mine()) ?: return
+        scanning = false; note = ""
+        begin(to.host, to.port, s)
     }
 
     private val askSound = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askScreen() }
@@ -195,6 +222,8 @@ class SendActivity : ComponentActivity() {
         val sending = state.phase == MirrorSender.Phase.CONNECTING || state.phase == MirrorSender.Phase.SENDING ||
             state.phase == MirrorSender.Phase.RETRYING
         fun settings() = MirrorSender.Settings(picked ?: auto, sound)
+        var cable by remember { mutableStateOf(UsbCable.studio(this@SendActivity)) }
+        LaunchedEffect(Unit) { while (true) { delay(1000); cable = UsbCable.studio(this@SendActivity) } }
 
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -244,6 +273,20 @@ class SendActivity : ComponentActivity() {
                 } else Text("Game sound needs Android 10 or newer on this phone; the picture still works.",
                     style = MaterialTheme.typography.bodySmall)
                 quiet?.let { Text(it, color = LiveRed, style = MaterialTheme.typography.bodySmall) }
+                if (note.isNotEmpty()) Text(note, color = LiveRed, style = MaterialTheme.typography.bodySmall)
+                Text("Quick connect", style = MaterialTheme.typography.labelLarge)
+                if (scanning) {
+                    Text("Point the camera at the QR code on the streaming phone.", style = MaterialTheme.typography.bodySmall)
+                    QrScanner(onText = { scanned(it, settings()) }, onProblem = { scanning = false; note = it })
+                    OutlinedButton(onClick = { scanning = false }, modifier = Modifier.fillMaxWidth()) { Text("Cancel scanning") }
+                } else OutlinedButton(onClick = { scan() }, modifier = Modifier.fillMaxWidth()) { Text("Scan QR code") }
+                val c = cable
+                if (c == null) Text("USB cable: pick \"Phone (USB cable)\" on the streaming phone, then connect both phones. A send button shows here.",
+                    style = MaterialTheme.typography.bodySmall)
+                else Button(onClick = {
+                    if (UsbCable.allowed(this@SendActivity, c)) begin(MirrorSender.CABLE, 0, settings())
+                    else { UsbCable.askFor(this@SendActivity, c); note = "Allow the USB connection, then tap the button again." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Send through the USB cable") }
                 Text("Studios on this Wi-Fi", style = MaterialTheme.typography.labelLarge)
                 if (studios.isEmpty()) Text("Looking... Make sure Sajilo Live is open on the other phone with \"Phone (Wi-Fi)\" picked.",
                     style = MaterialTheme.typography.bodySmall)

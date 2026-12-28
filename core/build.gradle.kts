@@ -14,4 +14,5 @@ android {
 
 dependencies {
     api(libs.kotlinx.coroutines)
+    testImplementation("junit:junit:4.13.2")
 }

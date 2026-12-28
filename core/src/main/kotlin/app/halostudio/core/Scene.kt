@@ -125,6 +125,10 @@ data class Layer(
     val fillAmount: Float = 0f,
     /** Video only: the box's height follows the picture's real shape whenever the source changes. */
     val matchShape: Boolean = false,
+    /** Facecam only: a frame and name tag drawn as part of the layer. */
+    val frame: FacecamFrame = FacecamFrame(),
+    /** Facecam only: effects that follow the face. */
+    val beauty: Beauty = Beauty.NONE,
 )
 
 /** Layers draw in list order: first = bottom. */

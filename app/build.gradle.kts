@@ -9,11 +9,12 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "app.halostudio"
+        // its own id, so it installs beside 0.6.0 instead of replacing it
+        applicationId = "app.halostudio.beta"
         minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 23
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.6.0"
+        versionCode = 11
+        versionName = "0.7.0"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         // real phones only (x86_64 is for emulators): a smaller download
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -70,6 +71,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines)
+    implementation(libs.mlkit.face)
+    implementation(libs.zxing.core)
+    testImplementation("junit:junit:4.13.2")
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)

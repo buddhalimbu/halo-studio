@@ -1,7 +1,8 @@
-name: Build APK
+name: Build APK 0.7
 
 on:
   push:
+    branches: [android-0.7]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +52,7 @@ jobs:
         run: ./gradlew assembleRelease --continue --stacktrace
 
       - name: Test the quality steps
-        run: ./gradlew :capture:testDebugUnitTest
+        run: ./gradlew :core:testDebugUnitTest :capture:testDebugUnitTest
 
       - name: Check API levels used without a version check
         continue-on-error: true
@@ -107,9 +108,9 @@ jobs:
         run: |
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
-            --target "${{ github.sha }}" \
-            --title "Sajilo Live ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
-            --notes "Optimised APK, signed with the same fixed key as earlier builds so it installs over them. Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
+            --prerelease --target "${{ github.sha }}" \
+            --title "Sajilo Live Beta ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
+            --notes "Optimised APK, it installs beside 0.6.0 as "Sajilo Live Beta". Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
 
   # Installs the APK on a virtual Android phone, plays the other phone's part and takes pictures.
   check:
@@ -137,8 +138,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated
           script: bash -c 'set -o pipefail; python3 -u .github/check/android.py apk/*.apk 2>&1 | tee out/check.log'
-      # The newest APK, the pictures and the log are kept on the "apk" branch.
-      - name: Save results to the apk branch
+      # The newest APK, the pictures and the log are kept on the "apk-0.7" branch.
+      - name: Save results to the apk-0.7 branch
         if: always()
         env: { TOKEN: '${{ github.token }}' }
         run: |
@@ -146,6 +147,6 @@ jobs:
           for f in *-[0-9]*.h264; do ffmpeg -loglevel error -y -sseof -1 -i "$f" -frames:v 1 "screens/received-${f%.h264}.png" || ffmpeg -loglevel error -y -i "$f" -vf "select=gte(n\\,20)" -frames:v 1 "screens/received-${f%.h264}.png" || true; done
           rm -f *.h264 *.pcm
           printf "# Sajilo Live for Android\n\nFrom commit %s, check: ${{ job.status }}.\n" "${GITHUB_SHA::7}" > README.md
-          git init -q -b apk; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git init -q -b apk-0.7; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add . && git commit -qm "Android build from ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-0.7
