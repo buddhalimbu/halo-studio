@@ -66,6 +66,8 @@ if tap("Layer", must=False):
     if tap("Neon lights", 6):
         shot("layer-lights"); tap("Energy", must=False); shot("layer-energy"); say()
         if tap("Move in from the edge", 3): time.sleep(1); shot("moved-in")
+        sh("input swipe 500 1200 500 2000 300"); time.sleep(1)
+        if find("Nepal Pride") and tap("None") and tap("Nepal Pride"): time.sleep(2); shot("picked-nepal")   # must be whole, both flags showing
         alive("frame controls")
 trail = adb("logcat", "-d", "-v", "time")
 for l in sorted(set(re.findall("(?:glowing frames failed|(?:LIGHTS|ENERGY|NEPAL|DRAGON) failed)[^\\n]{0,300}", trail))): print("FRAME:", l); fails.append("a glowing frame failed")

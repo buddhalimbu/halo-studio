@@ -327,13 +327,16 @@ private fun FrameControls(l: Layer, studio: Studio, onShape: (Shape) -> Unit, on
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { if (studio.setFacecamFrame(it)) onChange(l.frame.copy(style = FrameStyle.CUSTOM)) }
     }
+    val fmt by studio.format.collectAsState()
+    // a frame that shines outside the facecam needs a little room, so nothing of it is cut off
+    fun choose(n: FacecamFrame) { onChange(n); if (n.style.wide && n.style != f.style && !l.locked) onBox(n.movedIn(l.box, fmt.width, fmt.height)) }
     Label("Facecam frame")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // the newest first, right after "None"
         FrameStyle.entries.sortedBy { if (it == FrameStyle.NONE) 0 else if (it.wide) 1 else if (it == FrameStyle.CUSTOM) 3 else 2 }.forEach { s ->
             FilterChip(f.style == s, {
                 if (s == FrameStyle.CUSTOM && !hasOwn) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                else FrameLook.all.firstOrNull { it.style == s }.let { first -> onChange(if (first != null && !f.style.raced) first.on(f) else f.copy(style = s)) }
+                else FrameLook.all.firstOrNull { it.style == s }.let { first -> choose(if (first != null && !f.style.raced) first.on(f) else f.copy(style = s)) }
             }, label = { Text(s.label) })
         }
     }
@@ -368,7 +371,6 @@ private fun FrameControls(l: Layer, studio: Studio, onShape: (Shape) -> Unit, on
         Switch(f.dots, { onChange(f.copy(dots = it)) })
     }
     if (f.style.wide) {
-        val fmt by studio.format.collectAsState()
         OutlinedButton(onClick = { onBox(f.movedIn(l.box, fmt.width, fmt.height)) }) { Text("Move in from the edge") }
         Text("Use this when part of the frame is cut off at the side of the screen.", style = MaterialTheme.typography.bodySmall)
     }
