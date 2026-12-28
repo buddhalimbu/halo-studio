@@ -110,7 +110,7 @@ jobs:
           gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
             --prerelease --target "${{ github.sha }}" \
             --title "Sajilo Live Beta ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
-            --notes "Optimised APK, it installs beside 0.6.0 as "Sajilo Live Beta". Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
+            --notes "Optimised APK, it installs beside 0.6.0 as Sajilo Live Beta. Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
 
   # Installs the APK on a virtual Android phone, plays the other phone's part and takes pictures.
   check:
