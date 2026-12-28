@@ -20,7 +20,7 @@ android {
                 arguments += "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
             }
         }
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += ((findProperty("halo.abis") as String?)?.split(",") ?: listOf("arm64-v8a", "armeabi-v7a")) }
     }
 
     externalNativeBuild {

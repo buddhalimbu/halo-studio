@@ -360,6 +360,8 @@ private fun BeautyControls(l: Layer, studio: Studio, onChange: (Beauty) -> Unit)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Beauty.presets.forEach { (name, p) -> FilterChip(b == p, { onChange(p) }, label = { Text(name) }) }
     }
+    if (b.isNone && studio.beautyStopped) Text("Face beauty closed the app last time, so it was turned off. If that happens again, this phone can't run it. " +
+        "The facecam filters below still work.", style = MaterialTheme.typography.bodySmall)
     if (!b.isNone) {
         var note by remember { mutableStateOf("") }
         LaunchedEffect(Unit) { while (true) { note = studio.beautyNote(); delay(1000) } }

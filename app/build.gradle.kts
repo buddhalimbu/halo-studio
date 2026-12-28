@@ -17,7 +17,7 @@ android {
         versionName = "0.7.0"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         // real phones only (x86_64 is for emulators): a smaller download
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += ((findProperty("halo.abis") as String?)?.split(",") ?: listOf("arm64-v8a", "armeabi-v7a")) }
     }
 
     signingConfigs {

@@ -209,7 +209,7 @@ class Studio(private val context: Context) {
         if (s.id != _scene.value.id) shapeSeen = 0f
         // the face finder is only loaded once someone turns a face effect on
         if (compositor.faceFinder == null && s.layers.any { !it.beauty.isNone }) compositor.faceFinder =
-            MlKitFaceFinder(File(context.filesDir, "check-face.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) })
+            MlKitFaceFinder(File(context.filesDir, "check-face.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path) }, faceTrying)
         _scene.value = s
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))
@@ -234,8 +234,12 @@ class Studio(private val context: Context) {
         return s
     }
 
+    private val faceTrying get() = File(context.filesDir, "face-trying")
+    /** The app closed itself while it first looked for a face, so the face effects stay off until they're picked again. */
+    val beautyStopped = faceTrying.exists().also { if (it) { faceTrying.delete(); Trail.mark("Face effects turned off: the app closed while starting them") } }
+
     private var look: Pair<FacecamFrame, Beauty> = runCatching {
-        JSONObject(prefs.getString("look", null) ?: "{}").let { SceneStore.frameFrom(it) to SceneStore.beautyFrom(it) }
+        JSONObject(prefs.getString("look", null) ?: "{}").let { SceneStore.frameFrom(it) to (if (beautyStopped) Beauty.NONE else SceneStore.beautyFrom(it)) }
     }.getOrDefault(FacecamFrame() to Beauty.NONE)
 
     /** The look from last time, on the layout the app opens with. */
