@@ -87,6 +87,7 @@ class MirrorSender(
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() { handler.post { finish(Phase.STOPPED, "Screen sharing was stopped on this phone") } }
+        override fun onCapturedContentResize(width: Int, height: Int) { handler.post { followTurn() } }
     }
 
     private val displayListener = object : DisplayManager.DisplayListener {
@@ -94,9 +95,22 @@ class MirrorSender(
         override fun onDisplayRemoved(displayId: Int) {}
         override fun onDisplayChanged(displayId: Int) {
             if (displayId != Display.DEFAULT_DISPLAY) return
-            val (w, h) = size()
-            if (w != curW || h != curH) handler.post { if (running && display != null) startEncoder(w, h) }
+            followTurn()
         }
+    }
+
+    /** Starts again in the screen's new shape when it was turned; true if it was. */
+    private fun followTurn(): Boolean {
+        if (!running || display == null) return false
+        val (w, h) = size()
+        if (w == askedW && h == askedH) return false
+        startEncoder(w, h)
+        return true
+    }
+
+    /** A game can turn the screen while this phone is too busy to tell the app, so it also looks by itself. */
+    private val watchTurn = object : Runnable {
+        override fun run() { if (running) { followTurn(); handler.postDelayed(this, 400) } }
     }
 
     fun start() {
@@ -104,6 +118,7 @@ class MirrorSender(
         dm.registerDisplayListener(displayListener, handler)
         handler.post { connect() }
         handler.postDelayed(everySecond, 1000)
+        handler.postDelayed(watchTurn, 1000)
     }
 
     /** Heat, Wi-Fi and sound are looked at once a second. */
@@ -249,9 +264,7 @@ class MirrorSender(
     private val settle = Runnable {
         val d = display
         if (running && d != null) {
-            val (w, h) = size()
-            if (w != askedW || h != askedH) startEncoder(w, h)
-            else {
+            if (!followTurn()) {
                 val m = DisplayMetrics()
                 @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
                 nudge = 1 - nudge   // the density doesn't change the picture, but a new value makes Android measure again
