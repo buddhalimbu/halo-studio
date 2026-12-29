@@ -36,7 +36,7 @@ try:
             assert csd and (d[:4] == b"\0\0\0\1" or d[:3] == b"\0\0\1")
             if first_after_config: assert flags & 1, "first picture isn't a full one"; first_after_config = False
             assert t >= last, "time went backwards"; last = t
-            frames += 1; keys += flags & 1; piece.write(d); per[int(time.time() - start) // 5] = per.get(int(time.time() - start) // 5, 0) + len(d)
+            open(f"{name}-{part}.txt", "a").write(f"{time.time():.2f}\n"); frames += 1; keys += flags & 1; piece.write(d); per[int(time.time() - start) // 5] = per.get(int(time.time() - start) // 5, 0) + len(d)
         elif kind == 3: sound += n; audio.write(d)
         elif kind == 4: log("bye"); break
         elif kind == 5: log("info", d.decode())
