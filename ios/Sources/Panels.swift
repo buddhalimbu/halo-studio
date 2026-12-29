@@ -169,6 +169,7 @@ struct LayerPanel: View {
         Head(l.name)
         toggle("Show", l, \.visible)
         toggle("Lock", l, \.locked)
+        if l.source == SourceID.facecam { FullFaceControls(studio: studio) }
         if l.source == SourceID.banner { BannerControls(studio: studio) }
         if l.kind != .text {
             Head("Fit")

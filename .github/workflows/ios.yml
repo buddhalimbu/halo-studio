@@ -33,12 +33,12 @@ jobs:
       - name: Package the .ipa
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
-          zip -qry out/SajiloLive-0.7.3.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+          zip -qry out/SajiloLive-0.7.4.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
       - name: Prepare saving
         run: |
           cat > /tmp/save.sh <<'X'
           cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.3.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.4.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
           rm -rf /tmp/pub && cp -R . /tmp/pub && cd /tmp/pub && rm -f *.h264 *.pcm sending
           git init -q -b ipa-0.7
           git config user.name "github-actions[bot]"
@@ -81,7 +81,7 @@ jobs:
           cp "$APPDATA/Documents/banner.txt" out/; cat out/banner.txt
           cp "$APPDATA/Documents/look.txt" out/; cat out/look.txt; uptime | tee out/uptime.txt
           R=frames-ok; grep -q FAILED out/look.txt && R=frames-failed
-          grep -Eq 'banner.mp4 moving true: kept banner-moving.mp4, [0-9]+ pictures, ([2-9]|1[0-9]) rounds, no' out/banner.txt && grep -Eq 'banner.gif moving true: kept banner-moving.gif, [0-9]+ pictures, ([2-9]|1[0-9]) rounds, no' out/banner.txt && grep -q 'png moving true: kept still, 0 pictures, 0 rounds, no' out/banner.txt && grep -q 'moving false: kept banner-moving.mp4, 0 pictures' out/banner.txt || R=banner-failed; bash /tmp/save.sh $R ${{ matrix.os }}
+          grep -Eq 'banner.mp4 moving true: kept banner-moving.mp4, [0-9]+ pictures, ([2-9]|1[0-9]) rounds, no' out/banner.txt && grep -Eq 'banner.gif moving true: kept banner-moving.gif, [0-9]+ pictures, ([2-9]|1[0-9]) rounds, no' out/banner.txt && grep -Eq 'png moving true: kept still, [0-9]+ pictures, [0-9]+ rounds, no' out/banner.txt && grep -q 'moving false: kept banner-moving.mp4, 0 pictures' out/banner.txt || R=banner-failed; bash /tmp/save.sh $R ${{ matrix.os }}
           test $R = frames-ok && test ! -e out/crashed
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
@@ -117,6 +117,13 @@ jobs:
             open_app $set; phone 30; shot "$(printf %02d $i)-$(echo $set | tr ' =' '--')"; wait $PHONE || true; i=$((i+1))
           done
           open_app TAB=6; sleep 6; shot 17-about
+          rm -f "$APPDATA/Documents/full.txt"
+          for f in screen framed side; do
+            open_app TAB=1 PRESET=1 SELECT=facecam FRAME=f2 FULL=$f WAIT=1; phone 50; sleep 9; shot 19-full-$f; sleep 17; shot 19-full-$f-after; wait $PHONE || true
+          done
+          open_app TAB=1 PRESET=4 SELECT=facecam FRAME=f2 FULL=side WAIT=1; phone 50; sleep 9; shot 19-full-portrait; wait $PHONE || true
+          open_app TAB=3 PRESET=0 FULL=screen GAME=1; sleep 14; shot 19-full-before-game; phone 24; sleep 6; shot 19-full-game-came; wait $PHONE || true
+          cp "$APPDATA/Documents/full.txt" out/ || true; cat out/full.txt || true
           # Goes live to two servers at once and records, then looks at what arrived.
           for p in 1935 1936; do
             ffmpeg -loglevel info -listen 1 -i rtmp://127.0.0.1:$p/live/test -t 10 -c copy out/received-$p.mp4 < /dev/null > out/server-$p.log 2>&1 &
@@ -146,7 +153,7 @@ jobs:
           rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
           uptime; rm -f out/phone.h264 out/sending
-          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt
+          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt && test "$(grep -c 'self test ok, back after .* closed true' out/full.txt)" = 5 && test "$(grep -v game out/full.txt | grep -c 'back after 1[45678] s of 15.*layout same')" = 4 && grep game out/full.txt | grep -Eq 'back after [1-5]?[0-9] s of 300'
       # The newest .ipa, the pictures and the build log are kept on the "ipa-0.7" branch.
       - name: Save results to the ipa-0.7 branch
         if: always()

@@ -67,7 +67,7 @@ struct StudioView: View {
 
     private var header: some View {
         HStack {
-            Text("Sajilo Live Beta").font(.system(size: 18, weight: .bold))
+            if studio.full == nil { Text("Sajilo Live Beta").font(.system(size: 18, weight: .bold)) } else { FullBackButton(studio: studio) }
             Spacer()
             if let s = broadcast.startedAt {
                 TimelineView(.periodic(from: s, by: 1)) { t in
@@ -159,7 +159,7 @@ struct PreviewEditor: View {
         GeometryReader { g in
             ZStack {
                 PreviewLayer(layer: studio.preview)
-                if let l = studio.scene.layer(studio.selected) {
+                if studio.full == nil, let l = studio.scene.layer(studio.selected) {
                     let r = CGRect(x: l.box.left * g.size.width, y: l.box.top * g.size.height, width: l.box.width * g.size.width, height: l.box.height * g.size.height)
                     Path(r).stroke(Look.red, style: StrokeStyle(lineWidth: 2, dash: l.locked ? [6, 5] : []))
                     if !l.locked {
@@ -171,6 +171,7 @@ struct PreviewEditor: View {
                 }
             }
             .contentShape(Rectangle())
+            .allowsHitTesting(studio.full == nil)   // nothing is moved while the facecam is big
             .gesture(drag(g.size).simultaneously(with: MagnificationGesture()
                 .onChanged { m in
                     guard let l = studio.scene.layer(studio.selected), !l.locked, l.kind != .text else { return }

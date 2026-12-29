@@ -19,6 +19,8 @@ final class Compositor: @unchecked Sendable {
     private var delays: [String: Double] = [:]
     private var copyPools: [String: (Int, Int, OSType, CVPixelBufferPool)] = [:]
     private var scene = Presets.all[0]
+    /// The facecam is big for a while: drawn from `scene`, which itself stays as it is.
+    private var full: FullShow?
 
     private var format = OutputFormat()
     private var timer: DispatchSourceTimer?
@@ -57,6 +59,24 @@ final class Compositor: @unchecked Sendable {
     func clear(_ id: String) { lock.withLock { live[id] = nil } }
     func setDelay(_ id: String, _ seconds: Double) { lock.withLock { delays[id] = seconds; live[id]?.buffers.removeAll() } }
     func set(_ s: StudioScene) { lock.withLock { scene = s } }
+
+    func showFull(_ style: FullStyle, banner: Bool) { lock.withLock { full = FullShow(style: style, banner: banner, since: Self.now) } }
+    func hideFull(atOnce: Bool = false) { lock.withLock { if atOnce { full = nil } else { full?.close(Self.now) } } }
+    /// Open, or still on its way back.
+    var isFull: Bool { lock.withLock { full.map { !$0.closed(Self.now) } ?? false } }
+
+    /// The user's scene, or the same one with a big facecam.
+    private func shown(_ own: StudioScene, _ images: [String: CIImage], _ live: [String: Live]) -> FullFace.View {
+        let now = Self.now
+        guard let f = lock.withLock({ full }) else { return FullFace.View(scene: own) }
+        if f.closed(now) { lock.withLock { if full?.closed(now) == true { full = nil } }; return FullFace.View(scene: own) }
+        var size = images[SourceID.photo]?.extent.size ?? .zero
+        if let b = live[SourceID.facecam]?.buffers.first?.buffer {
+            size = CGSize(width: CVPixelBufferGetWidth(b), height: CVPixelBufferGetHeight(b))
+            if let l = own.layers.first(where: { $0.source == SourceID.facecam }), l.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
+        } else if let i = images[SourceID.facecam] { size = i.extent.size }
+        return FullFace.view(own, f.style, f.amount(now), banner: f.banner, camAspect: size.height > 0 ? size.width / size.height : 0, canvas: format.size.width / format.size.height)
+    }
 
     /// Width / height of a source's picture, without the black borders when `trimmed`.
     func aspect(_ id: String, trimmed: Bool) -> CGFloat? {
@@ -135,7 +155,8 @@ final class Compositor: @unchecked Sendable {
     // MARK: Drawing
 
     private func draw() {
-        let (scene, images, live) = lock.withLock { (self.scene, self.images, self.live) }
+        let (own, images, live) = lock.withLock { (self.scene, self.images, self.live) }
+        let view = shown(own, images, live), scene = view.scene
         var out: CVPixelBuffer?
         guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out) == kCVReturnSuccess, let out else { return }
         let size = format.size, bounds = CGRect(origin: .zero, size: size)
@@ -151,8 +172,10 @@ final class Compositor: @unchecked Sendable {
                     if l.source == SourceID.facecam {
                         top = looked(l, picture(l, image, size), image.extent.size, images, size)
                     } else { top = picture(l, image, size) }
+                    if view.soft > 0, view.softIds.contains(l.id), let i = top { top = softened(i, view.soft) }
                 } else if l.visible, let p = images[l.source] {
                     top = picture(l, p, size)
+                    if view.soft > 0, view.softIds.contains(l.id), let i = top { top = softened(i, view.soft) }
                 } else if l.source == SourceID.facecam, let p = images[SourceID.photo] {
                     // Camera off or hidden: the chosen photo takes its place.
                     var l = l
@@ -212,6 +235,19 @@ final class Compositor: @unchecked Sendable {
         if l.opacity < 1 { e = e.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: l.opacity)]) }
         o = e.composited(over: o)
         return o
+    }
+
+    /// Behind a big facecam: the same picture, blurred and darker.
+    private func softened(_ i: CIImage, _ amount: CGFloat) -> CIImage {
+        let e = i.extent, k = 200 / max(e.width, e.height), small = CGRect(x: 0, y: 0, width: e.width * k, height: e.height * k)
+        guard e.width > 1, e.height > 1, !e.isInfinite else { return i }
+        let v = 0.55 as CGFloat
+        let soft = i.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY).concatenating(CGAffineTransform(scaleX: k, y: k)))
+            .clampedToExtent().applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 4]).cropped(to: small)
+            .transformed(by: CGAffineTransform(scaleX: 1 / k, y: 1 / k).concatenating(CGAffineTransform(translationX: e.minX, y: e.minY))).cropped(to: e)
+            .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: v * amount, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: v * amount, z: 0, w: 0),
+                                                          "inputBVector": CIVector(x: 0, y: 0, z: v * amount, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: amount)])
+        return amount < 1 ? soft.composited(over: i) : soft
     }
 
     /// One layer: its picture in its box, with blurred bars, filter, shape, border and opacity.

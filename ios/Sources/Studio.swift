@@ -45,6 +45,10 @@ final class Studio: ObservableObject {
     /// The switch: off shows its first picture and saves battery.
     @Published var bannerMoving = UserDefaults.standard.object(forKey: "bannerMoving") as? Bool ?? true { didSet { saved.set(bannerMoving, forKey: "bannerMoving"); playBanner() } }
     @Published var bannerNote: String?
+    /// The facecam is big for a while. `scene` stays the user's own layout all the time.
+    @Published private(set) var full: FullNow?
+    @Published var fullSettings = FullSettings.load(.standard) { didSet { fullSettings.save(saved) } }
+    private var fullWatch: Timer?, gameWasWide = false
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
 
@@ -158,6 +162,25 @@ final class Studio: ObservableObject {
             setChatOnStream(true)
             chat.add([ChatMessage(platform: "YouTube", author: "Sita", text: "Namaste dai! Great game", id: "1"), ChatMessage(platform: "Facebook", author: "Ram", text: "Rank push today?", id: "2")], speak: false)
         }
+        if let f = env["SAJILO_FULL"] {
+            // Opens and closes it many times: the layout must be the same afterwards.
+            fullSettings = FullSettings(style: f == "side" ? .side : f == "framed" ? .framed : .screen, seconds: 5, onLive: false, untilGame: env["SAJILO_GAME"] != nil, banner: true)
+            let before = scene; var closed = true
+            for _ in 0..<5 {
+                showFull(); try? await Task.sleep(nanoseconds: 300_000_000); hideFull()
+                try? await Task.sleep(nanoseconds: 1_000_000_000); closed = closed && !compositor.isFull
+            }
+            for _ in 0..<60 where env["SAJILO_WAIT"] != nil && compositor.aspect(SourceID.game, trimmed: false) == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
+            if env["SAJILO_WAIT"] != nil { fullSettings.seconds = 15; try? await Task.sleep(nanoseconds: 4_000_000_000) }
+            if env["SAJILO_GAME"] != nil { fullSettings.seconds = 300 }
+            showFull(); let began = Compositor.now
+            while full != nil, Compositor.now - began < 60 { try? await Task.sleep(nanoseconds: 200_000_000) }
+            let took = Compositor.now - began
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let line = "full \(f)\(env["SAJILO_GAME"] != nil ? " game" : ""): self test \(FullFace.selfTest().isEmpty ? "ok" : "FAILED \(FullFace.selfTest())"), back after \(Int(took.rounded())) s of \(fullSettings.seconds), closed \(closed && !compositor.isFull), layout \(scene == before ? "same" : "CHANGED")\n"
+            let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("full.txt")
+            try? (((try? String(contentsOf: u, encoding: .utf8)) ?? "") + line).write(to: u, atomically: true, encoding: .utf8)
+        }
         if let c = env["SAJILO_COVER"].flatMap(Int.init) { setCover(Cover.allCases[c]) }
         if let u = env["SAJILO_SERVERS"] {
             for _ in 0..<120 where compositor.aspect(SourceID.game, trimmed: false) == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
@@ -221,6 +244,7 @@ final class Studio: ObservableObject {
     func openSend() {
         guard !broadcast.running, !sendOpen else { return }
         sendOpen = true
+        hideFull(atOnce: true)
         capture.stop(); mirror.stop(); mixer.stop(); compositor.stop(); playBanner()
         // Gives the speaker, mic and voice chat back to the game.
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
@@ -451,7 +475,38 @@ final class Studio: ObservableObject {
         if list.isEmpty, !record, !only { return "Turn on at least one platform, or turn on recording" }
         if let p = list.compactMap(\.problem).first { return p }
         compositor.resetSkipped()
-        return broadcast.start(format, bitrate: bitrate, to: list, record: record || only)
+        let problem = broadcast.start(format, bitrate: bitrate, to: list, record: record || only)
+        if problem == nil, fullSettings.onLive { showFull() }
+        return problem
+    }
+
+    // MARK: Full facecam
+
+    /// Makes the facecam big for the chosen time. The layout itself is never changed, so it always comes back as it was.
+    func showFull() {
+        guard ready, !sendOpen, full == nil, !compositor.isFull, scene.layers.contains(where: { $0.source == SourceID.facecam }) else { return }
+        gameWasWide = gameWide
+        compositor.showFull(fullSettings.style, banner: fullSettings.banner)
+        full = FullNow(ends: Compositor.now + Double(fullSettings.seconds))
+        fullWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.watchFull() } }
+    }
+
+    func hideFull(atOnce: Bool = false) {
+        fullWatch?.invalidate(); fullWatch = nil
+        compositor.hideFull(atOnce: atOnce)
+        if full != nil { full = nil }
+    }
+    func moreFull(_ s: Double) { if let e = full?.ends { full?.ends = e + s } }
+    func keepFull() { full?.ends = nil }
+
+    private var gameWide: Bool { (compositor.aspect(SourceID.game, trimmed: true) ?? 0) > 1.2 }
+
+    /// Ends it when the time is over, or when the game phone turns sideways: that's when a game opens.
+    private func watchFull() {
+        guard let f = full else { return }
+        let wide = gameWide
+        if let e = f.ends, Compositor.now >= e { hideFull() } else if wide, !gameWasWide, fullSettings.untilGame { hideFull() }
+        gameWasWide = wide
     }
 
     private func saveDestinations() {
