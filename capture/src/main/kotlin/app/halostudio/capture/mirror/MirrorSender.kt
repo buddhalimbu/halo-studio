@@ -241,7 +241,27 @@ class MirrorSender(
         return ((m.widthPixels * scale).toInt() and 1.inv()) to ((m.heightPixels * scale).toInt() and 1.inv())
     }
 
+    private var askedW = 0
+    private var askedH = 0
+    private var nudge = 0
+
+    /** Shortly after every turn: catches a turn that came in between, and makes Android fit the screen into the picture again. */
+    private val settle = Runnable {
+        val d = display
+        if (running && d != null) {
+            val (w, h) = size()
+            if (w != askedW || h != askedH) startEncoder(w, h)
+            else {
+                val m = DisplayMetrics()
+                @Suppress("DEPRECATION") dm.getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
+                nudge = 1 - nudge   // the density doesn't change the picture, but a new value makes Android measure again
+                runCatching { d.resize(curW, curH, m.densityDpi + nudge) }
+            }
+        }
+    }
+
     private fun startEncoder(w: Int, h: Int) {
+        askedW = w; askedH = h
         val old = encoder
         val oldSurface = encoderSurface
         val oldDrain = drainThread
@@ -280,10 +300,14 @@ class MirrorSender(
             display = projection.createVirtualDisplay("HaloSend", curW, curH, m.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, handler)
         } else {
-            // a projection can make only one virtual display (Android 14+): reuse it for the new shape
-            d.resize(curW, curH, m.densityDpi)
+            // A projection can make only one virtual display (Android 14+): reuse it for the new shape.
+            // The new surface has to come first: resizing makes Android measure the surface that is attached, and with
+            // the old, upright one a game that turned sideways ended up small in a corner.
             d.surface = surface
+            d.resize(curW, curH, m.densityDpi)
         }
+        handler.removeCallbacks(settle)
+        for (ms in longArrayOf(400, 1500)) handler.postDelayed(settle, ms)
         drainThread = Thread({ drain(e) }, "MirrorEncoder").also { it.start() }
         _state.value = _state.value.copy(width = curW, height = curH)
         if (old != null) {
