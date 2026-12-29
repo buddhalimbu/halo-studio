@@ -41,8 +41,11 @@ def phone(sec, *extra):
     p = subprocess.Popen(["python3", "../.github/check/fake_phone.py", "900", "sending", "slow", *extra], cwd="out"); time.sleep(12); return p
 
 adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global hide_error_dialogs 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
+for _ in range(6):   # the virtual phone's own home screen often hangs while it starts
+    if not find("isn't responding"): break
+    tap("Wait", must=False); time.sleep(5)
 print(adb("install", "-g", apk))
-sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
+sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); find("isn't responding") and tap("Wait", must=False); alive("first start"); shot("first-start"); say()
 
 # the new frames, some with a name tag, speed or colour of their own; an old look must simply start without a frame
 import json
@@ -196,6 +199,7 @@ send(47811, 60, "slow", "slow")
 if "StudioService" not in sh(f"dumpsys activity services {PKG}"): fails.append("studio didn't start again")
 if not find("Connected"): fails.append("no picture after sending")
 p.kill(); p.wait(); time.sleep(3)
+if "ANR in " + PKG in adb("logcat", "-d"): fails.append("the app stopped responding")
 open("out/logcat.txt", "w").write("\n".join(adb("logcat", "-d", "-v", "time").splitlines()[-6000:]))
 crash = adb("logcat", "-d", "-b", "crash"); open("out/crash.txt", "w").write(crash)
 if "FATAL" in crash and PKG in crash: fails.append("crash in the log")
