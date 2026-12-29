@@ -9,6 +9,8 @@ object SourceIds {
     const val GAME = "game"
     const val FACECAM = "facecam"
     const val BANNER = "banner"
+    /** The playing video of a moving banner; the still picture stays under [BANNER]. */
+    const val BANNER_MOVING = "banner-moving"
     /** Photo shown in the facecam box while the facecam is hidden or the camera is off. */
     const val FACECAM_PHOTO = "facecam-photo"
     /** The user's own facecam frame picture. */

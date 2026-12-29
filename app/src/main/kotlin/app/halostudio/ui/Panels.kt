@@ -202,7 +202,7 @@ fun LayerPanel(studio: Studio, selectedId: String?, onSelect: (String?) -> Unit)
     val scene by studio.scene.collectAsState()
     var showText by remember { mutableStateOf(false) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.addImage(it, false) } }
-    val pickBanner = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.addImage(it, true) } }
+    val pickBanner = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { studio.addBanner(it) } }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,8 +213,10 @@ fun LayerPanel(studio: Studio, selectedId: String?, onSelect: (String?) -> Unit)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { showText = true }) { Text("Add text") }
             OutlinedButton(onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Add image") }
-            OutlinedButton(onClick = { pickBanner.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text("Banner") }
+            OutlinedButton(onClick = { pickBanner.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }) { Text("Banner") }
         }
+        val bannerNote by studio.bannerNote.collectAsState()
+        bannerNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         val l = selectedId?.let { scene.layer(it) }
         if (l == null) Text("Tap a layer on the preview, or pick one above.", style = MaterialTheme.typography.bodySmall)
         else LayerControls(l, studio, onRemoved = { onSelect(null) })
@@ -231,6 +233,17 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             Text("Show"); Switch(l.visible, { v -> set { it.copy(visible = v) } })
             Spacer(Modifier.width(8.dp))
             Text("Lock"); Switch(l.locked, { v -> set { it.copy(locked = v) } })
+        }
+        if (l.sourceId == SourceIds.BANNER) {
+            val moves by studio.bannerMoves.collectAsState()
+            val moving by studio.bannerMoving.collectAsState()
+            if (moves) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Moving banner", modifier = Modifier.weight(1f))
+                    Switch(moving, studio::setBannerMoving)
+                }
+                Text("Turn this off to show the banner's first picture and save battery.", style = MaterialTheme.typography.bodySmall)
+            } else Text("Tap Banner above to pick a picture, or an MP4 or GIF that moves by itself.", style = MaterialTheme.typography.bodySmall)
         }
         if (l.kind != LayerKind.TEXT) {
             Label("Fit")

@@ -131,6 +131,16 @@ class Compositor {
         }
     }
 
+    /** The next picture of a moving GIF banner, drawn into the same texture. Returns after [bitmap] has been read. */
+    fun updateImage(sourceId: String, bitmap: Bitmap, wanted: () -> Boolean) = runSync {
+        if (!wanted()) return@runSync
+        val now = images[sourceId]
+        if (now != null && now.width == bitmap.width && now.height == bitmap.height) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, now.texture)
+            GLUtils.texSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, bitmap)
+        } else { images.remove(sourceId)?.delete(); images[sourceId] = GlImage.upload(bitmap) }
+    }
+
     // ------------------------------------------------------------------ outputs
 
     fun setFormat(f: OutputFormat) { format = f }
@@ -307,6 +317,12 @@ class Compositor {
                 }
                 LayerKind.IMAGE -> {
                     if (!layer.visible) continue
+                    val moving = if (layer.sourceId == SourceIds.BANNER) sinks[SourceIds.BANNER_MOVING] else null
+                    if (moving != null && moving.hasFrame) {
+                        drawPicture(layer.copy(filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false),
+                            oesProgram, moving.texture, moving.matrix, moving.contentW, moving.contentH, w, h, scale, null)
+                        continue
+                    }
                     val img = images[layer.sourceId] ?: continue
                     drawPicture(layer.copy(filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false),
                         bitmapProgram, img.texture, identity, img.width, img.height, w, h, scale, null)

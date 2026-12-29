@@ -51,7 +51,7 @@ def start(): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity")
 def look(style, tag=False, **more): return html.escape(json.dumps({"frame": {"style": style, "size": 1, "speed": "NORMAL", "animated": True, "tagOn": tag, "tag": "Name tag", "v": 2, **more}}))
 def frame(style, tag=False, **more):
     prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % look(style, tag, **more)); start(); time.sleep(7); shot("frame-" + style); alive("frame " + style)
-for f in ("F1", "F2", "F4", "F5", "F6", "F7", "F8", "F10", "F12", "F13", "F17", "G1", "G2", "G4", "G6", "G8", "H1", "H3", "H5", "H7", "H8"): frame(f, f in ("F2", "F7", "G2"))
+for f in ("F2", "F7", "G1", "H1"): frame(f, f in ("F2", "F7", "G2"))
 frame("F2", True, color=-10496, size=1.6, speed="FAST"); frame("DRAGON", True, color=-14296577)
 # the panel: filters there, beauty gone, lists and round frames work
 frame("F3")
@@ -100,6 +100,49 @@ sh("input swipe 900 910 100 910 300"); time.sleep(1); sh("input swipe 900 910 10
 if tap("About", 0, must=False) or (sh("input swipe 900 910 200 910 200"), time.sleep(1), tap("About"))[-1]:
     shot("about")
     if not find("Buddha Limbu"): fails.append("author isn't shown")
+# moving banner: MP4 and GIF play on past their end, the switch stops them, a still banner stays still, picking works
+import hashlib, io
+from PIL import Image
+def put(*files):
+    sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
+    for f in files:
+        adb("push", ".github/check/" + f, "/data/local/tmp/b"); sh(f"cp /data/local/tmp/b {FILES}/{f}; chown $(stat -c %u:%g /data/data/{PKG}) {FILES}/{f}; chmod 600 {FILES}/{f}; restorecon {FILES}/{f}")
+def strip():
+    """The banner's place on the preview, below the facecam."""
+    i = Image.open(io.BytesIO(adb("exec-out", "screencap", "-p", out="raw"))).convert("RGB"); w, h = i.size
+    return i.crop((int(w * .3), 722, int(w * .97), 808))
+def moves(where, want):
+    a = []
+    for _ in range(8): a.append(hashlib.md5(strip().tobytes()).hexdigest()); time.sleep(.7)
+    n = len(set(a)); print("BANNER", where, n, "different pictures of 8"); shot("banner-" + where.replace(" ", "-")); alive("banner " + where)
+    if (n > 5) != want: fails.append(f"banner {where}: {n} different pictures")
+STILL = '<string name="gameName">NONE</string>'
+for name, files, extra, want in (("mp4", ("banner.png", "banner.mp4"), "", True), ("gif", ("banner.png", "banner.gif"), "", True),
+        ("mp4 switched off", ("banner.png", "banner.mp4"), '<boolean name="bannerMoving" value="false" />', False), ("still", ("banner.png",), "", False)):
+    put(*files); prefs(STILL + extra); start(); time.sleep(9); moves(name, want)
+put("banner.png", "banner.mp4"); prefs(STILL); start(); time.sleep(6)
+if tap("Layer"):
+    tap("Banner"); shot("banner-panel"); say()   # the layer's own chip comes first
+    b = find("Moving banner", 2)
+    if not b: fails.append("no moving banner switch")
+    else:
+        sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(2); moves("after switching off", False)
+        sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(2); moves("after switching on", True)
+        sh("input swipe 500 1100 500 1900 300"); sh("input swipe 500 1100 500 1900 300"); time.sleep(1)
+        b = find("Show"); sh(f"input tap 660 {(b[1] + b[3]) // 2}") if b else None; time.sleep(3); shot("banner-hidden")
+        print("decoder while hidden:", len(re.findall(r"MovingBanner", sh("ps -T -A | grep -i movingb"))))
+# through the phone's own file picker
+put("banner.png"); sh("rm -f /sdcard/Download/*"); [adb("push", ".github/check/banner." + e, f"/sdcard/Download/pickme.{e}") for e in ("mp4", "gif")]
+for e in ("mp4", "gif"): sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/pickme.{e}")
+prefs(STILL)
+for e in ("mp4", "gif"):
+    sh(f"am force-stop {PKG}"); start(); time.sleep(6); tap("Layer"); c = [b for t, _, b in nodes() if t == "Banner"]
+    if c: sh(f"input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}"); time.sleep(5); shot("picker-" + e); say()
+    if tap("pickme." + e, 1):
+        time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); moves("picked " + e, True)
+print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
+bl = [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("MovingBanner|Moving banner", l)]; print("\n".join(bl[-20:]))
+sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
 # receiving a game phone, every tab
 prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800")

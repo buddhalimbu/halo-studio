@@ -135,7 +135,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          sudo apt-get install -y -qq ffmpeg python3-pil > /dev/null
           mkdir -p out/screens && cd out && python3 ../.github/check/fake_phone.py 0
       - name: Check on a virtual phone
         uses: reactivecircus/android-emulator-runner@v2
@@ -147,7 +147,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated
-          script: bash -c 'set -o pipefail; python3 -u .github/check/android.py check-copy/check-only-x86_64.apk 2>&1 | tee out/check.log'
+          script: bash -c 'set -o pipefail; /usr/bin/python3 -u .github/check/android.py check-copy/check-only-x86_64.apk 2>&1 | tee out/check.log'
       # The newest APK, the pictures and the log are kept on the "apk-0.7" branch.
       - name: Save results to the apk-0.7 branch
         if: always()

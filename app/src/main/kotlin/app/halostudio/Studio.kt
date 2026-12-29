@@ -163,6 +163,7 @@ class Studio(private val context: Context) {
         chat.stopYouTube(); chat.stopFacebook()
         main.removeCallbacks(shapeWatch); watchPosition(false)
         mixer.stop()
+        playBanner()
         compositor.stop()
         Trail.mark(Trail.STOPPED)
     }
@@ -213,6 +214,7 @@ class Studio(private val context: Context) {
         compositor.scene = s
         if (s.orientation != _format.value.orientation) setFormat(_format.value.copy(orientation = s.orientation))
         if (s.layer(CHAT_LAYER)?.box != chatBox) refreshChatOverlay()
+        playBanner()
     }
 
     /**
@@ -443,18 +445,58 @@ class Studio(private val context: Context) {
             NRect(0.05f, 0.05f, 0.6f, 0.14f), textStyle = TextStyle(text = text, backgroundArgb = 0x99000000.toInt()))))
     }
 
+    // ------------------------------------------------------------------ moving banner
+
+    private val banner = MovingBanner(context, compositor)
+    private val _bannerMoves = MutableStateFlow(banner.exists)
+    /** The chosen banner is an MP4 or a moving GIF. */
+    val bannerMoves: StateFlow<Boolean> = _bannerMoves
+    private val _bannerMoving = MutableStateFlow(prefs.getBoolean("bannerMoving", true))
+    /** The switch: off shows its first picture and saves battery. */
+    val bannerMoving: StateFlow<Boolean> = _bannerMoving
+    private val _bannerNote = MutableStateFlow<String?>(null)
+    val bannerNote: StateFlow<String?> = _bannerNote
+
+    fun setBannerMoving(on: Boolean) { _bannerMoving.value = on; prefs.edit().putBoolean("bannerMoving", on).apply(); playBanner() }
+
+    /** Plays only while the studio runs and the banner can be seen. */
+    private fun playBanner() = banner.play(started && _bannerMoving.value && _bannerMoves.value &&
+        _scene.value.layers.any { it.sourceId == SourceIds.BANNER && it.visible && it.opacity > 0f })
+
+    /** A picture, MP4 or GIF for the banner. */
+    fun addBanner(uri: Uri) {
+        _bannerNote.value = null
+        val type = context.contentResolver.getType(uri).orEmpty()
+        if (!type.startsWith("video/") && type != "image/gif") return addImage(uri, true)
+        _bannerNote.value = "Opening the banner..."
+        Thread {
+            val problem = banner.take(uri)
+            main.post {
+                if (problem != null && type == "image/gif") { _bannerNote.value = null; addImage(uri, true); return@post }   // a GIF with one picture
+                _bannerNote.value = problem
+                _bannerMoves.value = banner.exists
+                if (problem == null) showBanner() else playBanner()
+            }
+        }.start()
+    }
+
+    private fun showBanner() {
+        val existing = _scene.value.layers.firstOrNull { it.sourceId == SourceIds.BANNER }
+        if (existing == null) {
+            val box = if (_scene.value.orientation == Orientation.LANDSCAPE) NRect(40f / 1920f, 30f / 1080f, 680f / 1920f, 190f / 1080f)
+                      else NRect(60f / 1080f, 48f / 1920f, 1020f / 1080f, 208f / 1920f)
+            setScene(_scene.value.add(Layer("banner", "Banner", LayerKind.IMAGE, SourceIds.BANNER, box, FitMode.FIT, blurBars = false)))
+        } else updateLayer(existing.id) { it.copy(visible = true) }
+    }
+
     /** A picture from the photo picker, as a new layer or as the banner. */
     fun addImage(uri: Uri, asBanner: Boolean) {
         val bmp = decode(uri) ?: return
         if (asBanner) {
+            banner.forget(); _bannerMoves.value = false
             compositor.setImage(SourceIds.BANNER, bmp)
             runCatching { File(context.filesDir, "banner.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            val existing = _scene.value.layers.firstOrNull { it.sourceId == SourceIds.BANNER }
-            if (existing == null) {
-                val box = if (_scene.value.orientation == Orientation.LANDSCAPE) NRect(40f / 1920f, 30f / 1080f, 680f / 1920f, 190f / 1080f)
-                          else NRect(60f / 1080f, 48f / 1920f, 1020f / 1080f, 208f / 1920f)
-                setScene(_scene.value.add(Layer("banner", "Banner", LayerKind.IMAGE, SourceIds.BANNER, box, FitMode.FIT, blurBars = false)))
-            } else updateLayer(existing.id) { it.copy(visible = true) }
+            showBanner()
             return
         }
         val id = "image-" + UUID.randomUUID().toString().take(6)
