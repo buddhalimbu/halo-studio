@@ -139,6 +139,7 @@ put("banner.png"); sh("rm -f /sdcard/Download/*"); [adb("push", ".github/check/b
 print(sh("content call --uri content://media --method scan_volume --arg external_primary")[:200]); time.sleep(3); print(sh("content query --uri content://media/external/file --projection _display_name:mime_type")[-300:])
 prefs(STILL)
 for e in ("mp4", "gif"):
+    if e == "gif": sh("rm -f /sdcard/Download/pickme.mp4; content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(3)
     [sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]; start(); time.sleep(6); tap("Layer"); c = [b for t, _, b in nodes() if t == "Banner"]
     if c: sh(f"input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}"); time.sleep(5); shot("picker-" + e); say()
     if not find("pickme." + e):
@@ -154,7 +155,7 @@ for e in ("mp4", "gif"):
             o = [b for t, _, b in nodes() if t in ("Select", "SELECT", "Open", "OPEN")]
             if o: sh(f"input tap {(o[0][0] + o[0][2]) // 2} {(o[0][1] + o[0][3]) // 2}"); time.sleep(2.5); here = [t for t, _, _ in nodes()]
             if "Layer" in here: break
-        time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); moves("picked " + e, True)
+        time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); f"banner.{e}" in sh(f"ls {FILES}") or fails.append("picked " + e + " wasn't kept"); moves("picked " + e, True)
 [sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]
 print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
 bl = [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("MovingBanner|Moving banner", l)]; print("\n".join(bl[-20:]))
