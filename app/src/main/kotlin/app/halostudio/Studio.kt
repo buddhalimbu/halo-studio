@@ -21,6 +21,9 @@ import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
 import app.halostudio.core.AutoTurn
 import app.halostudio.core.FacecamFrame
+import app.halostudio.core.FullFace
+import app.halostudio.core.FullShow
+import app.halostudio.core.FullStyle
 import app.halostudio.core.FitMode
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
@@ -157,6 +160,7 @@ class Studio(private val context: Context) {
     fun stopStudio() {
         if (!started) return
         started = false
+        hideFull("stop"); compositor.full = null
         stopLive()
         boundGame?.unbind(); boundGame = null
         facecam.unbind()
@@ -445,6 +449,67 @@ class Studio(private val context: Context) {
             NRect(0.05f, 0.05f, 0.6f, 0.14f), textStyle = TextStyle(text = text, backgroundArgb = 0x99000000.toInt()))))
     }
 
+    // ------------------------------------------------------------------ full facecam
+
+    /** The facecam is big now. [endsAt] in uptime ms, null = until the user taps. */
+    data class FullNow(val endsAt: Long?)
+
+    data class FullSettings(val style: FullStyle = FullStyle.SCREEN, val seconds: Int = 30, val onLive: Boolean = false,
+                            val untilGame: Boolean = true, val banner: Boolean = true)
+
+    private val _fullSettings = MutableStateFlow(FullSettings(
+        FullStyle.entries.firstOrNull { it.name == prefs.getString("fullStyle", null) } ?: FullStyle.SCREEN,
+        prefs.getInt("fullSeconds", 30).coerceIn(FullFace.seconds), prefs.getBoolean("fullOnLive", false),
+        prefs.getBoolean("fullUntilGame", true), prefs.getBoolean("fullBanner", true)))
+    val fullSettings: StateFlow<FullSettings> = _fullSettings
+    private val _full = MutableStateFlow<FullNow?>(null)
+    val full: StateFlow<FullNow?> = _full
+    private var gameWasWide = false
+
+    fun setFull(f: FullSettings) {
+        _fullSettings.value = f
+        prefs.edit().putString("fullStyle", f.style.name).putInt("fullSeconds", f.seconds).putBoolean("fullOnLive", f.onLive)
+            .putBoolean("fullUntilGame", f.untilGame).putBoolean("fullBanner", f.banner).apply()
+    }
+
+    /** Makes the facecam big for the chosen time. The layout itself is never changed, so it always comes back as it was. */
+    fun showFull() {
+        if (!started || compositor.full != null || _scene.value.layers.none { it.sourceId == SourceIds.FACECAM }) return
+        val f = _fullSettings.value
+        gameWasWide = gameWide()
+        compositor.full = FullShow(f.style, f.banner, android.os.SystemClock.uptimeMillis())
+        _full.value = FullNow(android.os.SystemClock.uptimeMillis() + f.seconds * 1000L)
+        Trail.mark("Full facecam: ${f.style} for ${f.seconds} s")
+        main.removeCallbacks(fullWatch); main.postDelayed(fullWatch, 200)
+    }
+
+    fun hideFull(why: String = "button") {
+        if (_full.value == null) return
+        main.removeCallbacks(fullWatch)
+        compositor.full?.close(android.os.SystemClock.uptimeMillis())
+        _full.value = null
+        Trail.mark("Full facecam: back ($why)")
+    }
+
+    fun moreFull(seconds: Int) { _full.value = _full.value?.let { f -> f.copy(endsAt = (f.endsAt ?: return) + seconds * 1000L) } }
+    fun keepFull() { _full.value = _full.value?.copy(endsAt = null) }
+
+    private fun gameWide() = _gameInput.value != GameInput.NONE && (compositor.pictureAspect(SourceIds.GAME, true) ?: 0f) > 1.2f
+
+    /** Ends it when the time is over, or when the game phone turns sideways: that's when a game opens. */
+    private val fullWatch = object : Runnable {
+        override fun run() {
+            val now = _full.value ?: return
+            val wide = gameWide()
+            when {
+                now.endsAt != null && android.os.SystemClock.uptimeMillis() >= now.endsAt -> return hideFull("time")
+                wide && !gameWasWide && _fullSettings.value.untilGame -> return hideFull("game")
+            }
+            gameWasWide = wide
+            main.postDelayed(this, 200)
+        }
+    }
+
     // ------------------------------------------------------------------ moving banner
 
     private val banner = MovingBanner(context, compositor)
@@ -664,6 +729,7 @@ class Studio(private val context: Context) {
             compositor.setEncoderSurface(surface)
             StudioService.update(context)
             Trail.mark("live started")
+            if (_fullSettings.value.onLive) showFull()
             null
         } catch (t: Throwable) {
             Trail.mark("go live failed: $t")

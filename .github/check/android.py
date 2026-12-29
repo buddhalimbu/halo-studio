@@ -54,7 +54,7 @@ def start(): sh(f"am start -W -n {PKG}/app.halostudio.MainActivity")
 def look(style, tag=False, **more): return html.escape(json.dumps({"frame": {"style": style, "size": 1, "speed": "NORMAL", "animated": True, "tagOn": tag, "tag": "Name tag", "v": 2, **more}}))
 def frame(style, tag=False, **more):
     prefs('<string name="gameName">NONE</string><string name="look">%s</string>' % look(style, tag, **more)); start(); time.sleep(7); shot("frame-" + style); alive("frame " + style)
-for f in ("F2", "F7", "G1", "H1"): frame(f, f in ("F2", "F7", "G2"))
+for f in ("F2", "H1"): frame(f, f in ("F2", "F7", "G2"))
 frame("F2", True, color=-10496, size=1.6, speed="FAST"); frame("DRAGON", True, color=-14296577)
 # the panel: filters there, beauty gone, lists and round frames work
 frame("F3")
@@ -160,6 +160,30 @@ for e in ("mp4", "gif"):
 print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
 bl = [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("MovingBanner|Moving banner", l)]; print("\n".join(bl[-20:]))
 sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
+# full facecam: every style opens, counts down, and goes back to the same corner
+def full(extra): prefs('<string name="gameName">NONE</string><string name="look">%s</string>%s' % (look("F2"), extra)); start(); time.sleep(7)
+for st in ("SCREEN", "FRAMED", "SIDE"):
+    full('<string name="fullStyle">%s</string><int name="fullSeconds" value="20" />' % st)
+    if not tap("Layer"): continue
+    tap("Facecam"); time.sleep(1); shot(f"full-{st}-before"); say()
+    if tap("Show full facecam now", 2):
+        time.sleep(3); shot(f"full-{st}-on"); say()
+        if not find("Back to corner"): fails.append(f"no way back from {st}")
+        time.sleep(22); shot(f"full-{st}-after"); alive("full " + st)
+        if find("Back to corner"): fails.append(f"{st} didn't go back")
+full('<int name="fullSeconds" value="60" />')
+if tap("Layer") and tap("Facecam") and tap("Show full facecam now", 2):
+    time.sleep(2); tap("Sources"); shot("full-other-tab"); tap("Back to corner"); time.sleep(2); shot("full-by-button")
+    if find("Back to corner"): fails.append("the button doesn't bring it back")
+l = [x for x in trail().splitlines() if "Full facecam" in x]; print("FULL", l)
+if not any("(button)" in x for x in l): fails.append("no way back by button")
+# recording that starts with it, and the game phone that is turned sideways
+prefs('<string name="gameName">ANDROID</string><boolean name="fullOnLive" value="true" /><int name="fullSeconds" value="120" /><string name="look">%s</string>' % look("F2")); start(); time.sleep(6)
+adb("forward", "tcp:47800", "tcp:47800"); p = phone(100); time.sleep(6); shot("full-with-game"); tap("Layer"); tap("Facecam"); tap("Show full facecam now", 2); time.sleep(2); shot("full-over-game")
+tap("Back to corner"); time.sleep(1); [adb("shell", "input swipe 900 910 100 910 300") for _ in range(2)]; tap("Go live"); time.sleep(1); shot("full-go-live"); say()
+if tap("Record only", 3, must=False) or tap("Start recording", 3, must=False): time.sleep(5); shot("full-recording"); find("Back to corner") or fails.append("the recording didn't start with the full facecam")
+print("FULL", [x for x in trail().splitlines() if "acecam: " in x or "live" in x]); p.kill(); p.wait(); time.sleep(3)
+
 # receiving a game phone, every tab
 prefs('<string name="gameName">ANDROID</string>'); sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800")

@@ -53,12 +53,14 @@ fun StudioScreen(studio: Studio, onRequestScreenCapture: () -> Unit, onRetryPerm
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     if (live.live || live.recording) Text(if (live.live) "● LIVE" else "● REC", color = LiveRed, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(4.dp))
                     androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    FullBackButton(studio)
                     androidx.compose.material3.TextButton(onClick = { if (studio.isBroadcasting) askExit = true else onExit() }) { Text("Exit") }
                 }
+                val full by studio.full.collectAsState()
                 PreviewEditor(studio.compositor, format, scene, selected,
                     onSelect = { selected = it; if (it != null) tab = 1 },
                     onBoxChange = { id, box -> studio.updateLayer(id) { it.copy(box = box) } },
-                    editing = true)
+                    editing = full == null)
             }
         }
         val controls: @Composable (Modifier) -> Unit = { m ->

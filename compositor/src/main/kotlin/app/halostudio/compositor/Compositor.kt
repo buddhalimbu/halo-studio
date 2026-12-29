@@ -25,6 +25,8 @@ import app.halostudio.core.Shape
 import app.halostudio.core.SourceIds
 import app.halostudio.core.TextStyle
 import app.halostudio.core.FacecamFrame
+import app.halostudio.core.FullFace
+import app.halostudio.core.FullShow
 import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +61,10 @@ class Compositor {
     @Volatile var initError: String? = null; private set
 
     @Volatile var scene: Scene? = null
+    /** The facecam is big for a while: drawn from [scene], which itself stays as it is. */
+    @Volatile var full: FullShow? = null
+    private var softIds = emptySet<String>()   // GL thread only
+    private var soft = 0f
     @Volatile var format = OutputFormat()
         private set
 
@@ -253,8 +259,9 @@ class Compositor {
         egl.makeCurrent()
         sinks.values.forEach { it.latch() }
         updateRings()
-        val s = scene ?: return
+        val own = scene ?: return
         val f = format
+        val s = shown(own, f)
 
         if (encoderSurface != EGL14.EGL_NO_SURFACE) {
             egl.makeCurrent(encoderSurface)
@@ -277,6 +284,20 @@ class Compositor {
             drawScene(s, f.width, f.height)
             egl.swap(previewSurface)
         }
+    }
+
+    /** The user's scene, or the same one with a big facecam. */
+    private fun shown(own: Scene, f: OutputFormat): Scene {
+        softIds = emptySet(); soft = 0f
+        val now = SystemClock.uptimeMillis()
+        val show = full ?: return own
+        if (show.closed(now)) { full = null; return own }
+        val turned = own.layers.firstOrNull { it.sourceId == SourceIds.FACECAM }?.let { it.rotation % 180 != 0 } ?: false
+        val a = pictureAspect(SourceIds.FACECAM, false)?.let { if (turned) 1f / it else it }
+            ?: images[SourceIds.FACECAM_PHOTO]?.let { it.width.toFloat() / it.height } ?: 0f
+        val v = FullFace.view(own, show.style, show.amount(now), show.banner, a, f.width.toFloat() / f.height)
+        softIds = v.softIds; soft = v.soft
+        return v.scene
     }
 
     private fun drawScene(s: Scene, w: Int, h: Int) {
@@ -355,6 +376,15 @@ class Compositor {
         if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
         val step = 1f / max(1, min(srcW, srcH)).toFloat()
         val border = l.borderWidth * scale
+        // behind a big facecam: the same picture, blurred and darker
+        if (soft > 0f && l.id in softIds) {
+            val plan = Geometry.plan(if (l.fit == FitMode.FIT && l.blurBars) l.copy(fit = FitMode.FILL) else l, srcW, srcH, w, h)
+            if (soft < 1f) prog.draw(texture, matrix, Geometry.plan(l, srcW, srcH, w, h), l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
+                l.filter, step = step, flipY = flipY ?: program === oesProgram)
+            prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), 0f, 0, l.opacity * soft,
+                l.filter, blur = 0.045f, dim = 0.45f, step = step, flipY = flipY ?: program === oesProgram)
+            return
+        }
         if (l.fit == FitMode.FIT && l.blurBars && srcW > 0 && srcH > 0) {
             val box = Geometry.plan(l.copy(fit = FitMode.FILL), srcW, srcH, w, h)
             val pic = Geometry.plan(l, srcW, srcH, w, h)
