@@ -40,7 +40,7 @@ def prefs(xml):
 def phone(sec, *extra):
     p = subprocess.Popen(["python3", "../.github/check/fake_phone.py", "900", "sending", "slow", *extra], cwd="out"); time.sleep(12); return p
 
-adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
+adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put global hide_error_dialogs 1; settings put global window_animation_scale 0; settings put global transition_animation_scale 0")
 print(adb("install", "-g", apk))
 sh(f"am start -W -n {PKG}/app.halostudio.MainActivity"); time.sleep(12); alive("first start"); shot("first-start"); say()
 
