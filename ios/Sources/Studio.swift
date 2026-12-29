@@ -39,6 +39,12 @@ final class Studio: ObservableObject {
     @Published private(set) var speakerMode = UserDefaults.standard.bool(forKey: "speakerMode")
     private var look = UserDefaults.standard.data(forKey: "look").flatMap { try? JSONDecoder().decode(FaceLook.self, from: $0) } ?? FaceLook()
     @Published private(set) var hasFaceFrame = false
+    private let banner: MovingBanner
+    /// The chosen banner is an MP4 or a moving GIF.
+    @Published private(set) var bannerMoves = false
+    /// The switch: off shows its first picture and saves battery.
+    @Published var bannerMoving = UserDefaults.standard.object(forKey: "bannerMoving") as? Bool ?? true { didSet { saved.set(bannerMoving, forKey: "bannerMoving"); playBanner() } }
+    @Published var bannerNote: String?
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
 
@@ -49,6 +55,8 @@ final class Studio: ObservableObject {
     }()
 
     init() {
+        let shown = compositor
+        banner = MovingBanner { shown.setImage(SourceID.banner, $0) }
         preview.videoGravity = .resizeAspect
         let compositor = compositor, engine = broadcast.engine, preview = preview, mixer = mixer
         capture.onVideo = { compositor.setFrame($0, $1) }
@@ -84,6 +92,7 @@ final class Studio: ObservableObject {
             Destination(platform: p, server: saved.string(forKey: "server_\(p.rawValue)") ?? p.server, key: Keychain.get("key_\(p.rawValue)"), enabled: saved.bool(forKey: "on_\(p.rawValue)"))
         }
         restorePictures()
+        bannerMoves = MovingBanner.file(in: Self.folder) != nil
         if look != FaceLook() { scene.edit(SourceID.facecam) { $0.frame = look.frame } }
         setScene(scene)
         compositor.start(format)
@@ -135,6 +144,15 @@ final class Studio: ObservableObject {
             let old = try? JSONDecoder().decode(FaceLook.self, from: Data(#"{"frame":{"style":"gold","color":4294967295,"size":1.5,"animated":false,"tagOn":true,"tag":"Me","rainbow":false,"corners":"own","dots":true,"color2":1},"beauty":{"smooth":1}}"#.utf8)).frame
             let new = (try? JSONEncoder().encode(scene)).flatMap { try? JSONDecoder().decode(StudioScene.self, from: $0) }
             try? "frame shader: \(LineFrames.kernel == nil ? "FAILED" : "ok")\nold settings: \(old?.style == FrameStyle.none && old?.color == nil && old?.size == 1 && old?.tag == "Me" && old?.tagOn == true ? "ok" : "FAILED")\nnew settings: \(new == scene ? "ok" : "FAILED")\nheld position: \(HeldPosition.selfTest().isEmpty ? "ok" : "FAILED \(HeldPosition.selfTest())")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
+        }
+        if let f = env["SAJILO_BANNER"] {
+            bannerMoving = env["SAJILO_BANNER_OFF"] == nil
+            addBanner((try? Data(contentsOf: URL(fileURLWithPath: f))) ?? Data())
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            let kept = MovingBanner.file(in: Self.folder)?.lastPathComponent ?? "still"
+            let line = "\(URL(fileURLWithPath: f).lastPathComponent) moving \(bannerMoving): kept \(kept), \(banner.shown) pictures, \(banner.rounds) rounds, \(bannerNote ?? "no problem")\n"
+            let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("banner.txt")
+            try? (((try? String(contentsOf: u, encoding: .utf8)) ?? "") + line).write(to: u, atomically: true, encoding: .utf8)
         }
         if env["SAJILO_CHAT"] != nil {
             setChatOnStream(true)
@@ -203,7 +221,7 @@ final class Studio: ObservableObject {
     func openSend() {
         guard !broadcast.running, !sendOpen else { return }
         sendOpen = true
-        capture.stop(); mirror.stop(); mixer.stop(); compositor.stop()
+        capture.stop(); mirror.stop(); mixer.stop(); compositor.stop(); playBanner()
         // Gives the speaker, mic and voice chat back to the game.
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
@@ -211,7 +229,7 @@ final class Studio: ObservableObject {
     func closeSend() {
         guard sendOpen else { return }
         sendOpen = false
-        compositor.start(format)
+        compositor.start(format); playBanner()
         Task { await open() }
     }
 
@@ -250,6 +268,7 @@ final class Studio: ObservableObject {
         scene = s
         compositor.set(s)
         if s.canvas != format.canvas { format.canvas = s.canvas; compositor.start(format) }
+        playBanner()
         if s.layer(SourceID.chat)?.box != chatBox { drawChat() }
         if chatOnStream, s.layer(SourceID.chat) == nil { chatOnStream = false }
     }
@@ -303,6 +322,39 @@ final class Studio: ObservableObject {
     // MARK: Pictures
 
     enum Use { case layer, banner, facePhoto, game, faceFrame }
+
+    /// Plays only while the banner can be seen.
+    private func playBanner() {
+        let on = bannerMoves && bannerMoving && !sendOpen && scene.layers.contains { $0.source == SourceID.banner && $0.visible && $0.opacity > 0 }
+        guard on != banner.playing else { return }
+        if on, let f = MovingBanner.file(in: Self.folder) { banner.play(f) } else {
+            banner.stop()
+            if let i = Self.load(SourceID.banner) { compositor.setImage(SourceID.banner, i) }
+        }
+    }
+
+    /// A picture, MP4 or GIF for the banner.
+    func addBanner(_ data: Data) {
+        bannerNote = nil
+        guard let name = MovingBanner.name(data) else {
+            guard UIImage(data: data) != nil else { bannerNote = "This phone can't open this file. Try a picture, an MP4 or a GIF."; return }
+            banner.stop(); MovingBanner.forget(in: Self.folder); bannerMoves = false
+            addPicture(data, as: .banner)
+            return
+        }
+        guard data.count <= MovingBanner.maxBytes else { bannerNote = "This banner is too big. Use one below 100 MB."; return }
+        let new = Self.folder.appendingPathComponent("new-" + name)
+        defer { try? FileManager.default.removeItem(at: new) }
+        do { try data.write(to: new) } catch { bannerNote = "There isn't enough free space on this phone."; return }
+        guard let first = name.hasSuffix("gif") ? data : MovingBanner.first(new).flatMap({ UIImage(cgImage: $0).pngData() }) else {
+            bannerNote = "This phone can't play this banner. Try an MP4 or a GIF."; return
+        }
+        banner.stop(); MovingBanner.forget(in: Self.folder); bannerMoves = false
+        try? FileManager.default.moveItem(at: new, to: Self.folder.appendingPathComponent(name))
+        addPicture(first, as: .banner)   // the first picture, and the layer when there is none
+        bannerMoves = MovingBanner.file(in: Self.folder) != nil
+        playBanner()
+    }
 
     func addPicture(_ data: Data, as use: Use) {
         guard let ui = UIImage(data: data) else { return }
@@ -409,6 +461,6 @@ final class Studio: ObservableObject {
         }
     }
 
-    func pause() { if sendOpen { return }; compositor.stop(); capture.stop() }
-    func resume() { if ready, !sendOpen { compositor.start(format); capture.resume() } }
+    func pause() { if sendOpen { return }; compositor.stop(); capture.stop(); banner.stop() }
+    func resume() { if ready, !sendOpen { compositor.start(format); capture.resume(); playBanner() } }
 }

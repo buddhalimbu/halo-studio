@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Shared pieces
 
@@ -53,11 +54,11 @@ private extension View {
 }
 
 struct PictureButton: View {
-    let title: String, done: (Data) -> Void
+    let title: String, videos: Bool, done: (Data) -> Void
     @State private var item: PhotosPickerItem?
-    init(_ t: String, _ d: @escaping (Data) -> Void) { title = t; done = d }
+    init(_ t: String, videos v: Bool = false, _ d: @escaping (Data) -> Void) { title = t; videos = v; done = d }
     var body: some View {
-        PhotosPicker(title, selection: $item, matching: .images).buttonStyle(.bordered)
+        PhotosPicker(title, selection: $item, matching: videos ? .any(of: [.images, .videos]) : .images).buttonStyle(.bordered)
             .onChange(of: item) { i in
                 guard let i else { return }
                 Task { if let d = try? await i.loadTransferable(type: Data.self) { done(d) }; item = nil }
@@ -146,13 +147,14 @@ struct LayerPanel: View {
         HStack {
             Button("Add text") { text = ""; asking = true }.buttonStyle(.bordered)
             PictureButton("Add image") { studio.addPicture($0, as: .layer) }
-            PictureButton("Banner") { studio.addPicture($0, as: .banner) }
+            PictureButton("Banner", videos: true) { studio.addBanner($0) }
         }
         .alert("Text overlay", isPresented: $asking) {
             TextField("e.g. Rank push tonight!", text: $text)
             Button("Cancel", role: .cancel) {}
             Button("Add") { let t = text.trimmingCharacters(in: .whitespaces); if !t.isEmpty { studio.addText(t) } }
         }
+        if let n = studio.bannerNote { Note(n) }
         if let l = studio.scene.layer(studio.selected) { controls(l) } else { Note("Tap a layer on the preview, or pick one above.") }
     }
 
@@ -167,6 +169,7 @@ struct LayerPanel: View {
         Head(l.name)
         toggle("Show", l, \.visible)
         toggle("Lock", l, \.locked)
+        if l.source == SourceID.banner { BannerControls(studio: studio) }
         if l.kind != .text {
             Head("Fit")
             Row { ForEach(FitMode.allCases) { m in Chip(m.label, l.fit == m) { studio.edit(l.id) { $0.fit = m } } } }
@@ -223,6 +226,27 @@ struct LayerPanel: View {
         slider("Contrast", l, \.filter.contrast, -1...1)
         slider("Colour", l, \.filter.saturation, -1...1)
         slider("Warmth", l, \.filter.warmth, -1...1)
+    }
+}
+
+/// The moving banner's switch, and picking one from the Files app.
+private struct BannerControls: View {
+    @ObservedObject var studio: Studio
+    @State private var picking = false
+    var body: some View {
+        if studio.bannerMoves {
+            Toggle("Moving banner", isOn: Binding(get: { studio.bannerMoving }, set: { studio.bannerMoving = $0 })).font(.system(size: 15))
+            Note("Turn this off to show the banner's first picture and save battery.")
+        } else {
+            Note("Tap Banner above to pick a picture, or a video (MP4) or GIF that moves by itself.")
+        }
+        Button("Choose a banner from Files") { picking = true }.buttonStyle(.bordered)
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.image, .gif, .movie]) { r in
+                guard let u = try? r.get() else { return }
+                let open = u.startAccessingSecurityScopedResource()
+                defer { if open { u.stopAccessingSecurityScopedResource() } }
+                if let d = try? Data(contentsOf: u, options: .mappedIfSafe) { studio.addBanner(d) } else { studio.bannerNote = "This file can't be opened." }
+            }
     }
 }
 
