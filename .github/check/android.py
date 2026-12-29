@@ -146,7 +146,14 @@ for e in ("mp4", "gif"):
     c = [b for t, _, b in nodes() if t == "pickme." + e]   # the name itself, not the small preview button
     if not c: fails.append("no pickme." + e)
     else:
-        sh(f"input tap {(c[0][0] + c[0][2]) // 2} {(c[0][1] + c[0][3]) // 2}")
+        x, y = (c[0][0] + c[0][2]) // 2, (c[0][1] + c[0][3]) // 2
+        for how in (f"input touchscreen swipe {x} {y - 250} {x} {y - 250} 70", f"input tap {x - 60} {y - 200}", f"input touchscreen swipe {x} {y - 250} {x} {y - 250} 1200",
+                    "input keyevent KEYCODE_ENTER", "input keyevent KEYCODE_TAB KEYCODE_TAB KEYCODE_TAB KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_ENTER", "input keyevent KEYCODE_DPAD_RIGHT KEYCODE_ENTER"):
+            sh(how); time.sleep(2.5); here = [t for t, _, _ in nodes()]
+            print("PICK", e, how, "->", " | ".join(t for t in here if t)[:260])
+            o = [b for t, _, b in nodes() if t in ("Select", "SELECT", "Open", "OPEN")]
+            if o: sh(f"input tap {(o[0][0] + o[0][2]) // 2} {(o[0][1] + o[0][3]) // 2}"); time.sleep(2.5); here = [t for t, _, _ in nodes()]
+            if "Layer" in here: break
         time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); moves("picked " + e, True)
 [sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]
 print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
