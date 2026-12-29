@@ -143,7 +143,10 @@ for e in ("mp4", "gif"):
     if c: sh(f"input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}"); time.sleep(5); shot("picker-" + e); say()
     if not find("pickme." + e):
         tap("Show roots", must=False); shot("picker-roots"); say(); tap("Downloads", must=False); time.sleep(2); shot("picker-downloads"); say()
-    if tap("pickme." + e, 1):
+    c = [b for t, _, b in nodes() if t == "pickme." + e]   # the name itself, not the small preview button
+    if not c: fails.append("no pickme." + e)
+    else:
+        sh(f"input tap {(c[0][0] + c[0][2]) // 2} {(c[0][1] + c[0][3]) // 2}")
         time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); moves("picked " + e, True)
 [sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]
 print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
