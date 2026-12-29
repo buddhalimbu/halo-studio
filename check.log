@@ -1,0 +1,54 @@
+Failure [DELETE_FAILED_INTERNAL_ERROR]
+ Performing Streamed Install
+Success
+
+Share your screen with Sajilo Live Beta? | Share one app | When you’re sharing an app, anything shown or played in that app is visible to Sajilo Live Beta. So be careful with things like passwords, payment details, messages, photos, and audio and video. | Cancel | Next
+Share one app | Share entire screen
+Send this phone's screen | Sending to the studio | 720 x 1520, up to 30 fps | Game sound: sending | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+   0.0 hello Google sdk_gphone64_x86_64
+   0.4 info sound=on
+   0.4 info sound=on
+   0.5 config 720 x 1520
+   9.1 info sound=silent
+  25.1 config 1520 x 720
+  34.1 config 720 x 1520
+  43.4 config 1520 x 720
+  62.0 config 720 x 1520
+  71.0 config 1520 x 720
+ 150.0 frames 1883 (12.6 a second), full pictures 66, sound 149.6 s
+ 150.0 kbit/s each 5 s: [497, 397, 509, 346, 194, 97, 350, 526, 426, 187, 269, 180, 401, 497, 104, 41, 70, 69, 69, 69, 70, 69, 41, 69, 70, 72, 70, 69, 69, 69]
+
+TURN 36 old 1 115 pictures, STAYED WRONG, screen covers 9% of 1520x720
+TURN 36 old 2 126 pictures, fits after 0.4 s (720x1520)
+TURN 36 old 3 128 pictures, fits after 0.3 s (1520x720)
+TURN 36 old 4 129 pictures, fits after 0.0 s (1520x720)
+TURN 36 old 5 128 pictures, fits after 0.1 s (1520x720)
+TURN 36 old 6 119 pictures, STAYED WRONG, screen covers 9% of 1520x720
+RESULT 36 old 6 turns, 2 stayed wrong
+Success
+ Performing Streamed Install
+Success
+
+Share your screen with Sajilo Live Beta? | Share one app | When you’re sharing an app, anything shown or played in that app is visible to Sajilo Live Beta. So be careful with things like passwords, payment details, messages, photos, and audio and video. | Cancel | Next
+Share one app | Share entire screen
+Send this phone's screen | Sending to the studio | 720 x 1520, up to 30 fps | Game sound: sending | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+   0.0 hello Google sdk_gphone64_x86_64
+   0.3 config 720 x 1520
+   0.4 info sound=on
+   0.4 info sound=on
+   9.0 info sound=silent
+  24.7 config 1520 x 720
+  33.9 config 720 x 1520
+  43.1 config 1520 x 720
+  61.4 config 720 x 1520
+  70.6 config 1520 x 720
+ 150.0 frames 1883 (12.6 a second), full pictures 66, sound 149.6 s
+ 150.0 kbit/s each 5 s: [479, 596, 346, 345, 249, 292, 600, 359, 469, 183, 397, 185, 716, 346, 320, 179, 179, 106, 180, 180, 184, 181, 180, 179, 181, 179, 107, 180, 180, 180]
+
+TURN 36 new 1 124 pictures, fits after 0.4 s (1520x720)
+TURN 36 new 2 126 pictures, fits after 0.5 s (720x1520)
+TURN 36 new 3 127 pictures, fits after 0.4 s (1520x720)
+TURN 36 new 4 134 pictures, fits after 0.0 s (1520x720)
+TURN 36 new 5 126 pictures, fits after 0.4 s (720x1520)
+TURN 36 new 6 122 pictures, fits after 0.5 s (1520x720)
+RESULT 36 new 6 turns, 0 stayed wrong
