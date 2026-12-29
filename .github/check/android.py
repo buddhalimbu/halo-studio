@@ -136,13 +136,16 @@ if tap("Layer"):
         print("decoder while hidden:", len(re.findall(r"MovingBanner", sh("ps -T -A | grep -i movingb"))))
 # through the phone's own file picker
 put("banner.png"); sh("rm -f /sdcard/Download/*"); [adb("push", ".github/check/banner." + e, f"/sdcard/Download/pickme.{e}") for e in ("mp4", "gif")]
-for e in ("mp4", "gif"): sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/pickme.{e}")
+print(sh("content call --uri content://media --method scan_volume --arg external_primary")[:200]); time.sleep(3); print(sh("content query --uri content://media/external/file --projection _display_name:mime_type")[-300:])
 prefs(STILL)
 for e in ("mp4", "gif"):
-    sh(f"am force-stop {PKG}"); start(); time.sleep(6); tap("Layer"); c = [b for t, _, b in nodes() if t == "Banner"]
+    [sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]; start(); time.sleep(6); tap("Layer"); c = [b for t, _, b in nodes() if t == "Banner"]
     if c: sh(f"input tap {(c[-1][0] + c[-1][2]) // 2} {(c[-1][1] + c[-1][3]) // 2}"); time.sleep(5); shot("picker-" + e); say()
+    if not find("pickme." + e):
+        tap("Show roots", must=False); shot("picker-roots"); say(); tap("Downloads", must=False); time.sleep(2); shot("picker-downloads"); say()
     if tap("pickme." + e, 1):
         time.sleep(7); print("PICKED", e, sh(f"ls -la {FILES} | grep banner")); moves("picked " + e, True)
+[sh("am force-stop " + x) for x in ("com.google.android.documentsui", "com.android.documentsui", PKG)]
 print("banner trail:", [l for l in trail().splitlines() if "anner" in l])
 bl = [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search("MovingBanner|Moving banner", l)]; print("\n".join(bl[-20:]))
 sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
