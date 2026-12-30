@@ -38,16 +38,16 @@ jobs:
           open_app() { xcrun simctl terminate "$UDID" $ID 2>/dev/null || true; env "${@/#/SIMCTL_CHILD_SAJILO_}" xcrun simctl launch "$UDID" $ID; }
           shot() { xcrun simctl spawn "$UDID" launchctl list | grep $ID > /dev/null || { echo "::error::closed itself at $1"; touch out/crashed; }; xcrun simctl io "$UDID" screenshot "out/screens/$1.png"; }
           open_app X=1; sleep 12; shot 01-first-start
-          for p in quality phones scan; do open_app PAGE=$p; sleep 6; shot 02-$p; done
-          (cd out && python3 ../ios/check/fake_studio.py 47810 25 send > send.log 2>&1) & S=$!
-          open_app STUDIO=127.0.0.1:47810 PRETEND=1; sleep 2; shot 03-ready; sleep 14; shot 04-sharing; wait $S; sleep 4; shot 05-connection-lost
+          for p in quality phones; do open_app PAGE=$p; sleep 12; shot 02-$p; done
+          (cd out && python3 ../ios/check/fake_studio.py 47810 45 send > send.log 2>&1) & S=$!
+          open_app STUDIO=127.0.0.1:47810 PRETEND=1; sleep 2; shot 03-ready; sleep 20; shot 04-sharing; wait $S; sleep 4; shot 05-connection-lost
           (cd out && python3 ../ios/check/fake_studio.py 47811 60 slow slow > slow.log 2>&1) & S=$!
           open_app STUDIO=127.0.0.1:47811 PRETEND=quiet; sleep 32; shot 06-slow-wifi; wait $S
           open_app X=1; sleep 5; shot 07-last-phone-kept
           # a streaming phone that shows itself on the Wi-Fi
           dns-sd -R "Limbu's phone" _halomirror._tcp local 47800 > /dev/null 2>&1 & D=$!
           sleep 2; xcrun simctl uninstall "$UDID" $ID; xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloShare.app
-          open_app X=1; sleep 10; shot 08-found-by-itself; open_app PAGE=phones; sleep 6; shot 09-phones-list; kill $D
+          open_app X=1; sleep 10; shot 08-found-by-itself; open_app PAGE=phones; sleep 6; shot 09-phones-list; kill $D; open_app PAGE=scan; sleep 8; shot 10-scan
           cat out/send.log out/slow.log | tee out/result.txt
           ffmpeg -loglevel error -y -i out/send-1.h264 -vf "select=gte(n\\,20)" -frames:v 1 out/screens/20-received.png || true
           ffmpeg -hide_banner -f s16le -ar 44100 -ac 2 -i out/send.pcm -af "bandpass=f=660:width_type=h:w=40,volumedetect" -f null - 2>&1 | grep mean_volume | tee -a out/result.txt || true
