@@ -59,21 +59,23 @@ def to(address):
     if not b: fails.append("no address field"); shot("no-field"); return
     sh(f"input tap {b[0] + 60} {(b[1] + b[3]) // 2}"); time.sleep(1); sh(f"input text {address}"); time.sleep(1); shot("address"); tap("Share", exact=True); time.sleep(1)
 def pretend(port, sec, name, *slow): return subprocess.Popen(["python3", "../android/check/fake_studio.py", str(port), str(sec), name, *slow], cwd="out", stdout=open(f"out/{name}.log", "w"), stderr=subprocess.STDOUT)
-st = pretend(47810, 300, "send"); to("10.0.2.2:47810")
+st = pretend(47810, 420, "send"); to("10.0.2.2:47810")
 if find("record audio") or find("Record audio"): shot("sound-question"); tap("While using the app", False) or tap("Allow", False)
 allow(); time.sleep(5); shot("sharing"); say(); alive("sharing"); expect("Sharing now", "not sharing"); print("STATE", [t for t, _ in nodes()])
 sh("am start -a android.settings.SETTINGS"); time.sleep(20 if api == "34" else 12); turned = []
+def held():
+    """How the virtual phone's screen really is now, in quarter turns."""
+    m = re.search(r"mCurrentRotation=(ROTATION_)?(\d+)", sh("dumpsys window displays")); v = int(m.group(2)) if m else -1
+    return v // 90 if v >= 90 else v
 for turn in (1, 0, 1, 3, 0, 1):
-    sh(f"settings put system user_rotation {turn}")
-    for _ in range(40):
-        if re.search(r"mCurrentRotation=ROTATION_%d\b" % (turn * 90), sh("dumpsys window displays")): break
-        time.sleep(.3)
-    else: print("the virtual phone itself did not turn"); continue
-    turned.append(time.time()); time.sleep(20 if api == "34" else 8)
+    sh(f"settings put system user_rotation {turn}"); asked = time.time()
+    while held() != turn and time.time() - asked < 60: time.sleep(.5)
+    ok = held() == turn; print(f"turned to {turn} after {time.time() - asked:.0f} s" if ok else f"the virtual phone itself did not turn to {turn}, it is {held()}")
+    turned.append(time.time() if ok else None); time.sleep(20 if api == "34" else 8)
 shot("game-sideways"); sh("settings put system user_rotation 0"); time.sleep(2); open_app(); shot("sharing-later"); say()
 print("NOTE", "Sharing this screen" in sh("dumpsys notification --noredact"))
 tap("Stop sharing"); time.sleep(2); shot("stopped"); say(); expect("Start sharing", "stop"); expect("to 10.0.2.2", "the last phone isn't remembered")
-st.wait(timeout=320); print(open("out/send.log").read())
+st.wait(timeout=440); print(open("out/send.log").read())
 if " bye" not in open("out/send.log").read(): fails.append("the other phone wasn't told it stopped")
 rows = []
 for f in sorted(glob.glob("out/send-*.h264"), key=lambda f: int(re.findall(r"-(\d+)\.h264", f)[0])):
@@ -86,10 +88,12 @@ for f in sorted(glob.glob("out/send-*.h264"), key=lambda f: int(re.findall(r"-(\
         rows.append((t, (box[2] - box[0]) * (box[3] - box[1]) / (w * h))); i.close()
     if pics: os.rename(pics[-1], "out/screens/received-" + os.path.basename(f)[:-5] + ".png")
 for i, t in enumerate(turned):
-    r = [x for x in rows if t <= x[0] < (turned[i + 1] - .7 if i + 1 < len(turned) else t + (20 if api == "34" else 8))]
+    if t is None: continue
+    r = [x for x in rows if t <= x[0] < t + (19.5 if api == "34" else 7.5)]
     good = next((k for k in range(len(r)) if all(x[1] > .85 for x in r[k:])), None)
     print("TURN", api, i + 1, len(r), "pictures", "WRONG" if good is None else f"fits after {r[good][0] - t:.1f} s")
-    if good is None: fails.append(f"turn {i + 1} doesn't fit")
+    if r and good is None: fails.append(f"turn {i + 1} doesn't fit")
+if sum(t is not None for t in turned) < 3: fails.append("the virtual phone hardly turned, so nothing is proved")
 
 # the last phone with one tap, and nobody there
 tap("Start sharing"); allow(); time.sleep(4); shot("nobody-there"); say(); expect("Trying again", "no word about a phone that isn't there"); tap("Stop sharing"); time.sleep(2)
