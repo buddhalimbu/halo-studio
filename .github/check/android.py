@@ -171,6 +171,12 @@ for st in ("SCREEN", "FRAMED", "SIDE"):
         if not find("Back to corner"): fails.append(f"no way back from {st}")
         time.sleep(22); shot(f"full-{st}-after"); alive("full " + st)
         if find("Back to corner"): fails.append(f"{st} didn't go back")
+print("CAMERA", [x for x in trail().splitlines() if "facecam " in x and " of " in x])
+# every format, the fill and move sliders, and that they are kept
+for st, fm, fill, move in (("SCREEN", "AUTO", 1, -1), ("SCREEN", "AUTO", 1, 1), ("SCREEN", "AUTO", 0, 0), ("SCREEN", "SQUARE", 0, 0), ("FRAMED", "W16_9", 1, 0), ("FRAMED", "T2_3", 1, 0), ("SIDE", "SQUARE", 1, 0), ("SIDE", "W4_3", 1, 0)):
+    full('<string name="fullStyle">%s</string><string name="fullFormat">%s</string><float name="fullFill" value="%s" /><float name="fullMove" value="%s" /><int name="fullSeconds" value="120" />' % (st, fm, fill, move))
+    tap("Layer"); tap("Facecam"); tap("Show full facecam now", 3); time.sleep(2); shot(f"format-{st}-{fm}-{fill}-{move}"); alive("format")
+if tap("1:1"): time.sleep(1); shot("format-changed-while-open"); tap("Back to corner"); time.sleep(2); shot("format-back"); print("KEPT", re.findall(r'"full\w+"[^/]*', sh(f"cat /data/data/{PKG}/shared_prefs/studio.xml")))
 full('<int name="fullSeconds" value="60" />')
 if tap("Layer") and tap("Facecam") and tap("Show full facecam now", 2):
     time.sleep(2); tap("Sources"); shot("full-other-tab"); tap("Back to corner"); time.sleep(2); shot("full-by-button")
@@ -181,6 +187,7 @@ if not any("(button)" in x for x in l): fails.append("no way back by button")
 prefs('<string name="gameName">ANDROID</string><boolean name="fullOnLive" value="true" /><int name="fullSeconds" value="120" /><string name="look">%s</string>' % look("F2")); start(); time.sleep(6)
 adb("forward", "tcp:47800", "tcp:47800"); p = phone(100); time.sleep(6); shot("full-with-game"); tap("Layer"); tap("Facecam"); time.sleep(1); shot("full-game-before")
 for st in ("Side by side", "Big with frame", "Full screen"):
+    if not find(st): sh("input swipe 500 1100 500 1900 300"); time.sleep(1)
     tap(st); tap("Show full facecam now", 2); time.sleep(2); shot("full-game-" + st[:4]); tap("Back to corner"); time.sleep(2)
 sh("input swipe 500 1100 500 1900 300"); shot("full-game-after"); [adb("shell", "input swipe 900 910 100 910 300") for _ in range(2)]; tap("Go live"); time.sleep(1); shot("full-go-live"); say()
 if tap("Record only", 3, must=False) or tap("Start recording", 3, must=False): time.sleep(5); shot("full-recording"); find("Back to corner") or fails.append("the recording didn't start with the full facecam")

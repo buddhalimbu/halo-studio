@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
+import app.halostudio.core.FaceFormat
+import app.halostudio.core.FullLook
 import app.halostudio.core.FullStyle
 import kotlinx.coroutines.delay
 
@@ -60,12 +62,14 @@ fun FullFaceControls(studio: Studio) {
                 OutlinedButton(onClick = { studio.moreFull(30) }) { Text("+ 30 seconds") }
                 OutlinedButton(onClick = { studio.keepFull() }) { Text("Stay until I tap") }
             }
+            LookControls(studio, f)
             Text("Your layout isn't changed: the facecam goes back to the same place and size.", style = MaterialTheme.typography.bodySmall)
             return@Column
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FullStyle.entries.forEach { s -> FilterChip(f.style == s, { studio.setFull(f.copy(style = s)) }, label = { Text(s.label) }) }
         }
+        LookControls(studio, f)
         SliderRow("How long: " + words(f.seconds), f.seconds.toFloat(), 5f..300f) { v -> studio.setFull(f.copy(seconds = Math.round(v / 5f) * 5)) }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(10, 30, 60, 120).forEach { s -> FilterChip(f.seconds == s, { studio.setFull(f.copy(seconds = s)) }, label = { Text(words(s)) }) }
@@ -76,6 +80,19 @@ fun FullFaceControls(studio: Studio) {
         Button(onClick = { studio.showFull() }, modifier = Modifier.fillMaxWidth()) { Text("Show full facecam now") }
         Text("Your layout isn't changed. For the best picture, stand this phone sideways.", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+/** Format, gaps and place of the big facecam. They work while it is open too. */
+@Composable
+private fun LookControls(studio: Studio, f: Studio.FullSettings) {
+    val k = f.look
+    fun set(l: FullLook) = studio.setFull(f.copy(look = l))
+    Text("Format", style = MaterialTheme.typography.bodySmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FaceFormat.entries.forEach { a -> FilterChip(k.format == a, { set(k.copy(format = a)) }, label = { Text(a.label) }) }
+    }
+    if (f.style == FullStyle.SCREEN) SliderRow("Fill: " + if (k.fill >= 0.995f) "no gaps" else "${Math.round(k.fill * 100)}%", k.fill, 0f..1f) { set(k.copy(fill = it)) }
+    SliderRow("Move up/down", k.move, -1f..1f) { set(k.copy(move = if (it > -0.04f && it < 0.04f) 0f else it)) }
 }
 
 private fun words(s: Int) = when { s < 60 -> "$s s"; s % 60 == 0 -> "${s / 60} min"; else -> "${s / 60} min ${s % 60} s" }

@@ -63,6 +63,23 @@ class Camera2Stream(context: Context, private val listener: Listener) {
         return Choice(id, size, fps, ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0)
     }
 
+    /**
+     * The same camera in 4:3, as wide as [c] and as fast. null where that wouldn't show more than [c]
+     * (a sensor that isn't 4:3), or the camera can't do it.
+     */
+    fun taller(c: Choice): Choice? = runCatching {
+        if (c.size.width * 9 != c.size.height * 16) return null
+        val ch = manager.getCameraCharacteristics(c.cameraId)
+        val sensor = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE) ?: return null
+        if (sensor.width().toFloat() / sensor.height() > 1.36f) return null
+        val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return null
+        val size = map.getOutputSizes(SurfaceTexture::class.java).orEmpty()
+            .filter { it.width * 3 == it.height * 4 && it.width >= c.size.width && it.width <= 1920 &&
+                map.getOutputMinFrameDuration(SurfaceTexture::class.java, it) <= 1_020_000_000L / c.fps.upper }
+            .minByOrNull { it.width } ?: return null
+        c.copy(size = size)
+    }.getOrNull()
+
     fun externalCameraIds(): List<String> = manager.cameraIdList.filter {
         manager.getCameraCharacteristics(it).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_EXTERNAL
     }

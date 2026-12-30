@@ -52,6 +52,8 @@ interface FrameSink {
      * the size of the buffers the producer writes, when it differs (a camera sensor on its side).
      */
     fun setContentSize(width: Int, height: Int, bufferWidth: Int = width, bufferHeight: Int = height)
+    /** A 4:3 camera picture of which layouts use the 16:9 middle; only a full facecam shows more. */
+    fun setWide(wide: Boolean) {}
     /** Frames that reached the compositor in the last second. */
     val fps: Float
     /** Stops drawing the last frame (source disconnected). */

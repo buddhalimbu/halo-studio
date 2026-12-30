@@ -40,8 +40,6 @@ class FullFaceTest {
         assertEquals(NRect.FULL, a.layer("facecam")!!.box); assertEquals(0f, a.layer("facecam")!!.cornerRadius, 0f); assertEquals(1f, a.layer("facecam")!!.fillAmount, 0f)
         val gone = FullFace.view(own, FullStyle.SCREEN, 1f, false, wide, wide).scene
         assertEquals(0f, gone.layer("banner")!!.opacity, 0f)
-        // an upright camera isn't blown up to the whole width
-        assertTrue(FullFace.view(own, FullStyle.SCREEN, 1f, true, 1 / wide, wide).scene.layer("facecam")!!.fillAmount < .6f)
         for (s in Presets.all + own) for (cam in listOf(wide, 1 / wide, 0f)) {
             val canvas = if (s.orientation == Orientation.LANDSCAPE) wide else 1 / wide
             for (style in listOf(FullStyle.FRAMED, FullStyle.SIDE)) {
@@ -50,6 +48,34 @@ class FullFaceTest {
                 s.layers.firstOrNull { it.sourceId == SourceIds.BANNER && it.visible && it.box.width > .9f }?.let { b -> assertTrue(f.bottom <= b.box.top || f.top >= b.box.bottom) }
                 if (style == FullStyle.SIDE) { val g = v.scene.layer("game-small")!!.box; assertTrue("$f $g", g.left >= f.right || g.top >= f.bottom); assertTrue(g.right <= 1f && g.bottom <= 1f) }
             }
+        }
+    }
+
+    /** Shape of what the crop shows, from a picture of shape [a]. */
+    private fun shape(l: Layer, a: Float) = l.crop.width * a / l.crop.height
+
+    @Test fun noGapsAndNothingStretched() {
+        for (a in listOf(.75f, 4 / 3f, 1 / wide, wide)) for (format in FaceFormat.entries) for (move in listOf(-1f, 0f, 1f)) for (style in FullStyle.entries) {
+            val l = FullFace.view(own, style, 1f, true, a, wide, FullLook(format, 1f, move), true).scene.layer("facecam")!!
+            assertEquals("$a $format $style", l.box.width * wide / l.box.height, shape(l, a), .02f); assertEquals(1f, l.fillAmount, 0f)
+            if (format.aspect != null && style != FullStyle.SCREEN) assertEquals(format.aspect!!, shape(l, a), .02f)
+            assertTrue(l.crop.left >= 0f && l.crop.top >= -.0001f && l.crop.right <= 1.0001f && l.crop.bottom <= 1.0001f)
+        }
+        // fill 0 shows the chosen shape whole; Auto shows the whole camera picture
+        assertEquals(1f, shape(FullFace.view(own, FullStyle.SCREEN, 1f, true, .75f, wide, FullLook(FaceFormat.SQUARE, 0f), true).scene.layer("facecam")!!, .75f), .01f)
+        assertTrue(near(FullFace.view(own, FullStyle.SCREEN, 1f, true, .75f, wide, FullLook(fill = 0f), true).scene.layer("facecam")!!.crop, NRect.FULL))
+        val up = FullFace.view(own, FullStyle.SCREEN, 1f, true, .75f, wide, FullLook(move = -1f), true).scene.layer("facecam")!!
+        assertEquals(0f, up.crop.top, 0f)
+    }
+
+    /** A 4:3 camera must show the same in the corner as the 16:9 picture of 0.7.4. */
+    @Test fun cornerShowsTheSameWith43() {
+        for ((a, old) in listOf(.75f to 1 / wide, 4 / 3f to wide)) {
+            val l = FullFace.normal(own, a).layer("facecam")!!; val mine = own.layer("facecam")!!
+            assertEquals(shape(mine, old), shape(l, a), .001f)
+            assertEquals(l.copy(crop = mine.crop), mine); assertEquals(own.layer("game"), FullFace.normal(own, a).layer("game"))
+            val v = FullFace.view(FullFace.normal(own, a), FullStyle.SIDE, .0005f, true, a, wide, FullLook(), true).scene.layer("facecam")!!
+            assertTrue(near(v.crop, l.crop)); assertTrue(near(v.box, mine.box))
         }
     }
 

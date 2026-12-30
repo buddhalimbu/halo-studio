@@ -26,6 +26,7 @@ import app.halostudio.core.SourceIds
 import app.halostudio.core.TextStyle
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FullFace
+import app.halostudio.core.FullLook
 import app.halostudio.core.FullShow
 import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,8 @@ class Compositor {
     @Volatile var scene: Scene? = null
     /** The facecam is big for a while: drawn from [scene], which itself stays as it is. */
     @Volatile var full: FullShow? = null
+    /** Its format, fill and place; may change while it is big. */
+    @Volatile var fullLook = FullLook()
     private var softIds = emptySet<String>()   // GL thread only
     private var soft = 0f
     @Volatile var format = OutputFormat()
@@ -290,12 +293,16 @@ class Compositor {
     private fun shown(own: Scene, f: OutputFormat): Scene {
         softIds = emptySet(); soft = 0f
         val now = SystemClock.uptimeMillis()
-        val show = full ?: return own
-        if (show.closed(now)) { full = null; return own }
+        val show = full
+        val wide = sinks[SourceIds.FACECAM]?.let { it.wide && it.hasFrame } ?: false
+        if (show == null && !wide) return own
         val turned = own.layers.firstOrNull { it.sourceId == SourceIds.FACECAM }?.let { it.rotation % 180 != 0 } ?: false
         val a = pictureAspect(SourceIds.FACECAM, false)?.let { if (turned) 1f / it else it }
             ?: images[SourceIds.FACECAM_PHOTO]?.let { it.width.toFloat() / it.height } ?: 0f
-        val v = FullFace.view(own, show.style, show.amount(now), show.banner, a, f.width.toFloat() / f.height)
+        val usual = if (wide) FullFace.normal(own, a) else own
+        if (show == null) return usual
+        if (show.closed(now)) { full = null; return usual }
+        val v = FullFace.view(usual, show.style, show.amount(now), show.banner, a, f.width.toFloat() / f.height, fullLook, wide)
         softIds = v.softIds; soft = v.soft
         return v.scene
     }
@@ -374,7 +381,8 @@ class Compositor {
         val prog = program ?: return
         var l = layer
         if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
-        val step = 1f / max(1, min(srcW, srcH)).toFloat()
+        val wide = l.sourceId == SourceIds.FACECAM && sinks[SourceIds.FACECAM]?.wide == true
+        val step = if (wide) 1f / 830f else 1f / max(1, min(srcW, srcH)).toFloat()   // skin smoothing as strong as with a 720p picture
         val border = l.borderWidth * scale
         // behind a big facecam: the same picture, blurred and darker
         if (soft > 0f && l.id in softIds) {
@@ -502,7 +510,7 @@ class Compositor {
             val step = (fps + 29) / 30
             val captureFps = fps / step
             val frames = ((ms * captureFps + 500) / 1000).coerceIn(1, 30)
-            val k = min(1f, 720f / min(sink.contentW, sink.contentH))
+            val k = min(1f, (if (sink.wide) 960f else 720f) / min(sink.contentW, sink.contentH))
             val w = (sink.contentW * k).toInt() and 1.inv()
             val h = (sink.contentH * k).toInt() and 1.inv()
             var r = rings[id]
@@ -700,6 +708,8 @@ class Compositor {
         @Volatile var contentW = 0; private set
         @Volatile var contentH = 0; private set
         @Volatile var hasFrame = false; private set
+        @Volatile var wide = false; private set
+        override fun setWide(wide: Boolean) { this.wide = wide }
         /** Goes up with every new picture. */
         var frameId = 0L; private set
         @Volatile private var pending = 0
