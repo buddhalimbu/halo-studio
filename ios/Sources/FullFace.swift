@@ -8,6 +8,27 @@ enum FullStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// The facecam's shape while it is big; auto = the app picks it.
+enum FaceFormat: String, CaseIterable, Identifiable {
+    case auto = "Auto", w16x9 = "16:9", w3x2 = "3:2", w4x3 = "4:3", square = "1:1", t3x4 = "3:4", t2x3 = "2:3", t9x16 = "9:16"
+    var id: String { rawValue }
+    var aspect: CGFloat? {
+        switch self {
+        case .auto: return nil
+        case .w16x9: return 16 / 9
+        case .w3x2: return 1.5
+        case .w4x3: return 4 / 3
+        case .square: return 1
+        case .t3x4: return 0.75
+        case .t2x3: return 2 / 3
+        case .t9x16: return 9 / 16
+        }
+    }
+}
+
+/// `fill` 1 = no gaps, 0 = the whole picture. `move` -1...1: which part shows when the top and bottom are cut.
+struct FullLook: Equatable { var format = FaceFormat.auto, fill: CGFloat = 1, move: CGFloat = 0 }
+
 /// The facecam big for a while. This only works out what to draw: the user's own layout goes in,
 /// is never changed or saved, and is exactly what is drawn again afterwards.
 /// The Android app has the same in FullFace.kt: change both together.
@@ -21,7 +42,8 @@ enum FullFace {
 
     /// `m` 0 = the user's layout, 1 = full. `banner` = the banner stays on top.
     /// `camAspect` and `canvas` = width / height of the upright facecam picture and of the stream.
-    static func view(_ s: StudioScene, _ style: FullStyle, _ m: CGFloat, banner: Bool, camAspect: CGFloat, canvas: CGFloat) -> View {
+    /// `wide` = the camera gives 4:3; `s` has been through `normal` then.
+    static func view(_ s: StudioScene, _ style: FullStyle, _ m: CGFloat, banner: Bool, camAspect: CGFloat, canvas: CGFloat, look: FullLook = FullLook(), wide: Bool = false) -> View {
         guard m > 0, let at = s.layers.firstIndex(where: { $0.source == SourceID.facecam }) else { return View(scene: s) }
         let cam = s.layers[at], t = min(1, m)
         let bar = s.layers.first { $0.source == SourceID.banner && $0.visible && $0.opacity > 0 }
@@ -29,22 +51,24 @@ enum FullFace {
         let a = camAspect > 0 ? camAspect : 16 / 9
         let room = free(banner ? bar?.box : nil)
 
+        let natural: CGFloat = wide ? (a >= 1 ? 16 / 9 : 9 / 16) : a
         let target: NRect
         switch style {
         case .screen: target = .full
-        case .framed: target = centred(room, min(1.7, max(0.8, a)), canvas, 0.86, 0.9)
-        case .side: target = centred(half(room, canvas, true), min(1.45, max(0.8, a)), canvas, 0.93, 0.9)
+        case .framed: target = centred(room, look.format.aspect ?? min(1.7, max(0.8, natural)), canvas, 0.86, 0.9)
+        case .side: target = centred(half(room, canvas, true), look.format.aspect ?? min(1.45, max(0.8, natural)), canvas, 0.93, 0.9)
         }
-        // A picture of another shape than the box is shown partly whole, with blurred sides, so the face isn't cut to pieces.
-        let box = target.width * canvas / target.height
-        let fill: CGFloat = min(a, box) / max(a, box) < 0.6 ? 0.45 : 1
+        // The picture's own shape goes over into the box's as "fill" goes up; at 1 nothing of the box stays empty.
+        let box = target.width * canvas / target.height, own = look.format.aspect ?? a, g = min(1, max(0, look.fill))
+        let shown = own < box ? own + (box - own) * g : 1 / (1 / own + (1 / box - 1 / own) * g)
+        let fill: CGFloat = abs(shown / box - 1) < 0.01 ? 1 : 0
         let side = min(cam.box.width * canvas, cam.box.height) / min(1, canvas) * 1080   // the box's short side, as corner radii are measured
         let round = cam.shape == .rectangle ? 0 : cam.shape == .circle ? side / 2 : min(cam.cornerRadius, side / 2)
         let wantRound: CGFloat = style == .screen ? 0 : 40
         var big = cam
         big.box = mix(cam.box, target, t)
         big.opacity = mix(cam.opacity, 1, t)
-        big.crop = mix(cam.crop, .full, t)
+        big.crop = mix(cam.crop, part(shown, a, look.move), t)
         big.zoom = mix(cam.zoom, 1, t)
         big.fit = .fit; big.blurBars = true
         big.fillAmount = mix(cam.fit == .fit ? cam.fillAmount : 1, fill, t)
@@ -76,6 +100,24 @@ enum FullFace {
             if let g = o.layers.firstIndex(where: { $0.id == game.id }) { o.layers.insert(small, at: g + 1) }
         }
         return View(scene: o, soft: t, softIds: [game.id])
+    }
+
+    /// The largest part of shape `e` of a picture of shape `a`.
+    private static func part(_ e: CGFloat, _ a: CGFloat, _ move: CGFloat) -> NRect {
+        if e <= a { let w = e / a; return NRect((1 - w) / 2, 0, (1 + w) / 2, 1) }
+        let h = a / e, y = (1 - h) * (0.5 + 0.5 * min(1, max(-1, move)))
+        return NRect(0, y, 1, y + h)
+    }
+
+    /// The camera gives 4:3, which shows more at the sides of an upright phone. The user's layout keeps using the 16:9
+    /// middle of it, so it looks as it always did. `k` = how much of the 4:3 picture's length the old 16:9 picture showed.
+    static func normal(_ s: StudioScene, camAspect: CGFloat, k: CGFloat) -> StudioScene {
+        let long = min(1, k), short = long * 0.75
+        let w = camAspect < 1 ? short : long, h = camAspect < 1 ? long : short
+        let b = NRect((1 - w) / 2, (1 - h) / 2, (1 + w) / 2, (1 + h) / 2)
+        var o = s
+        for i in o.layers.indices where o.layers[i].source == SourceID.facecam { o.layers[i].crop = o.layers[i].crop.within(b) }
+        return o
     }
 
     /// The part of the canvas above or below a wide banner.
@@ -121,6 +163,20 @@ enum FullFace {
                 }
             }
         }
+        // Every format fills its box without gaps and without stretching, and the corner shows the same with a 4:3 camera.
+        let s = Presets.all[1], canvas: CGFloat = 16 / 9
+        for a: CGFloat in [0.75, 4 / 3] {
+            let n = normal(s, camAspect: a, k: 1)
+            for style in FullStyle.allCases { for f in FaceFormat.allCases { for m: CGFloat in [-1, 0, 1] {
+                guard let l = view(n, style, 1, banner: true, camAspect: a, canvas: canvas, look: FullLook(format: f, fill: 1, move: m), wide: true).scene.layer(SourceID.facecam) else { bad.append("no cam"); continue }
+                let box = l.box.width * canvas / l.box.height, seen = l.crop.width * a / l.crop.height
+                if abs(box - seen) > 0.02 || l.fillAmount != 1 || l.crop.top < -0.001 || l.crop.bottom > 1.001 { bad.append("\(style) \(f) \(a) gap") }
+            } } }
+            if let l = n.layer(SourceID.facecam), let mine = s.layer(SourceID.facecam) {
+                let old: CGFloat = a < 1 ? 9 / 16 : 16 / 9
+                if abs(l.crop.width * a / l.crop.height - mine.crop.width * old / mine.crop.height) > 0.001 { bad.append("corner") }
+            }
+        }
         return bad.joined(separator: ", ")
     }
 }
@@ -144,7 +200,7 @@ struct FullShow {
 
 /// The user's choices, kept on this phone.
 struct FullSettings: Equatable {
-    var style = FullStyle.screen, seconds = 30, onLive = false, untilGame = true, banner = true
+    var style = FullStyle.screen, seconds = 30, onLive = false, untilGame = true, banner = true, look = FullLook()
 
     static func load(_ d: UserDefaults) -> FullSettings {
         var f = FullSettings()
@@ -153,11 +209,15 @@ struct FullSettings: Equatable {
         f.onLive = d.bool(forKey: "fullOnLive")
         f.untilGame = d.object(forKey: "fullUntilGame") as? Bool ?? true
         f.banner = d.object(forKey: "fullBanner") as? Bool ?? true
+        f.look.format = d.string(forKey: "fullFormat").flatMap(FaceFormat.init(rawValue:)) ?? .auto
+        f.look.fill = min(1, max(0, d.object(forKey: "fullFill") as? CGFloat ?? 1))
+        f.look.move = min(1, max(-1, d.object(forKey: "fullMove") as? CGFloat ?? 0))
         return f
     }
     func save(_ d: UserDefaults) {
         d.set(style.rawValue, forKey: "fullStyle"); d.set(seconds, forKey: "fullSeconds"); d.set(onLive, forKey: "fullOnLive")
         d.set(untilGame, forKey: "fullUntilGame"); d.set(banner, forKey: "fullBanner")
+        d.set(look.format.rawValue, forKey: "fullFormat"); d.set(Double(look.fill), forKey: "fullFill"); d.set(Double(look.move), forKey: "fullMove")
     }
 }
 
@@ -189,6 +249,16 @@ struct FullFaceControls: View {
     private func on(_ t: String, _ p: WritableKeyPath<FullSettings, Bool>) -> some View {
         Toggle(t, isOn: Binding(get: { studio.fullSettings[keyPath: p] }, set: { studio.fullSettings[keyPath: p] = $0 })).font(.system(size: 15))
     }
+    /// Format, gaps and place of the big facecam. They work while it is open too.
+    @ViewBuilder private func looks(_ f: FullSettings) -> some View {
+        Head("Format")
+        Row { ForEach(FaceFormat.allCases) { a in Chip(a.rawValue, f.look.format == a) { studio.fullSettings.look.format = a } } }
+        if f.style == .screen {
+            SliderRow("Fill", f.look.fill, 0...1, shown: f.look.fill >= 0.995 ? "no gaps" : nil) { studio.fullSettings.look.fill = $0 }
+        }
+        SliderRow("Move up/down", f.look.move, -1...1) { studio.fullSettings.look.move = abs($0) < 0.04 ? 0 : $0 }
+    }
+
     private static func words(_ s: Int) -> String { s < 60 ? "\(s) s" : s % 60 == 0 ? "\(s / 60) min" : "\(s / 60) min \(s % 60) s" }
 
     var body: some View {
@@ -204,9 +274,11 @@ struct FullFaceControls: View {
                     Button("Stay until I tap") { studio.keepFull() }.buttonStyle(.bordered)
                 }
             }
+            looks(f)
             Note("Your layout isn't changed: the facecam goes back to the same place and size.")
         } else {
             Row { ForEach(FullStyle.allCases) { s in Chip(s.rawValue, f.style == s) { studio.fullSettings.style = s } } }
+            looks(f)
             SliderRow("How long", CGFloat(f.seconds), 5...300, shown: Self.words(f.seconds)) { studio.fullSettings.seconds = Int(($0 / 5).rounded()) * 5 }
             Row { ForEach([10, 30, 60, 120], id: \.self) { s in Chip(Self.words(s), f.seconds == s) { studio.fullSettings.seconds = s } } }
             on("Start live or recording with it", \.onLive)

@@ -21,6 +21,9 @@ final class Compositor: @unchecked Sendable {
     private var scene = Presets.all[0]
     /// The facecam is big for a while: drawn from `scene`, which itself stays as it is.
     private var full: FullShow?
+    private var look = FullLook()
+    /// Set when the camera gives 4:3: how much of its length the 16:9 picture shows that layouts use.
+    private var normalPart: CGFloat?
 
     private var format = OutputFormat()
     private var timer: DispatchSourceTimer?
@@ -60,6 +63,9 @@ final class Compositor: @unchecked Sendable {
     func setDelay(_ id: String, _ seconds: Double) { lock.withLock { delays[id] = seconds; live[id]?.buffers.removeAll() } }
     func set(_ s: StudioScene) { lock.withLock { scene = s } }
 
+    func set(_ l: FullLook) { lock.withLock { look = l } }
+    func setNormalPart(_ k: CGFloat?) { lock.withLock { normalPart = k } }
+
     func showFull(_ style: FullStyle, banner: Bool) { lock.withLock { full = FullShow(style: style, banner: banner, since: Self.now) } }
     func hideFull(atOnce: Bool = false) { lock.withLock { if atOnce { full = nil } else { full?.close(Self.now) } } }
     /// Open, or still on its way back.
@@ -68,14 +74,20 @@ final class Compositor: @unchecked Sendable {
     /// The user's scene, or the same one with a big facecam.
     private func shown(_ own: StudioScene, _ images: [String: CIImage], _ live: [String: Live]) -> FullFace.View {
         let now = Self.now
-        guard let f = lock.withLock({ full }) else { return FullFace.View(scene: own) }
-        if f.closed(now) { lock.withLock { if full?.closed(now) == true { full = nil } }; return FullFace.View(scene: own) }
+        let (open, look, part) = lock.withLock { (full, self.look, normalPart) }
+        if open == nil, part == nil { return FullFace.View(scene: own) }
         var size = images[SourceID.photo]?.extent.size ?? .zero
         if let b = live[SourceID.facecam]?.buffers.first?.buffer {
             size = CGSize(width: CVPixelBufferGetWidth(b), height: CVPixelBufferGetHeight(b))
             if let l = own.layers.first(where: { $0.source == SourceID.facecam }), l.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
         } else if let i = images[SourceID.facecam] { size = i.extent.size }
-        return FullFace.view(own, f.style, f.amount(now), banner: f.banner, camAspect: size.height > 0 ? size.width / size.height : 0, canvas: format.size.width / format.size.height)
+        let a = size.height > 0 ? size.width / size.height : 0
+        // The picture itself must be 4:3: just after a change of camera an older one can still be there.
+        var usual = own, wide = false
+        if let part, live[SourceID.facecam]?.buffers.isEmpty == false, abs(max(a, 1 / max(a, 0.01)) - 4 / 3) < 0.02 { usual = FullFace.normal(own, camAspect: a, k: part); wide = true }
+        guard let f = open else { return FullFace.View(scene: usual) }
+        if f.closed(now) { lock.withLock { if full?.closed(now) == true { full = nil } }; return FullFace.View(scene: usual) }
+        return FullFace.view(usual, f.style, f.amount(now), banner: f.banner, camAspect: a, canvas: format.size.width / format.size.height, look: look, wide: wide)
     }
 
     /// Width / height of a source's picture, without the black borders when `trimmed`.

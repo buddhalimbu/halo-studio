@@ -47,7 +47,7 @@ final class Studio: ObservableObject {
     @Published var bannerNote: String?
     /// The facecam is big for a while. `scene` stays the user's own layout all the time.
     @Published private(set) var full: FullNow?
-    @Published var fullSettings = FullSettings.load(.standard) { didSet { fullSettings.save(saved) } }
+    @Published var fullSettings = FullSettings.load(.standard) { didSet { fullSettings.save(saved); compositor.set(fullSettings.look) } }
     private var fullWatch: Timer?, gameWasWide = false
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
@@ -63,6 +63,7 @@ final class Studio: ObservableObject {
         banner = MovingBanner { shown.setImage(SourceID.banner, $0) }
         preview.videoGravity = .resizeAspect
         let compositor = compositor, engine = broadcast.engine, preview = preview, mixer = mixer
+        capture.onNormalPart = { compositor.setNormalPart($0) }
         capture.onVideo = { compositor.setFrame($0, $1) }
         capture.onAudio = { mixer.pushMic($0) }
         capture.onStatus = { [weak self] id, s in
@@ -165,6 +166,9 @@ final class Studio: ObservableObject {
         if let f = env["SAJILO_FULL"] {
             // Opens and closes it many times: the layout must be the same afterwards.
             fullSettings = FullSettings(style: f == "side" ? .side : f == "framed" ? .framed : .screen, seconds: 5, onLive: false, untilGame: env["SAJILO_GAME"] != nil, banner: true)
+            if let x = env["SAJILO_FORMAT"].flatMap(FaceFormat.init(rawValue:)) { fullSettings.look.format = x }
+            if let x = env["SAJILO_FILL"].flatMap(Double.init) { fullSettings.look.fill = x }
+            if let x = env["SAJILO_MOVE"].flatMap(Double.init) { fullSettings.look.move = x }
             let before = scene; var closed = true
             for _ in 0..<5 {
                 showFull(); try? await Task.sleep(nanoseconds: 300_000_000); hideFull()
@@ -486,6 +490,7 @@ final class Studio: ObservableObject {
     func showFull() {
         guard ready, !sendOpen, full == nil, !compositor.isFull, scene.layers.contains(where: { $0.source == SourceID.facecam }) else { return }
         gameWasWide = gameWide
+        compositor.set(fullSettings.look)
         compositor.showFull(fullSettings.style, banner: fullSettings.banner)
         full = FullNow(ends: Compositor.now + Double(fullSettings.seconds))
         fullWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.watchFull() } }

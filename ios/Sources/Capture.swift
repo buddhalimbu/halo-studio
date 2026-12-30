@@ -49,6 +49,8 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
 
     var onVideo: ((String, CVPixelBuffer) -> Void)?
     var onAudio: ((CMSampleBuffer) -> Void)?
+    /// The facecam gives 4:3 now: how much of its length the usual 16:9 picture shows. nil = it gives 16:9.
+    var onNormalPart: ((CGFloat?) -> Void)?
     var onStatus: ((String, SourceStatus) -> Void)?
 
     override init() {
@@ -81,7 +83,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
             let multi = session is AVCaptureMultiCamSession
             if !multi { session.sessionPreset = .hd1280x720 }
             var taken = false
-            if face { taken = attach(AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: faceBack ? .back : .front), faceOut, SourceID.facecam, fps, multi) }
+            if face { taken = attach(AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: faceBack ? .back : .front), faceOut, SourceID.facecam, fps, multi, tall: input != .card && input != .backCamera) }
             else { send(SourceID.facecam, SourceStatus(message: "Camera off")) }
             if input == .card || input == .backCamera {
                 var d: AVCaptureDevice?
@@ -102,7 +104,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
         #endif
     }
 
-    private func attach(_ device: AVCaptureDevice?, _ out: AVCaptureVideoDataOutput, _ id: String, _ fps: Int, _ multi: Bool) -> Bool {
+    private func attach(_ device: AVCaptureDevice?, _ out: AVCaptureVideoDataOutput, _ id: String, _ fps: Int, _ multi: Bool, tall: Bool = false) -> Bool {
         guard let device, let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input), session.canAddOutput(out) else {
             send(id, SourceStatus(state: .error, message: "This camera can't be used right now.")); return false
         }
@@ -121,7 +123,18 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
         var ok = device.formats.filter { (!multi || $0.isMultiCamSupported) && size($0).width >= 1280 && size($0).width <= 1920 && size($0).width * 9 == size($0).height * 16 }
             .sorted { size($0).width < size($1).width }
         if card { ok.reverse() }
-        if let f = ok.first(where: { rate($0) >= Double(fps) }) ?? ok.first, (try? device.lockForConfiguration()) != nil {
+        let usual = ok.first(where: { rate($0) >= Double(fps) }) ?? ok.first
+        var chosen = usual, part: CGFloat?
+        if tall, let u = usual {
+            // The same view in 4:3 shows more at the sides of an upright phone. Only one that is as sharp, as fast and at least as wide.
+            func reach(_ f: AVCaptureDevice.Format) -> CGFloat { tan(CGFloat(f.videoFieldOfView) * .pi / 360) }
+            let more = device.formats.filter { (!multi || $0.isMultiCamSupported) && size($0).width >= size(u).width && size($0).width <= 1920
+                && size($0).width * 3 == size($0).height * 4 && rate($0) >= min(Double(fps), rate(u)) && reach(u) > 0 && reach($0) >= reach(u) * 0.98 }
+                .min { size($0).width < size($1).width }
+            if let m = more { chosen = m; part = min(1, reach(u) / reach(m)) }
+        }
+        if id == SourceID.facecam { onNormalPart?(part) }
+        if let f = chosen, (try? device.lockForConfiguration()) != nil {
             device.activeFormat = f
             if !card {
                 let r = CMTime(value: 1, timescale: CMTimeScale(min(Double(fps), rate(f))))
@@ -214,6 +227,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
     private func startTest(face: Bool) {
         frames.async { [self] in
             testFace = face
+            onNormalPart?(1)
             if !face { sizes[SourceID.facecam] = nil }
             guard test == nil else { return }
             let t = DispatchSource.makeTimerSource(queue: frames)
@@ -225,7 +239,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
 
     private func testTick() {
         step += 1
-        let w = 720, h = 1280
+        let w = 960, h = 1280   // 4:3 like a real camera; the red edges must never show in the corner
         var b: CVPixelBuffer?
         CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_32BGRA, [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &b)
         if testFace, let b {
@@ -233,6 +247,8 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
             if let c = CGContext(data: CVPixelBufferGetBaseAddress(b), width: w, height: h, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(b),
                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
                 c.setFillColor(UIColor(red: 0.25, green: 0.3, blue: 0.45, alpha: 1).cgColor); c.fill(CGRect(x: 0, y: 0, width: w, height: h))
+                c.setFillColor(UIColor.red.cgColor); c.fill(CGRect(x: 0, y: 0, width: 116, height: h)); c.fill(CGRect(x: 844, y: 0, width: 116, height: h))
+                c.translateBy(x: 120, y: 0)
                 c.setFillColor(UIColor(red: 0.88, green: 0.66, blue: 0.52, alpha: 1).cgColor); c.fillEllipse(in: CGRect(x: 190, y: 440, width: 340, height: 430))
                 c.setFillColor(UIColor.black.cgColor)
                 c.fillEllipse(in: CGRect(x: 270, y: 680, width: 44, height: 44)); c.fillEllipse(in: CGRect(x: 406, y: 680, width: 44, height: 44))
