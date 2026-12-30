@@ -87,7 +87,7 @@ struct Home: View {
     @ViewBuilder private func live(_ s: SendState, _ size: CGSize) -> some View {
         let good = s.phase == .sending, side = min(208, size.height * 0.3)
         LiveCircle(color: good ? Look.green : Look.amber).frame(width: side, height: side)
-        lines(good ? "Sharing now" : s.phase == .retrying ? "Connection lost" : "Connecting", "to \(m.name.isEmpty ? "Sajilo Live" : m.name)", Look.muted)
+        lines(good ? "Sharing now" : s.phase == .retrying && s.width > 0 ? "Connection lost" : "Connecting", "to \(m.name.isEmpty ? "Sajilo Live" : m.name)", Look.muted)
         if !good { warn("Open Sajilo Live on the streaming phone and pick Phone (Wi-Fi). Trying again by itself.") }
         Spacer(minLength: 20)
         VStack(spacing: 0) {

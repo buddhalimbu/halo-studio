@@ -1,6 +1,20 @@
+import AVFoundation
 import ReplayKit
 
 #if targetEnvironment(simulator)
+enum Pcm {
+    static func sample(_ pcm: [Int16], _ d: CMAudioFormatDescription, frames: Int, at t: CMTime) -> CMSampleBuffer? {
+        var block: CMBlockBuffer?, s: CMSampleBuffer?
+        let bytes = pcm.count * 2
+        CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: bytes, blockAllocator: nil, customBlockSource: nil, offsetToData: 0,
+                                           dataLength: bytes, flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block)
+        guard let block else { return nil }
+        pcm.withUnsafeBytes { _ = CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes) }
+        CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block, formatDescription: d, sampleCount: frames, presentationTimeStamp: t, packetDescriptions: nil, sampleBufferOut: &s)
+        return s
+    }
+}
+
 /// The virtual iPhone can't share its screen, so the cloud check gives the real sending code a pretend game:
 /// a phone held sideways (a red bar along the game's top edge) with a 660 Hz tone in the form iOS uses.
 final class PretendGame: @unchecked Sendable {

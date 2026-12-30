@@ -65,7 +65,7 @@ enum class Symbol {
             }
             QR -> {
                 lines(3f, 8f, 3f, 3f, 8f, 3f); lines(16f, 3f, 21f, 3f, 21f, 8f); lines(21f, 16f, 21f, 21f, 16f, 21f); lines(8f, 21f, 3f, 21f, 3f, 16f)
-                c.drawRect(7.5f, 7.5f, 10f, 10f, p); c.drawRect(14f, 7.5f, 16.5f, 10f, p); c.drawRect(7.5f, 14f, 10f, 16.5f, p); lines(14f, 14f, 16.5f, 16.5f)
+                c.drawRect(7.5f, 7.5f, 10f, 10f, p); c.drawRect(14f, 7.5f, 16.5f, 10f, p); c.drawRect(7.5f, 14f, 10f, 16.5f, p); lines(14f, 16.5f, 14f, 14f, 16.5f, 14f); c.drawPoint(16.5f, 16.5f, p)
             }
             WIFI -> { arc(12f, 19f, 13.5f, -134f, 88f); arc(12f, 19f, 8.7f, -134f, 88f); arc(12f, 19f, 4f, -134f, 88f); c.drawPoint(12f, 19.3f, p) }
             USB -> { lines(9f, 3f, 9f, 8f); lines(15f, 3f, 15f, 8f); lines(7f, 8f, 17f, 8f); lines(7f, 8f, 7f, 12f); lines(17f, 8f, 17f, 12f); arc(12f, 12f, 5f, 0f, 180f); lines(12f, 17f, 12f, 21f) }

@@ -55,3 +55,36 @@ jobs:
           cp a/SajiloShare-1.0.0.apk out/; cd out; rm -f *.h264 *.pcm fr-*; echo "From ${GITHUB_SHA::7}, check: ${{ job.status }}" > README.md
           git init -q -b share-apk-${{ matrix.api }}; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add .; git commit -qm "Sajilo Share from ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" share-apk-${{ matrix.api }}
+
+  # A real code in front of the camera.
+  qr:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: share-apk, path: a }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -qq qrencode python3-pil > /dev/null; mkdir -p out/screens
+          qrencode -o out/code.png -s 16 -m 4 'sajilolive://send?a=192.168.1.5:47810,10.0.2.2:47810&n=Test%20phone'
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          pre-emulator-launch-script: |
+            D=$ANDROID_HOME/emulator/resources; ls $D | head -40; cat $D/*.posters
+            cp out/code.png $D/code.png
+            printf 'poster wall\nsize 1 1\nposition 0 0 -1.6\nrotation 0 0 0\ndefault code.png\n\nposter table\nsize 1 1\nposition 0 0 1.6\nrotation 0 180 0\ndefault code.png\n\nposter left\nsize 1 1\nposition -1.6 0 0\nrotation 0 90 0\ndefault code.png\n\nposter right\nsize 1 1\nposition 1.6 0 0\nrotation 0 -90 0\ndefault code.png\n' > /tmp/p; for f in $D/*.posters; do cp /tmp/p $f; done
+          script: bash -c 'set -o pipefail; /usr/bin/python3 -u android/check/qr.py a/SajiloShare-1.0.0.apk a/live.apk 30 2>&1 | tee out/check.log'
+      - if: always()
+        run: |
+          cd out; git init -q -b share-qr; git config user.name x; git config user.email x@users.noreply.github.com; git add .; git commit -qm out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" share-qr

@@ -230,7 +230,7 @@ class MainActivity : Activity() {
             closeScanner()
             val good = s.phase == MirrorSender.Phase.SENDING
             big.set("Sharing", Symbol.WAVES, true, if (good) Look.green else Look.amber)
-            set(title, when (s.phase) { MirrorSender.Phase.SENDING -> "Sharing now"; MirrorSender.Phase.RETRYING -> "Connection lost"; else -> "Connecting" })
+            set(title, when (s.phase) { MirrorSender.Phase.SENDING -> "Sharing now"; MirrorSender.Phase.RETRYING -> if (s.width > 0) "Connection lost" else "Not connected yet"; else -> "Connecting" })
             set(status, "to ${ShareService.name.ifEmpty { "Sajilo Live" }}", Look.muted)
             set(hint, if (good) "" else "Open Sajilo Live on the streaming phone and pick Phone (Wi-Fi). Trying again by itself.", Look.amber)
             set(rows[0], if (!good) "Trying again" else if (s.lowered.isEmpty()) "Good" else "Weak: ${s.lowered}", if (good && s.lowered.isEmpty()) Look.green else Look.amber)
