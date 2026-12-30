@@ -1,0 +1,14 @@
+   0.0 hello Google sdk_gphone64_x86_64
+   0.4 config 720 x 1520
+   0.4 info sound=on
+   0.4 info sound=on
+   9.0 info sound=silent
+  26.1 config 1520 x 720
+  34.5 config 720 x 1520
+  42.6 config 1520 x 720
+  59.2 config 720 x 1520
+  67.5 config 1520 x 720
+  76.0 config 720 x 1520
+  84.6 bye
+  84.6 frames 1383 (16.4 a second), full pictures 48, sound 84.1 s
+  84.6 kbit/s each 5 s: [541, 477, 522, 730, 358, 365, 426, 524, 288, 260, 343, 422, 521, 324, 112, 838, 468]

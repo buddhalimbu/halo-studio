@@ -1,0 +1,61 @@
+Performing Streamed Install
+Success
+
+Performing Streamed Install
+Success
+
+START ['TotalTime: 2878']
+   Sajilo Share | Scan QR code | Connect your streaming phone | In Sajilo Live, open Sources, Phone (Wi-Fi), Show QR code | Quality: Auto | Game sound: on | Scan QR | Scan QR | Wi-Fi | Wi-Fi | USB cable | USB cable
+   Quality | Auto | Best choice. This phone starts at 720p 30 fps | 540p 30 fps | Weak phone or slow Wi-Fi | 720p 30 fps | Most phones | 720p 60 fps | Fast games, smoother | 1080p 30 fps | Strong phone, sharp | 1080p 60 fps | Very strong phone and fast Wi-Fi | It goes down by itself when the phone gets hot or the Wi-Fi is slow, and comes back later.
+   USB cable | For an Android streaming phone only.
+
+1. In Sajilo Live, pick Phone (USB cable).
+2. Connect both phones with a cable that carries data.
+3. Allow the connection on both phones.
+
+Then Start sharing uses the cable by itself.
+   Back | Scan QR code | Point the camera at the QR code in Sajilo Live on your streaming phone. | Sources, Phone (Wi-Fi), Show QR code | Sajilo Share | Scan QR code | Connect your streaming phone | In Sajilo Live, open Sources, Phone (Wi-Fi), Show QR code | Quality: Auto | Game sound: on | Scan QR | Scan QR | Wi-Fi | Wi-Fi | USB cable | USB cable
+   Phones on this Wi-Fi | None found yet. On the streaming phone open Sajilo Live and pick Phone (Wi-Fi). Both phones must be on the same Wi-Fi. No router? Turn on the hotspot on one phone and join it with the other. | Not in the list? Type the address Sajilo Live shows | 192.168.1.20:47800 | Share
+   Share your screen with Sajilo Share? | Share entire screen | When you’re sharing your entire screen, anything on your screen is visible to Sajilo Share. So be careful with things like passwords, payment details, messages, photos, and audio and video. | Cancel | Share screen
+   Sajilo Share | Sharing | Sharing now | to 10.0.2.2 | Connection | Good | Picture | 720p, up to 30 fps | Game sound | Sending | Now open your game and play. Sharing goes on in the background. | Stop sharing
+STATE ['', '', '', '', '', '', 'Sajilo Share', '', 'Sharing', 'Sharing now', 'to 10.0.2.2', '', '', '', '', 'Connection', 'Good', '', 'Picture', '720p, up to 30 fps', '', 'Game sound', 'Silent so far', 'Now open your game. If the sound stays silent, this game blocks it: use Speaker mode in Sajilo Live.', 'Stop sharing']
+turned to 1 after 0 s
+turned to 0 after 0 s
+turned to 1 after 0 s
+turned to 3 after 0 s
+turned to 0 after 0 s
+turned to 1 after 0 s
+   Sajilo Share | Sharing | Sharing now | to 10.0.2.2 | Connection | Good | Picture | 720p, up to 30 fps | Game sound | Silent so far | Now open your game. If the sound stays silent, this game blocks it: use Speaker mode in Sajilo Live. | Stop sharing
+NOTE True
+   Sajilo Share | Start sharing | to 10.0.2.2 | Open Sajilo Live there and pick Phone (Wi-Fi) | Quality: Auto | Game sound: on | Scan QR | Scan QR | Wi-Fi | Wi-Fi | USB cable | USB cable
+   0.0 hello Google sdk_gphone64_x86_64
+   0.4 config 720 x 1520
+   0.4 info sound=on
+   0.4 info sound=on
+   9.0 info sound=silent
+  26.1 config 1520 x 720
+  34.5 config 720 x 1520
+  42.6 config 1520 x 720
+  59.2 config 720 x 1520
+  67.5 config 1520 x 720
+  76.0 config 720 x 1520
+  84.6 bye
+  84.6 frames 1383 (16.4 a second), full pictures 48, sound 84.1 s
+  84.6 kbit/s each 5 s: [541, 477, 522, 730, 358, 365, 426, 524, 288, 260, 343, 422, 521, 324, 112, 838, 468]
+
+TURN 36 1 111 pictures fits after 0.3 s
+TURN 36 2 118 pictures fits after 0.1 s
+TURN 36 3 124 pictures fits after 0.2 s
+TURN 36 4 111 pictures fits after 0.0 s
+TURN 36 5 111 pictures fits after 0.2 s
+TURN 36 6 119 pictures fits after 0.0 s
+   Share your screen with Sajilo Share? | Share entire screen | When you’re sharing your entire screen, anything on your screen is visible to Sajilo Share. So be careful with things like passwords, payment details, messages, photos, and audio and video. | Cancel | Share screen
+   Sajilo Share | Sharing | Not connected yet | to 10.0.2.2 | Open Sajilo Live on the streaming phone and pick Phone (Wi-Fi). Trying again by itself. | Connection | Trying again | Picture | Starting | Game sound | Off | Now open your game and play. Sharing goes on in the background. | Stop sharing
+   Phones on this Wi-Fi | Sajilo Live sdk_gphone64_x86_64 | Tap to share | Not in the list? Type the address Sajilo Live shows | 192.168.1.20:47800 | Share
+FOUND BY NAME True
+   Share your screen with Sajilo Share? | Share entire screen | When you’re sharing your entire screen, anything on your screen is visible to Sajilo Share. So be careful with things like passwords, payment details, messages, photos, and audio and video. | Cancel | Share screen
+   Sajilo Share | Sharing | Sharing now | to Sajilo Live sdk_gphone64_x86_64 | Connection | Good | Picture | 720p, up to 30 fps | Game sound | Sending | Now open your game and play. Sharing goes on in the background. | Stop sharing
+   Exit | Sources | Layer | Audio | Go live | Game screen input | iPhone (AirPlay) | Phone (Wi-Fi) | Phone (USB cable) | Game phone over Wi-Fi | Connected | Resolution | 720×1520 | FPS | 2 | Audio | Receiving | Video | H.264 | Mirroring Google sdk_gphone64_x86_64 | ↻  Reconnect | Show QR code | Front camera | Connected
+MEMORY [('', '24467')]
+no crash
+PROBLEMS: none
