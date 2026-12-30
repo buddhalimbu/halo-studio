@@ -170,13 +170,14 @@ final class Studio: ObservableObject {
             if let x = env["SAJILO_FILL"].flatMap(Double.init) { fullSettings.look.fill = x }
             if let x = env["SAJILO_MOVE"].flatMap(Double.init) { fullSettings.look.move = x }
             let before = scene; var closed = true
-            for _ in 0..<5 {
+            for _ in 0..<(env["SAJILO_FORMAT"] == nil ? 5 : 1) {
                 showFull(); try? await Task.sleep(nanoseconds: 300_000_000); hideFull()
                 try? await Task.sleep(nanoseconds: 1_000_000_000); closed = closed && !compositor.isFull
             }
             for _ in 0..<60 where env["SAJILO_WAIT"] != nil && compositor.aspect(SourceID.game, trimmed: false) == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
             if env["SAJILO_WAIT"] != nil { fullSettings.seconds = 15; try? await Task.sleep(nanoseconds: 4_000_000_000) }
             if env["SAJILO_GAME"] != nil { fullSettings.seconds = 300 }
+            if env["SAJILO_FORMAT"] != nil { fullSettings.seconds = 120 }
             showFull(); let began = Compositor.now
             while full != nil, Compositor.now - began < 60 { try? await Task.sleep(nanoseconds: 200_000_000) }
             let took = Compositor.now - began

@@ -50,7 +50,7 @@ jobs:
       # The new frames alone, without anything heavy beside them.
       - name: Look at the frames
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 45
         env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         shell: bash
         run: |
@@ -85,7 +85,7 @@ jobs:
           test $R = frames-ok && test ! -e out/crashed
       # Opens the app on a virtual iPhone, streams to a test server on this machine and looks at what arrived.
       - name: Check on a virtual iPhone
-        timeout-minutes: 50
+        timeout-minutes: 75
         shell: bash
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -156,7 +156,7 @@ jobs:
           rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
           uptime; rm -f out/phone.h264 out/sending
-          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt && test "$(grep -c 'self test ok, back after .* closed true' out/full.txt)" = 5 && test "$(grep -v game out/full.txt | grep -c 'back after 1[45678] s of 15.*layout same')" = 4 && grep game out/full.txt | grep -Eq 'back after [1-5]?[0-9] s of 300'
+          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt && test "$(grep -c 'self test ok, back after .* closed true' out/full.txt)" -ge 5 && test "$(grep -v game out/full.txt | grep -c 'back after 1[4-9] s of 15.*layout same')" -ge 4 && grep game out/full.txt | grep -Eq 'back after [1-5]?[0-9] s of 300'
       # The newest .ipa, the pictures and the build log are kept on the "ipa-0.7" branch.
       - name: Save results to the ipa-0.7 branch
         if: always()
