@@ -1,0 +1,61 @@
+name: Sajilo Share for iPhone
+on:
+  push:
+    branches: [sajilo-share]
+    paths: ['ios/**', '.github/workflows/share-ios.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: share-ios, cancel-in-progress: true }
+jobs:
+  build:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-15-intel] } }   # whichever Mac is free first
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          mkdir -p out/screens
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
+          curl -sSL -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q /tmp/xg.zip -d /tmp && export PATH="/tmp/xcodegen/bin:$PATH"
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install static-ffmpeg && F=$(dirname "$(/tmp/v/bin/python -c 'import static_ffmpeg.run as r; print(r.get_or_fetch_platform_executables_else_raise()[0])')") && echo "$F" >> "$GITHUB_PATH"
+          cd ios && xcodegen generate; set -o pipefail
+          for sdk in iphoneos iphonesimulator; do
+            xcodebuild -project SajiloShare.xcodeproj -scheme SajiloShare -configuration Release -sdk $sdk -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO ARCHS=$([ $sdk = iphoneos ] && echo arm64 || uname -m) ONLY_ACTIVE_ARCH=NO build 2>&1 | tee -a ../out/build.log | grep -E "error:|BUILD"
+          done
+          cd .. && mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloShare.app Payload/ && zip -qry out/SajiloShare-1.0.0.ipa Payload && ls -la out Payload/SajiloShare.app Payload/SajiloShare.app/PlugIns/*
+      - name: Check on a virtual iPhone
+        timeout-minutes: 30
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=app.sajiloshare.ios
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloShare.app
+          open_app() { xcrun simctl terminate "$UDID" $ID 2>/dev/null || true; env "${@/#/SIMCTL_CHILD_SAJILO_}" xcrun simctl launch "$UDID" $ID; }
+          shot() { xcrun simctl spawn "$UDID" launchctl list | grep $ID > /dev/null || { echo "::error::closed itself at $1"; touch out/crashed; }; xcrun simctl io "$UDID" screenshot "out/screens/$1.png"; }
+          open_app X=1; sleep 12; shot 01-first-start
+          for p in quality phones scan; do open_app PAGE=$p; sleep 6; shot 02-$p; done
+          (cd out && python3 ../ios/check/fake_studio.py 47810 25 send > send.log 2>&1) & S=$!
+          open_app STUDIO=127.0.0.1:47810 PRETEND=1; sleep 2; shot 03-ready; sleep 14; shot 04-sharing; wait $S; sleep 4; shot 05-connection-lost
+          (cd out && python3 ../ios/check/fake_studio.py 47811 60 slow slow > slow.log 2>&1) & S=$!
+          open_app STUDIO=127.0.0.1:47811 PRETEND=quiet; sleep 32; shot 06-slow-wifi; wait $S
+          open_app X=1; sleep 5; shot 07-last-phone-kept
+          # a streaming phone that shows itself on the Wi-Fi
+          dns-sd -R "Limbu's phone" _halomirror._tcp local 47800 > /dev/null 2>&1 & D=$!
+          sleep 2; xcrun simctl uninstall "$UDID" $ID; xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/SajiloShare.app
+          open_app X=1; sleep 10; shot 08-found-by-itself; open_app PAGE=phones; sleep 6; shot 09-phones-list; kill $D
+          cat out/send.log out/slow.log | tee out/result.txt
+          ffmpeg -loglevel error -y -i out/send-1.h264 -vf "select=gte(n\\,20)" -frames:v 1 out/screens/20-received.png || true
+          ffmpeg -hide_banner -f s16le -ar 44100 -ac 2 -i out/send.pcm -af "bandpass=f=660:width_type=h:w=40,volumedetect" -f null - 2>&1 | grep mean_volume | tee -a out/result.txt || true
+          find ~/Library/Logs/DiagnosticReports -name 'SajiloShare*' -exec cp {} out/ \; 2>/dev/null || true
+          test ! -e out/crashed && grep -q "config" out/send.log && grep -q "sound=on" out/send.log && grep -q "sound=silent" out/slow.log
+      - name: Save results
+        if: always()
+        run: |
+          cd out; rm -f *.h264 *.pcm; echo "From ${GITHUB_SHA::7} on ${{ matrix.os }}, check: ${{ job.status }}" > README.md
+          git init -q -b share-ipa; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add .; git commit -qm "Sajilo Share from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" share-ipa

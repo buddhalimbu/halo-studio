@@ -1,0 +1,57 @@
+name: SajiloShare
+options:
+  bundleIdPrefix: app.sajiloshare
+  deploymentTarget: { iOS: "16.0" }
+settings:
+  base: { SWIFT_VERSION: "5.0", MARKETING_VERSION: "1.0.0", CURRENT_PROJECT_VERSION: "1" }
+targets:
+  SajiloShare:
+    type: application
+    platform: iOS
+    sources: [Sources, Shared, Resources]
+    dependencies:
+      - target: SajiloShareSend
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sajiloshare.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Sajilo Share
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Scans the QR code that Sajilo Live shows on your streaming phone.
+        NSLocalNetworkUsageDescription: Finds your streaming phone and sends this phone's game to it.
+        NSBonjourServices: ["_halomirror._tcp"]
+
+  # iOS runs this while the screen is being shared.
+  SajiloShareSend:
+    type: app-extension
+    platform: iOS
+    sources: [Send, Shared]
+    dependencies:
+      - sdk: ReplayKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sajiloshare.ios.send
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: true
+    info:
+      path: Send-Info.plist
+      properties:
+        CFBundleDisplayName: Sajilo Share
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocalNetworkUsageDescription: Sends this phone's game to Sajilo Live on your streaming phone.
+        NSBonjourServices: ["_halomirror._tcp"]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
