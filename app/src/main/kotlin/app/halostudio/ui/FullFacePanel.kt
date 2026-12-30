@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
+import app.halostudio.core.BannerMove
 import app.halostudio.core.FaceFormat
 import app.halostudio.core.FullLook
 import app.halostudio.core.FullStyle
@@ -76,7 +77,11 @@ fun FullFaceControls(studio: Studio) {
         }
         SwitchRow("Start live or recording with it", f.onLive) { studio.setFull(f.copy(onLive = it)) }
         SwitchRow("Go back when the game phone turns sideways", f.untilGame) { studio.setFull(f.copy(untilGame = it)) }
-        SwitchRow("Keep my banner on top", f.banner) { studio.setFull(f.copy(banner = it)) }
+        Text("Banner while it is full", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BannerMove.entries.forEach { b -> FilterChip(f.bar == b, { studio.setFull(f.copy(bar = b)) }, label = { Text(b.label) }) }
+        }
+        Text(if (f.bar == BannerMove.TOP) "The banner stays where it is." else "The banner hides, and comes back when the facecam goes to its corner.", style = MaterialTheme.typography.bodySmall)
         Button(onClick = { studio.showFull() }, modifier = Modifier.fillMaxWidth()) { Text("Show full facecam now") }
         Text("Your layout isn't changed. For the best picture, stand this phone sideways.", style = MaterialTheme.typography.bodySmall)
     }

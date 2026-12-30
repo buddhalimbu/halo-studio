@@ -79,12 +79,35 @@ class FullFaceTest {
         }
     }
 
+    @Test fun bannerGoesAndComesBackToItsPlace() {
+        val mine = own.layer("banner")!!
+        for (move in BannerMove.entries) for (style in FullStyle.entries) {
+            val before = own.copy(layers = own.layers.map { it.copy() })
+            val s = FullShow(style, move, 0)
+            fun at(t: Long) = FullFace.bar(FullFace.view(own, style, s.amount(t), move == BannerMove.TOP, wide, wide, fades = false).scene, s.bar(t)).layers
+            assertEquals(1, at(0).count { it.sourceId == SourceIds.BANNER }); assertTrue(near(at(0).first { it.id == "banner" }.box, mine.box))
+            if (move == BannerMove.TOP) assertEquals(mine, at(5000).first { it.id == "banner" }) else assertTrue(at(500).none { it.sourceId == SourceIds.BANNER })
+            // going out it is above the facecam
+            if (move != BannerMove.TOP) at(200).let { l -> assertTrue(l.indexOfFirst { it.id == "banner" } > l.indexOfFirst { it.id == "facecam" }) }
+            s.close(5000)
+            if (move != BannerMove.TOP) { assertTrue(at(5300).none { it.sourceId == SourceIds.BANNER }); assertTrue(!s.closed(5800)); assertTrue(at(5900).any { it.id == "banner" }) }
+            for (t in 5330L..6130L step 20) for (l in at(t)) if (l.id == "banner" && move != BannerMove.SIDE) assertTrue("$move $t ${l.box}", l.box.top > .75f)
+            assertTrue(s.closed(6140)); assertEquals(mine, at(6140).single { it.sourceId == SourceIds.BANNER })
+            assertEquals(own.layers.map { it.id }, at(6140).map { it.id }); assertEquals(before, own)
+        }
+        // turned round halfway: no jump
+        val s = FullShow(FullStyle.SCREEN, BannerMove.SLIDE, 0); val v = s.bar(200).v; s.close(200)
+        assertEquals(v, s.bar(201).v, .01f); assertEquals(1f, s.bar(1400).v, 0f); assertTrue(!s.bar(1000).bounce)
+        // no banner in the layout
+        val none = own.copy(layers = own.layers.filter { it.id != "banner" }); assertSame(none, FullFace.bar(none, Bar(BannerMove.SLIDE, .5f, true, false)))
+    }
+
     @Test fun opensAndClosesSmoothly() {
-        val s = FullShow(FullStyle.SCREEN, true, 1000)
+        val s = FullShow(FullStyle.SCREEN, BannerMove.TOP, 1000)
         assertEquals(0f, s.amount(1000), 0f); assertEquals(1f, s.amount(1700), 0f); assertEquals(1f, s.amount(99_000), 0f)
         s.close(99_000); s.close(99_300)
         assertEquals(1f, s.amount(99_000), 0f); assertTrue(!s.closed(99_600)); assertTrue(s.closed(99_700))
-        val half = FullShow(FullStyle.SIDE, true, 0); half.close(350)
+        val half = FullShow(FullStyle.SIDE, BannerMove.TOP, 0); half.close(350)
         assertEquals(.5f, half.amount(350), .01f); assertTrue(half.closed(701))
     }
 }

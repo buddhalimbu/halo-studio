@@ -24,6 +24,8 @@ import app.halostudio.core.Scene
 import app.halostudio.core.Shape
 import app.halostudio.core.SourceIds
 import app.halostudio.core.TextStyle
+import app.halostudio.core.BannerMove
+import app.halostudio.core.Bar
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FullFace
 import app.halostudio.core.FullLook
@@ -68,6 +70,7 @@ class Compositor {
     @Volatile var fullLook = FullLook()
     private var softIds = emptySet<String>()   // GL thread only
     private var soft = 0f
+    private var bar: Bar? = null   // the banner on its way, GL thread only
     @Volatile var format = OutputFormat()
         private set
 
@@ -291,7 +294,7 @@ class Compositor {
 
     /** The user's scene, or the same one with a big facecam. */
     private fun shown(own: Scene, f: OutputFormat): Scene {
-        softIds = emptySet(); soft = 0f
+        softIds = emptySet(); soft = 0f; bar = null
         val now = SystemClock.uptimeMillis()
         val show = full
         val wide = sinks[SourceIds.FACECAM]?.let { it.wide && it.hasFrame } ?: false
@@ -302,9 +305,9 @@ class Compositor {
         val usual = if (wide) FullFace.normal(own, a) else own
         if (show == null) return usual
         if (show.closed(now)) { full = null; return usual }
-        val v = FullFace.view(usual, show.style, show.amount(now), show.banner, a, f.width.toFloat() / f.height, fullLook, wide)
+        val v = FullFace.view(usual, show.style, show.amount(now), show.move == BannerMove.TOP, a, f.width.toFloat() / f.height, fullLook, wide, fades = false)
         softIds = v.softIds; soft = v.soft
-        return v.scene
+        return FullFace.bar(v.scene, show.bar(now).also { bar = it })
     }
 
     private fun drawScene(s: Scene, w: Int, h: Int) {
@@ -378,6 +381,11 @@ class Compositor {
         layer: Layer, program: LayerProgram?, texture: Int, matrix: FloatArray, srcW: Int, srcH: Int,
         w: Int, h: Int, scale: Float, trim: NRect?, flipY: Boolean? = null,
     ) {
+        // light wipe and flip of the banner
+        val b = bar?.takeIf { layer.sourceId == SourceIds.BANNER && it.v < 1f }
+        val wipe = if (b?.move == BannerMove.WIPE) max(0.001f, FullFace.ease(b.v)) else 0f
+        val fold = if (b?.move == BannerMove.FLIP) 1f - FullFace.ease(b.v) else 0f
+        val foldTop = (layer.box.top + layer.box.bottom) / 2f <= 0.5f
         val prog = program ?: return
         var l = layer
         if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
@@ -398,16 +406,16 @@ class Compositor {
             val pic = Geometry.plan(l, srcW, srcH, w, h)
             if (pic.width < box.width - 1f || pic.height < box.height - 1f) {
                 prog.draw(texture, matrix, box, l.rotation, w, h, radius(l, box, scale), border, l.borderColor, l.opacity,
-                    l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram)
+                    l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
                 val inner = if (l.shape == Shape.RECTANGLE) 0f else min(radius(l, box, scale), min(pic.width, pic.height) / 2f)
                 prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity, l.filter, step = step,
-                    flipY = flipY ?: program === oesProgram)
+                    flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
                 return
             }
         }
         val plan = Geometry.plan(l, srcW, srcH, w, h)
         prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
-            l.filter, step = step, flipY = flipY ?: program === oesProgram)
+            l.filter, step = step, flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
     }
 
     /** [inner] is a crop inside the picture; [outer] the part of the picture that is not black bars. */

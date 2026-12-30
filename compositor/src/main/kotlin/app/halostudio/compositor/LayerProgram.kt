@@ -32,6 +32,8 @@ class LayerProgram(private val external: Boolean) {
     private val uBlur: Int
     private val uStep: Int
     private val uDim: Int
+    private val uFold: Int
+    private val uWipe: Int
     private val vao: Int
 
     init {
@@ -45,11 +47,20 @@ uniform vec4 uUv;                        // u0,v0,u1,v1 window in the upright pi
 uniform int uRot;                        // clockwise picture rotation: 0,1,2,3 quarter turns
 uniform mat4 uTexMatrix;
 uniform float uFlipY;
+uniform vec3 uFold;                      // angle (0 = off), 1 = hinge at the top, eye distance in px
 out vec2 vTex;
 out vec2 vLocal;
 void main() {
     vec2 p = mix(uQuad.xy, uQuad.zw, aCorner);
-    gl_Position = vec4(p.x / uCanvas.x * 2.0 - 1.0, 1.0 - p.y / uCanvas.y * 2.0, 0.0, 1.0);
+    float w = 1.0;
+    if (uFold.x != 0.0) {                            // turned back around its lower (or upper) edge
+        float hinge = uFold.y > 0.5 ? uQuad.y : uQuad.w;
+        float mid = 0.5 * (uQuad.x + uQuad.z);
+        float away = p.y - hinge;
+        w = 1.0 + abs(away) * sin(uFold.x) / uFold.z;
+        p = vec2(mid + (p.x - mid) / w, hinge + away * cos(uFold.x) / w);
+    }
+    gl_Position = vec4((p.x / uCanvas.x * 2.0 - 1.0) * w, (1.0 - p.y / uCanvas.y * 2.0) * w, 0.0, w);
     vec2 d = mix(uUv.xy, uUv.zw, aCorner);          // displayed (upright) coordinates
     vec2 s = d;                                      // -> stored picture coordinates
     if (uRot == 1) s = vec2(d.y, 1.0 - d.x);
@@ -78,6 +89,7 @@ uniform float uWarm;         // -1..1
 uniform float uBlur;         // blur radius in texture units, 0 = off (the bars beside a fitted picture)
 uniform float uStep;         // about one source pixel in texture units
 uniform float uDim;          // 0..1 darkening, used with the blur
+uniform vec2 uWipe;          // light wipe: 0 = off, how far; darkening while folded
 out vec4 outColor;
 void main() {
     vec2 size = uQuad.zw - uQuad.xy;
@@ -127,7 +139,20 @@ void main() {
         c.rgb = clamp(rgb, 0.0, 1.0) * c.a;
     }
     if (uBorder > 0.0) c = mix(c, uBorderColor, clamp(d + uBorder + 0.5, 0.0, 1.0));
+    if (uWipe.y > 0.0) c.rgb *= 1.0 - uWipe.y;
     outColor = c * (mask * uOpacity);
+    if (uWipe.x > 0.0) {
+        // everything left of a slanted line of light that runs over the picture
+        float slant = 0.54 * size.y;
+        float u = size.y / 222.0;                                   // sizes as in a 222 px high banner
+        float edge = (size.x + slant + 60.0 * u) * uWipe.x - slant * vLocal.y;
+        float to = vLocal.x * size.x - edge;                        // px, negative = already there
+        float light = exp(-abs(to) / (16.0 * u)) * 0.6;
+        float core = clamp(1.5 - abs(to) / (5.0 * u), 0.0, 1.0);
+        outColor *= clamp(0.5 - to, 0.0, 1.0);
+        float a = max(light, core) * uOpacity * mask;
+        outColor = outColor * (1.0 - a) + vec4(mix(vec3(0.62, 0.86, 1.0), vec3(1.0), core), 1.0) * a;
+    }
 }"""
         program = link(vs, fs)
         uCanvas = GLES30.glGetUniformLocation(program, "uCanvas")
@@ -148,6 +173,8 @@ void main() {
         uBlur = GLES30.glGetUniformLocation(program, "uBlur")
         uStep = GLES30.glGetUniformLocation(program, "uStep")
         uDim = GLES30.glGetUniformLocation(program, "uDim")
+        uFold = GLES30.glGetUniformLocation(program, "uFold")
+        uWipe = GLES30.glGetUniformLocation(program, "uWipe")
 
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(corners)
@@ -169,6 +196,10 @@ void main() {
         filter: VideoFilter = VideoFilter.NONE, blur: Float = 0f, dim: Float = 0f, step: Float = 0.0015f,
         /** Texture rows start at the bottom (video frames, and pictures drawn into the studio's own buffers). */
         flipY: Boolean = external,
+        /** The banner's light wipe: how far, 0..1; 0 = off. */
+        wipe: Float = 0f,
+        /** The banner's flip: how far it lies down, 0 = off .. 1 = flat; [foldTop] = around its upper edge. */
+        fold: Float = 0f, foldTop: Boolean = false,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -195,6 +226,8 @@ void main() {
         GLES30.glUniform1f(uBlur, blur)
         GLES30.glUniform1f(uStep, step)
         GLES30.glUniform1f(uDim, dim)
+        GLES30.glUniform3f(uFold, fold * 1.5707964f, if (foldTop) 1f else 0f, minOf(canvasW, canvasH) * 1.11f)
+        GLES30.glUniform2f(uWipe, wipe, fold * 0.55f)
         GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)

@@ -12,6 +12,14 @@ enum class FaceFormat(val label: String, val aspect: Float?) {
     T3_4("3:4", 0.75f), T2_3("2:3", 2f / 3f), T9_16("9:16", 9f / 16f)
 }
 
+/** What the banner does while the facecam is big. */
+enum class BannerMove(val label: String) {
+    TOP("Stay on top"), WIPE("Light wipe"), SLIDE("Slide"), FADE("Fade"), FLIP("Flip"), SIDE("Side slide")
+}
+
+/** The banner on its way: [v] 0 = hidden, 1 = in its place. [leaving] = the facecam is getting big. */
+class Bar(val move: BannerMove, val v: Float, val leaving: Boolean, val bounce: Boolean)
+
 /** [fill] 1 = no gaps, 0 = the whole picture. [move] -1..1: which part shows when the top and bottom are cut. */
 data class FullLook(val format: FaceFormat = FaceFormat.AUTO, val fill: Float = 1f, val move: Float = 0f)
 
@@ -31,10 +39,11 @@ object FullFace {
     /**
      * [m] 0 = the user's layout, 1 = full. [banner] = the banner stays on top.
      * [camAspect] and [canvas] = width / height of the upright facecam picture and of the stream.
+     * [fades] = a banner that goes fades with the facecam; else [bar] moves it.
      * [wide] = the camera gives 4:3; [s] has been through [normal] then.
      */
     fun view(s: Scene, style: FullStyle, m: Float, banner: Boolean, camAspect: Float, canvas: Float,
-             look: FullLook = FullLook(), wide: Boolean = false): View {
+             look: FullLook = FullLook(), wide: Boolean = false, fades: Boolean = true): View {
         val cam = s.layers.firstOrNull { it.sourceId == SourceIds.FACECAM }
         if (cam == null || m <= 0f) return View(s, 0f, emptySet())
         val t = min(1f, m)
@@ -70,7 +79,7 @@ object FullFace {
 
         val l = s.layers.toMutableList()
         val gone = if (banner) null else bar
-        if (gone != null) l[l.indexOf(gone)] = gone.copy(opacity = gone.opacity * (1f - t))
+        if (gone != null && fades) l[l.indexOf(gone)] = gone.copy(opacity = gone.opacity * (1f - t))
         // The facecam comes above the game, and above the banner's place when that one goes.
         val from = l.indexOf(cam)
         l.removeAt(from)
@@ -88,6 +97,38 @@ object FullFace {
         l.add(l.indexOfFirst { it.id == game.id } + 1, small)
         return View(s.copy(layers = l), t, setOf(game.id))
     }
+
+    /**
+     * The banner of [s] on its way out or back. Its place and size in the user's layout stay; only what is drawn moves.
+     * Light wipe and flip are drawn by the compositor, which gets the banner's layer as it is.
+     */
+    fun bar(s: Scene, b: Bar): Scene {
+        if (b.move == BannerMove.TOP || (b.v >= 1f && !b.leaving)) return s
+        val i = s.layers.indexOfFirst { it.sourceId == SourceIds.BANNER && it.visible && it.opacity > 0f }
+        if (i < 0) return s
+        val bar = s.layers[i]
+        val l = s.layers.toMutableList()
+        l.removeAt(i)
+        if (b.v <= 0f) return s.copy(layers = l)
+        val e = if (b.bounce) back(b.v) else ease(b.v)
+        val low = (bar.box.top + bar.box.bottom) / 2f > 0.5f
+        val moved = when (b.move) {
+            BannerMove.SLIDE -> { val d = (1f - e) * (if (low) 1f - bar.box.top else -bar.box.bottom); bar.copy(box = NRect(bar.box.left, bar.box.top + d, bar.box.right, bar.box.bottom + d)) }
+            BannerMove.SIDE -> { val d = -(1f - e) * bar.box.right; bar.copy(box = NRect(bar.box.left + d, bar.box.top, bar.box.right + d, bar.box.bottom)) }
+            BannerMove.FADE -> bar.copy(opacity = bar.opacity * ease(b.v))
+            else -> bar
+        }
+        // Going out it is above the facecam, or the growing facecam would cover it before anyone sees it go.
+        val cam = l.indexOfFirst { it.sourceId == SourceIds.FACECAM }
+        val at = if (b.leaving) max(i, cam + 1) else i
+        l.add(at, moved)
+        // A bounce goes a little past the place; the banner itself fills the gap behind it.
+        if (e > 1f && moved.box != bar.box) l.add(at, bar.copy(id = bar.id + "-behind"))
+        return s.copy(layers = l)
+    }
+
+    fun ease(v: Float): Float { val u = v.coerceIn(0f, 1f); return u * u * u * (u * (6f * u - 15f) + 10f) }
+    private fun back(v: Float): Float { val u = v.coerceIn(0f, 1f) - 1f; return 1f + 2.25f * u * u * u + 1.25f * u * u }
 
     /** The largest part of shape [e] of a picture of shape [a]. */
     private fun part(e: Float, a: Float, move: Float): NRect {
@@ -133,16 +174,25 @@ object FullFace {
 }
 
 /** Where a full facecam is on its way: opens and closes smoothly, also when it's turned round halfway. Times in ms. */
-class FullShow(val style: FullStyle, val banner: Boolean, private val since: Long) {
+class FullShow(val style: FullStyle, val move: BannerMove, private val since: Long) {
     private var closing = -1L
     private var from = 1f
+    private var barFrom = 0f
 
     private fun linear(now: Long): Float =
         if (closing < 0) ((now - since).toFloat() / FullFace.MOVE_MS).coerceIn(0f, 1f)
         else (from - (now - closing).toFloat() / FullFace.MOVE_MS).coerceIn(0f, 1f)
 
-    @Synchronized fun close(now: Long) { if (closing < 0) { from = linear(now); closing = now } }
-    @Synchronized fun closed(now: Long) = closing >= 0 && linear(now) <= 0f
+    /** The banner is gone before the facecam is full, and comes back while the facecam reaches its corner. */
+    private fun barLinear(now: Long): Float =
+        if (closing < 0) 1f - ((now - since) / BAR_OUT_MS).coerceIn(0f, 1f)
+        else max(barFrom, ((now - closing - BAR_WAIT_MS) / BAR_IN_MS).coerceIn(0f, 1f))
+
+    @Synchronized fun close(now: Long) { if (closing < 0) { from = linear(now); barFrom = barLinear(now); closing = now } }
+    @Synchronized fun closed(now: Long) = closing >= 0 && linear(now) <= 0f && (move == BannerMove.TOP || barLinear(now) >= 1f)
     /** 0..1, eased at both ends. */
-    @Synchronized fun amount(now: Long): Float { val v = linear(now); return v * v * v * (v * (6f * v - 15f) + 10f) }
+    @Synchronized fun amount(now: Long): Float = FullFace.ease(linear(now))
+    @Synchronized fun bar(now: Long) = Bar(move, barLinear(now), closing < 0, closing >= 0 && barFrom <= 0f)
+
+    private companion object { const val BAR_OUT_MS = 450f; const val BAR_WAIT_MS = 330f; const val BAR_IN_MS = 800f }
 }

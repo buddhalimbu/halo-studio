@@ -20,6 +20,7 @@ import app.halostudio.chat.ChatHub
 import app.halostudio.chat.ChatOverlay
 import app.halostudio.compositor.Compositor
 import app.halostudio.core.AutoTurn
+import app.halostudio.core.BannerMove
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FaceFormat
 import app.halostudio.core.FullFace
@@ -457,12 +458,12 @@ class Studio(private val context: Context) {
     data class FullNow(val endsAt: Long?)
 
     data class FullSettings(val style: FullStyle = FullStyle.SCREEN, val seconds: Int = 30, val onLive: Boolean = false,
-                            val untilGame: Boolean = true, val banner: Boolean = true, val look: FullLook = FullLook())
+                            val untilGame: Boolean = true, val bar: BannerMove = BannerMove.WIPE, val look: FullLook = FullLook())
 
     private val _fullSettings = MutableStateFlow(FullSettings(
         FullStyle.entries.firstOrNull { it.name == prefs.getString("fullStyle", null) } ?: FullStyle.SCREEN,
         prefs.getInt("fullSeconds", 30).coerceIn(FullFace.seconds), prefs.getBoolean("fullOnLive", false),
-        prefs.getBoolean("fullUntilGame", true), prefs.getBoolean("fullBanner", true),
+        prefs.getBoolean("fullUntilGame", true), BannerMove.entries.firstOrNull { it.name == prefs.getString("fullBar", null) } ?: BannerMove.WIPE,
         FullLook(FaceFormat.entries.firstOrNull { it.name == prefs.getString("fullFormat", null) } ?: FaceFormat.AUTO,
             prefs.getFloat("fullFill", 1f).coerceIn(0f, 1f), prefs.getFloat("fullMove", 0f).coerceIn(-1f, 1f))))
     val fullSettings: StateFlow<FullSettings> = _fullSettings
@@ -474,7 +475,7 @@ class Studio(private val context: Context) {
         _fullSettings.value = f
         compositor.fullLook = f.look
         prefs.edit().putString("fullStyle", f.style.name).putInt("fullSeconds", f.seconds).putBoolean("fullOnLive", f.onLive)
-            .putBoolean("fullUntilGame", f.untilGame).putBoolean("fullBanner", f.banner)
+            .putBoolean("fullUntilGame", f.untilGame).putString("fullBar", f.bar.name)
             .putString("fullFormat", f.look.format.name).putFloat("fullFill", f.look.fill).putFloat("fullMove", f.look.move).apply()
     }
 
@@ -484,7 +485,7 @@ class Studio(private val context: Context) {
         val f = _fullSettings.value
         gameWasWide = gameWide()
         compositor.fullLook = f.look
-        compositor.full = FullShow(f.style, f.banner, android.os.SystemClock.uptimeMillis())
+        compositor.full = FullShow(f.style, f.bar, android.os.SystemClock.uptimeMillis())
         _full.value = FullNow(android.os.SystemClock.uptimeMillis() + f.seconds * 1000L)
         Trail.mark("Full facecam: ${f.style} for ${f.seconds} s")
         main.removeCallbacks(fullWatch); main.postDelayed(fullWatch, 200)

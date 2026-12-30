@@ -172,6 +172,17 @@ for st in ("SCREEN", "FRAMED", "SIDE"):
         time.sleep(22); shot(f"full-{st}-after"); alive("full " + st)
         if find("Back to corner"): fails.append(f"{st} didn't go back")
 print("CAMERA", [x for x in trail().splitlines() if "facecam " in x and " of " in x])
+# the banner goes and comes back, filmed because it is quick
+sh(f"am force-stop {PKG}"); adb("push", ".github/check/banner.png", "/data/local/tmp/b"); sh(f"cp /data/local/tmp/b {FILES}/banner.png; chown $(stat -c %u:%g /data/data/{PKG}) {FILES}/banner.png; chmod 600 {FILES}/banner.png; restorecon {FILES}/banner.png")
+for bar in ("WIPE", "SLIDE", "FLIP", "SIDE", "FADE", "TOP"):
+    full('<string name="fullBar">%s</string><int name="fullSeconds" value="120" />' % bar); tap("Layer"); tap("Facecam"); time.sleep(1); shot(f"bar-{bar}-before")
+    if bar == "WIPE": find("Show full facecam now", 3); shot("bar-panel"); say()
+    b = find("Show full facecam now", 3)
+    if not b: fails.append("no full button for " + bar); continue
+    v = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/v.mp4"]); time.sleep(2)
+    sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(3); shot(f"bar-{bar}-full"); b = find("Back to corner"); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}") if b else fails.append("no way back " + bar)
+    v.wait(); time.sleep(2); shot(f"bar-{bar}-after"); adb("pull", "/sdcard/v.mp4", f"out/bar-{bar}.mp4"); alive("bar " + bar)
+sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
 # every format, the fill and move sliders, and that they are kept
 for st, fm, fill, move in (("SCREEN", "AUTO", 1, -1), ("SCREEN", "AUTO", 1, 1), ("SCREEN", "AUTO", 0, 0), ("SCREEN", "SQUARE", 0, 0), ("FRAMED", "W16_9", 1, 0), ("FRAMED", "T2_3", 1, 0), ("SIDE", "SQUARE", 1, 0), ("SIDE", "W4_3", 1, 0)):
     full('<string name="fullStyle">%s</string><string name="fullFormat">%s</string><float name="fullFill" value="%s" /><float name="fullMove" value="%s" /><int name="fullSeconds" value="120" />' % (st, fm, fill, move))
