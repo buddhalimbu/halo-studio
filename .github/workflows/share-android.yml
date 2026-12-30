@@ -79,10 +79,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
-          pre-emulator-launch-script: |
-            D=$ANDROID_HOME/emulator/resources; ls $D | head -40; cat $D/*.posters
-            cp out/code.png $D/code.png
-            printf 'poster wall\nsize 1 1\nposition 0 0 -1.6\nrotation 0 0 0\ndefault code.png\n\nposter table\nsize 1 1\nposition 0 0 1.6\nrotation 0 180 0\ndefault code.png\n\nposter left\nsize 1 1\nposition -1.6 0 0\nrotation 0 90 0\ndefault code.png\n\nposter right\nsize 1 1\nposition 1.6 0 0\nrotation 0 -90 0\ndefault code.png\n' > /tmp/p; for f in $D/*.posters; do cp /tmp/p $f; done
+          pre-emulator-launch-script: bash android/check/poster.sh
           script: bash -c 'set -o pipefail; /usr/bin/python3 -u android/check/qr.py a/SajiloShare-1.0.0.apk a/live.apk 30 2>&1 | tee out/check.log'
       - if: always()
         run: |

@@ -68,6 +68,7 @@ for turn in (1, 0, 1, 3, 0, 1):
     for _ in range(40):
         if re.search(r"mCurrentRotation=ROTATION_%d\b" % (turn * 90), sh("dumpsys window displays")): break
         time.sleep(.3)
+    else: print("the virtual phone itself did not turn"); continue
     turned.append(time.time()); time.sleep(20 if api == "34" else 8)
 shot("game-sideways"); sh("settings put system user_rotation 0"); time.sleep(2); open_app(); shot("sharing-later"); say()
 print("NOTE", "Sharing this screen" in sh("dumpsys notification --noredact"))
