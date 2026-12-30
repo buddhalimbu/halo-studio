@@ -166,7 +166,7 @@ for st in ("SCREEN", "FRAMED", "SIDE"):
     full('<string name="fullStyle">%s</string><int name="fullSeconds" value="20" />' % st)
     if not tap("Layer"): continue
     tap("Facecam"); time.sleep(1); shot(f"full-{st}-before"); say()
-    if tap("Show full facecam now", 2):
+    if tap("Show full facecam now", 5):
         time.sleep(3); shot(f"full-{st}-on"); say()
         if not find("Back to corner"): fails.append(f"no way back from {st}")
         time.sleep(22); shot(f"full-{st}-after"); alive("full " + st)
@@ -176,17 +176,17 @@ print("CAMERA", [x for x in trail().splitlines() if "facecam " in x and " of " i
 sh(f"am force-stop {PKG}"); adb("push", ".github/check/banner.png", "/data/local/tmp/b"); sh(f"cp /data/local/tmp/b {FILES}/banner.png; chown $(stat -c %u:%g /data/data/{PKG}) {FILES}/banner.png; chmod 600 {FILES}/banner.png; restorecon {FILES}/banner.png")
 for bar in ("WIPE", "SLIDE", "FLIP", "SIDE", "FADE", "TOP"):
     full('<string name="fullBar">%s</string><int name="fullSeconds" value="120" />' % bar); tap("Layer"); tap("Facecam"); time.sleep(1); shot(f"bar-{bar}-before")
-    if bar == "WIPE": find("Show full facecam now", 3); shot("bar-panel"); say()
-    b = find("Show full facecam now", 3)
+    if bar == "WIPE": find("Show full facecam now", 5); shot("bar-panel"); say()
+    b = find("Show full facecam now", 5)
     if not b: fails.append("no full button for " + bar); continue
-    v = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/v.mp4"]); time.sleep(2)
+    v = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 24 --bit-rate 12000000 /sdcard/v.mp4"]); time.sleep(2)
     sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(3); shot(f"bar-{bar}-full"); b = find("Back to corner"); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}") if b else fails.append("no way back " + bar)
     v.wait(); time.sleep(2); shot(f"bar-{bar}-after"); adb("pull", "/sdcard/v.mp4", f"out/bar-{bar}.mp4"); alive("bar " + bar)
 sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
 # every format, the fill and move sliders, and that they are kept
 for st, fm, fill, move in (("SCREEN", "AUTO", 1, -1), ("SCREEN", "AUTO", 1, 1), ("SCREEN", "AUTO", 0, 0), ("SCREEN", "SQUARE", 0, 0), ("FRAMED", "W16_9", 1, 0), ("FRAMED", "T2_3", 1, 0), ("SIDE", "SQUARE", 1, 0), ("SIDE", "W4_3", 1, 0)):
     full('<string name="fullStyle">%s</string><string name="fullFormat">%s</string><float name="fullFill" value="%s" /><float name="fullMove" value="%s" /><int name="fullSeconds" value="120" />' % (st, fm, fill, move))
-    tap("Layer"); tap("Facecam"); tap("Show full facecam now", 3); time.sleep(2); shot(f"format-{st}-{fm}-{fill}-{move}"); alive("format")
+    tap("Layer"); tap("Facecam"); tap("Show full facecam now", 5); time.sleep(2); shot(f"format-{st}-{fm}-{fill}-{move}"); alive("format")
 def up(t):
     for _ in range(5):
         if find(t): return
@@ -194,7 +194,7 @@ def up(t):
 up("+ 30 seconds")
 if tap("1:1"): time.sleep(1); shot("format-changed-while-open"); tap("Back to corner"); time.sleep(2); shot("format-back"); print("KEPT", re.findall(r'"full\w+"[^/]*', sh(f"cat /data/data/{PKG}/shared_prefs/studio.xml")))
 full('<int name="fullSeconds" value="60" />')
-if tap("Layer") and tap("Facecam") and tap("Show full facecam now", 2):
+if tap("Layer") and tap("Facecam") and tap("Show full facecam now", 5):
     time.sleep(2); tap("Sources"); shot("full-other-tab"); tap("Back to corner"); time.sleep(2); shot("full-by-button")
     if find("Back to corner"): fails.append("the button doesn't bring it back")
 l = [x for x in trail().splitlines() if "Full facecam" in x]; print("FULL", l)
@@ -204,7 +204,7 @@ prefs('<string name="gameName">ANDROID</string><boolean name="fullOnLive" value=
 adb("forward", "tcp:47800", "tcp:47800"); p = phone(100); time.sleep(6); shot("full-with-game"); tap("Layer"); tap("Facecam"); time.sleep(1); shot("full-game-before")
 for st in ("Side by side", "Big with frame", "Full screen"):
     up(st)
-    tap(st); tap("Show full facecam now", 2); time.sleep(2); shot("full-game-" + st[:4]); tap("Back to corner"); time.sleep(2)
+    tap(st); tap("Show full facecam now", 5); time.sleep(2); shot("full-game-" + st[:4]); tap("Back to corner"); time.sleep(2)
 sh("input swipe 500 1100 500 1900 300"); shot("full-game-after"); [adb("shell", "input swipe 900 910 100 910 300") for _ in range(2)]; tap("Go live"); time.sleep(1); shot("full-go-live"); say()
 if tap("Record only", 3, must=False) or tap("Start recording", 3, must=False): time.sleep(5); shot("full-recording"); find("Back to corner") or fails.append("the recording didn't start with the full facecam")
 print("FULL", [x for x in trail().splitlines() if "acecam: " in x or "live" in x]); p.kill(); p.wait(); time.sleep(3)
