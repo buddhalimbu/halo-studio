@@ -26,6 +26,15 @@ enum FaceFormat: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the banner does while the facecam is big.
+enum BannerMove: String, CaseIterable, Identifiable {
+    case top = "Stay on top", wipe = "Light wipe", slide = "Slide", fade = "Fade", flip = "Flip", side = "Side slide"
+    var id: String { rawValue }
+}
+
+/// The banner on its way: `v` 0 = hidden, 1 = in its place. `leaving` = the facecam is getting big.
+struct Bar { var move: BannerMove, v: CGFloat, leaving: Bool, bounce: Bool }
+
 /// `fill` 1 = no gaps, 0 = the whole picture. `move` -1...1: which part shows when the top and bottom are cut.
 struct FullLook: Equatable { var format = FaceFormat.auto, fill: CGFloat = 1, move: CGFloat = 0 }
 
@@ -38,12 +47,13 @@ enum FullFace {
     static let seconds = 5...300
 
     /// `soft` 0...1: how blurred and dark the layers in `softIds` are.
-    struct View { var scene: StudioScene; var soft: CGFloat = 0; var softIds: Set<String> = [] }
+    struct View { var scene: StudioScene; var soft: CGFloat = 0; var softIds: Set<String> = []; var bar: Bar? }
 
     /// `m` 0 = the user's layout, 1 = full. `banner` = the banner stays on top.
     /// `camAspect` and `canvas` = width / height of the upright facecam picture and of the stream.
+    /// `fades` = a banner that goes fades with the facecam; else `bar` moves it.
     /// `wide` = the camera gives 4:3; `s` has been through `normal` then.
-    static func view(_ s: StudioScene, _ style: FullStyle, _ m: CGFloat, banner: Bool, camAspect: CGFloat, canvas: CGFloat, look: FullLook = FullLook(), wide: Bool = false) -> View {
+    static func view(_ s: StudioScene, _ style: FullStyle, _ m: CGFloat, banner: Bool, camAspect: CGFloat, canvas: CGFloat, look: FullLook = FullLook(), wide: Bool = false, fades: Bool = true) -> View {
         guard m > 0, let at = s.layers.firstIndex(where: { $0.source == SourceID.facecam }) else { return View(scene: s) }
         let cam = s.layers[at], t = min(1, m)
         let bar = s.layers.first { $0.source == SourceID.banner && $0.visible && $0.opacity > 0 }
@@ -79,7 +89,7 @@ enum FullFace {
         big.frame.size = mix(cam.frame.size, max(FacecamFrame.sizes.lowerBound, cam.frame.size * 0.6), t)
 
         var o = s
-        if !banner, let bar { o.edit(bar.id) { $0.opacity *= 1 - t } }
+        if !banner, fades, let bar { o.edit(bar.id) { $0.opacity *= 1 - t } }
         // The facecam comes above the game.
         o.layers.remove(at: at)
         let above = game.flatMap { g in o.layers.firstIndex { $0.id == g.id } }.map { $0 + 1 } ?? 0
@@ -101,6 +111,33 @@ enum FullFace {
         }
         return View(scene: o, soft: t, softIds: [game.id])
     }
+
+    /// The banner of `s` on its way out or back. Its place and size in the user's layout stay; only what is drawn moves.
+    /// Light wipe and flip are drawn by the compositor, which gets the banner's layer as it is.
+    static func bar(_ s: StudioScene, _ b: Bar) -> StudioScene {
+        guard b.move != .top, b.v < 1 || b.leaving, let i = s.layers.firstIndex(where: { $0.source == SourceID.banner && $0.visible && $0.opacity > 0 }) else { return s }
+        var o = s
+        let bar = o.layers.remove(at: i)
+        if b.v <= 0 { return o }
+        let e = b.bounce ? back(b.v) : ease(b.v), low = (bar.box.top + bar.box.bottom) / 2 > 0.5
+        var moved = bar
+        switch b.move {
+        case .slide: let d = (1 - e) * (low ? 1 - bar.box.top : -bar.box.bottom); moved.box.top += d; moved.box.bottom += d
+        case .side: let d = -(1 - e) * bar.box.right; moved.box.left += d; moved.box.right += d
+        case .fade: moved.opacity = bar.opacity * ease(b.v)
+        default: break
+        }
+        // Going out it is above the facecam, or the growing facecam would cover it before anyone sees it go.
+        let cam = o.layers.firstIndex { $0.source == SourceID.facecam } ?? -1
+        let at = b.leaving ? max(i, cam + 1) : i
+        o.layers.insert(moved, at: at)
+        // A bounce goes a little past the place; the banner itself fills the gap behind it.
+        if e > 1, moved.box != bar.box { var behind = bar; behind.id = bar.id + "-behind"; o.layers.insert(behind, at: at) }
+        return o
+    }
+
+    static func ease(_ v: CGFloat) -> CGFloat { let u = min(1, max(0, v)); return u * u * u * (u * (6 * u - 15) + 10) }
+    private static func back(_ v: CGFloat) -> CGFloat { let u = min(1, max(0, v)) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u }
 
     /// The largest part of shape `e` of a picture of shape `a`.
     private static func part(_ e: CGFloat, _ a: CGFloat, _ move: CGFloat) -> NRect {
@@ -163,6 +200,18 @@ enum FullFace {
                 }
             }
         }
+        // The banner goes, comes back to its own place, and the layout is as it was.
+        for s in Presets.all {
+            guard s.layer(SourceID.facecam) != nil, let mine = s.layers.first(where: { $0.source == SourceID.banner && $0.visible }) else { continue }
+            let canvas: CGFloat = s.canvas == .landscape ? 16 / 9 : 9 / 16
+            for move in BannerMove.allCases where move != .top {
+                var f = FullShow(style: .screen, move: move, since: 0)
+                func at(_ t: Double) -> StudioScene { bar(view(s, .screen, f.amount(t), banner: false, camAspect: 16 / 9, canvas: canvas, fades: false).scene, f.bar(t)) }
+                if at(0.6).layers.contains(where: { $0.source == SourceID.banner }) { bad.append("\(s.id) \(move) stays") }
+                f.close(5)
+                if f.closed(5.8) || !f.closed(6.14) || at(5.9).layer(mine.id) == nil || at(6.14) != s { bad.append("\(s.id) \(move) back") }
+            }
+        }
         // Every format fills its box without gaps and without stretching, and the corner shows the same with a 4:3 camera.
         let s = Presets.all[1], canvas: CGFloat = 16 / 9
         for a: CGFloat in [0.75, 4 / 3] {
@@ -183,24 +232,30 @@ enum FullFace {
 
 /// Where a full facecam is on its way: opens and closes smoothly, also when it's turned round halfway. Times in seconds.
 struct FullShow {
-    let style: FullStyle, banner: Bool, since: Double
-    private var closing: Double?, from = 1.0
+    let style: FullStyle, move: BannerMove, since: Double
+    private var closing: Double?, from = 1.0, barFrom = 0.0
 
-    init(style: FullStyle, banner: Bool, since: Double) { self.style = style; self.banner = banner; self.since = since }
+    init(style: FullStyle, move: BannerMove, since: Double) { self.style = style; self.move = move; self.since = since }
 
     private func linear(_ now: Double) -> Double {
         if let c = closing { return max(0, min(1, from - (now - c) / FullFace.move)) }
         return max(0, min(1, (now - since) / FullFace.move))
     }
-    mutating func close(_ now: Double) { if closing == nil { from = linear(now); closing = now } }
-    func closed(_ now: Double) -> Bool { closing != nil && linear(now) <= 0 }
+    /// The banner is gone before the facecam is full, and comes back while the facecam reaches its corner.
+    private func barLinear(_ now: Double) -> Double {
+        if let c = closing { return max(barFrom, min(1, max(0, (now - c - 0.33) / 0.8))) }
+        return 1 - min(1, max(0, (now - since) / 0.45))
+    }
+    mutating func close(_ now: Double) { if closing == nil { from = linear(now); barFrom = barLinear(now); closing = now } }
+    func closed(_ now: Double) -> Bool { closing != nil && linear(now) <= 0 && (move == .top || barLinear(now) >= 1) }
+    func bar(_ now: Double) -> Bar { Bar(move: move, v: CGFloat(barLinear(now)), leaving: closing == nil, bounce: closing != nil && barFrom <= 0) }
     /// 0...1, eased at both ends.
     func amount(_ now: Double) -> CGFloat { let v = linear(now); return CGFloat(v * v * v * (v * (6 * v - 15) + 10)) }
 }
 
 /// The user's choices, kept on this phone.
 struct FullSettings: Equatable {
-    var style = FullStyle.screen, seconds = 30, onLive = false, untilGame = true, banner = true, look = FullLook()
+    var style = FullStyle.screen, seconds = 30, onLive = false, untilGame = true, bar = BannerMove.wipe, look = FullLook()
 
     static func load(_ d: UserDefaults) -> FullSettings {
         var f = FullSettings()
@@ -208,7 +263,7 @@ struct FullSettings: Equatable {
         f.seconds = min(FullFace.seconds.upperBound, max(FullFace.seconds.lowerBound, d.object(forKey: "fullSeconds") as? Int ?? f.seconds))
         f.onLive = d.bool(forKey: "fullOnLive")
         f.untilGame = d.object(forKey: "fullUntilGame") as? Bool ?? true
-        f.banner = d.object(forKey: "fullBanner") as? Bool ?? true
+        f.bar = d.string(forKey: "fullBar").flatMap(BannerMove.init(rawValue:)) ?? .wipe
         f.look.format = d.string(forKey: "fullFormat").flatMap(FaceFormat.init(rawValue:)) ?? .auto
         f.look.fill = min(1, max(0, d.object(forKey: "fullFill") as? CGFloat ?? 1))
         f.look.move = min(1, max(-1, d.object(forKey: "fullMove") as? CGFloat ?? 0))
@@ -216,7 +271,7 @@ struct FullSettings: Equatable {
     }
     func save(_ d: UserDefaults) {
         d.set(style.rawValue, forKey: "fullStyle"); d.set(seconds, forKey: "fullSeconds"); d.set(onLive, forKey: "fullOnLive")
-        d.set(untilGame, forKey: "fullUntilGame"); d.set(banner, forKey: "fullBanner")
+        d.set(untilGame, forKey: "fullUntilGame"); d.set(bar.rawValue, forKey: "fullBar")
         d.set(look.format.rawValue, forKey: "fullFormat"); d.set(Double(look.fill), forKey: "fullFill"); d.set(Double(look.move), forKey: "fullMove")
     }
 }
@@ -283,7 +338,9 @@ struct FullFaceControls: View {
             Row { ForEach([10, 30, 60, 120], id: \.self) { s in Chip(Self.words(s), f.seconds == s) { studio.fullSettings.seconds = s } } }
             on("Start live or recording with it", \.onLive)
             on("Go back when the game phone turns sideways", \.untilGame)
-            on("Keep my banner on top", \.banner)
+            Head("Banner while it is full")
+            Row { ForEach(BannerMove.allCases) { b in Chip(b.rawValue, f.bar == b) { studio.fullSettings.bar = b } } }
+            Note(f.bar == .top ? "The banner stays where it is." : "The banner hides, and comes back when the facecam goes to its corner.")
             Button { studio.showFull() } label: { Text("Show full facecam now").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
             Note("Your layout isn't changed. For the best picture, stand this phone sideways.")
         }

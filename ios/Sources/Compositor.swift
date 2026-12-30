@@ -66,7 +66,7 @@ final class Compositor: @unchecked Sendable {
     func set(_ l: FullLook) { lock.withLock { look = l } }
     func setNormalPart(_ k: CGFloat?) { lock.withLock { normalPart = k } }
 
-    func showFull(_ style: FullStyle, banner: Bool) { lock.withLock { full = FullShow(style: style, banner: banner, since: Self.now) } }
+    func showFull(_ style: FullStyle, bar: BannerMove) { lock.withLock { full = FullShow(style: style, move: bar, since: Self.now) } }
     func hideFull(atOnce: Bool = false) { lock.withLock { if atOnce { full = nil } else { full?.close(Self.now) } } }
     /// Open, or still on its way back.
     var isFull: Bool { lock.withLock { full.map { !$0.closed(Self.now) } ?? false } }
@@ -87,7 +87,10 @@ final class Compositor: @unchecked Sendable {
         if let part, live[SourceID.facecam]?.buffers.isEmpty == false, abs(max(a, 1 / max(a, 0.01)) - 4 / 3) < 0.02 { usual = FullFace.normal(own, camAspect: a, k: part); wide = true }
         guard let f = open else { return FullFace.View(scene: usual) }
         if f.closed(now) { lock.withLock { if full?.closed(now) == true { full = nil } }; return FullFace.View(scene: usual) }
-        return FullFace.view(usual, f.style, f.amount(now), banner: f.banner, camAspect: a, canvas: format.size.width / format.size.height, look: look, wide: wide)
+        var v = FullFace.view(usual, f.style, f.amount(now), banner: f.move == .top, camAspect: a, canvas: format.size.width / format.size.height, look: look, wide: wide, fades: false)
+        let b = f.bar(now)
+        v.scene = FullFace.bar(v.scene, b); v.bar = b
+        return v
     }
 
     /// Width / height of a source's picture, without the black borders when `trimmed`.
@@ -194,7 +197,12 @@ final class Compositor: @unchecked Sendable {
                     l.crop = .full; l.zoom = 1; l.panX = 0; l.panY = 0; l.rotation = 0; l.mirror = false; l.filter = VideoFilter()
                     top = looked(l, picture(l, p, size), p.extent.size, images, size)
                 }
-            case .image: if l.visible, let i = images[l.source] { top = picture(l, i, size) }
+            case .image: if l.visible, let i = images[l.source] {
+                top = picture(l, i, size)
+                if let b = view.bar, b.v < 1, l.source == SourceID.banner, let i = top {
+                    if b.move == .wipe { top = wiped(i, FullFace.ease(b.v)) } else if b.move == .flip { top = folded(i, 1 - FullFace.ease(b.v), hingeTop: (l.box.top + l.box.bottom) / 2 <= 0.5, size) }
+                }
+            }
             case .text:
                 if l.visible, let t = l.text {
                     var l = l
@@ -247,6 +255,42 @@ final class Compositor: @unchecked Sendable {
         if l.opacity < 1 { e = e.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: l.opacity)]) }
         o = e.composited(over: o)
         return o
+    }
+
+    /// Everything left of a slanted line of light that runs over the banner.
+    private func wiped(_ i: CIImage, _ q: CGFloat) -> CIImage {
+        let e = i.extent, u = e.height / 222, slant = 0.54 * e.height
+        guard e.width > 1, e.height > 1, !e.isInfinite else { return i }
+        // The line goes through (x at the top, maxY) and leans to the left going down.
+        let x = e.minX + (e.width + slant + 60 * u) * q, top = CGPoint(x: x, y: e.maxY)
+        let len = (e.height * e.height + slant * slant).squareRoot(), n = CGPoint(x: e.height / len, y: -slant / len)   // across the line, to the right
+        func ramp(_ a: CGFloat, _ ca: CIColor, _ b: CGFloat, _ cb: CIColor) -> CIImage {
+            CIFilter(name: "CILinearGradient", parameters: ["inputPoint0": CIVector(x: top.x + n.x * a, y: top.y + n.y * a), "inputPoint1": CIVector(x: top.x + n.x * b, y: top.y + n.y * b),
+                                                            "inputColor0": ca, "inputColor1": cb])?.outputImage?.cropped(to: e) ?? CIImage.empty()
+        }
+        let clear = CIColor(red: 0, green: 0, blue: 0, alpha: 0), full = CIColor(red: 1, green: 1, blue: 1, alpha: 1)
+        func within(_ c: CIImage, _ mask: CIImage) -> CIImage { c.applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: mask]) }
+        let left = ramp(-0.5, full, 0.5, clear), right = ramp(-0.5, clear, 0.5, full)
+        let blue = CIColor(red: 0.62, green: 0.86, blue: 1, alpha: 0.6), off = CIColor(red: 0.62, green: 0.86, blue: 1, alpha: 0)
+        let glow = within(ramp(-34 * u, off, 0, blue), left).composited(over: within(ramp(0, blue, 34 * u, off), right))
+        let off2 = CIColor(red: 1, green: 1, blue: 1, alpha: 0)
+        let core = within(ramp(-7 * u, off2, 0, full), left).composited(over: within(ramp(0, full, 7 * u, off2), right))
+        return core.composited(over: glow.composited(over: within(i, left))).cropped(to: e)
+    }
+
+    /// The banner turned back around its lower (or upper) edge; `f` 1 = flat.
+    private func folded(_ i: CIImage, _ f: CGFloat, hingeTop: Bool, _ size: CGSize) -> CIImage? {
+        let e = i.extent
+        guard f > 0, e.width > 1, e.height > 1, !e.isInfinite else { return i }
+        let a = f * .pi / 2, w = 1 + e.height * sin(a) / (min(size.width, size.height) * 1.11), h = e.height * cos(a) / w, half = e.width / 2 / w
+        guard h > 1 else { return nil }
+        func p(_ x: CGFloat, _ y: CGFloat) -> CIVector { CIVector(x: x, y: y) }
+        let far = hingeTop ? e.maxY - h : e.minY + h
+        let v = 1 - 0.55 * f
+        return i.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY)).applyingFilter("CIPerspectiveTransform", parameters: [
+            "inputTopLeft": hingeTop ? p(e.minX, e.maxY) : p(e.midX - half, far), "inputTopRight": hingeTop ? p(e.maxX, e.maxY) : p(e.midX + half, far),
+            "inputBottomLeft": hingeTop ? p(e.midX - half, far) : p(e.minX, e.minY), "inputBottomRight": hingeTop ? p(e.midX + half, far) : p(e.maxX, e.minY)])
+            .applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: v, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: v, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: v, w: 0)])
     }
 
     /// Behind a big facecam: the same picture, blurred and darker.

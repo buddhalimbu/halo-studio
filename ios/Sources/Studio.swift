@@ -165,14 +165,15 @@ final class Studio: ObservableObject {
         }
         if let f = env["SAJILO_FULL"] {
             // Opens and closes it many times: the layout must be the same afterwards.
-            fullSettings = FullSettings(style: f == "side" ? .side : f == "framed" ? .framed : .screen, seconds: 5, onLive: false, untilGame: env["SAJILO_GAME"] != nil, banner: true)
+            fullSettings = FullSettings(style: f == "side" ? .side : f == "framed" ? .framed : .screen, seconds: 5, onLive: false, untilGame: env["SAJILO_GAME"] != nil, bar: env["SAJILO_BAR"].flatMap(BannerMove.init(rawValue:)) ?? .top)
             if let x = env["SAJILO_FORMAT"].flatMap(FaceFormat.init(rawValue:)) { fullSettings.look.format = x }
             if let x = env["SAJILO_FILL"].flatMap(Double.init) { fullSettings.look.fill = x }
             if let x = env["SAJILO_MOVE"].flatMap(Double.init) { fullSettings.look.move = x }
+            if env["SAJILO_BAR"] != nil { try? await Task.sleep(nanoseconds: 5_000_000_000) }
             let before = scene; var closed = true
             for _ in 0..<(env["SAJILO_FORMAT"] == nil ? 5 : 1) {
                 showFull(); try? await Task.sleep(nanoseconds: 300_000_000); hideFull()
-                try? await Task.sleep(nanoseconds: 1_000_000_000); closed = closed && !compositor.isFull
+                try? await Task.sleep(nanoseconds: env["SAJILO_BAR"] != nil ? 2_000_000_000 : 1_000_000_000); closed = closed && !compositor.isFull
             }
             for _ in 0..<60 where env["SAJILO_WAIT"] != nil && compositor.aspect(SourceID.game, trimmed: false) == nil { try? await Task.sleep(nanoseconds: 500_000_000) }
             if env["SAJILO_WAIT"] != nil { fullSettings.seconds = 15; try? await Task.sleep(nanoseconds: 4_000_000_000) }
@@ -492,7 +493,7 @@ final class Studio: ObservableObject {
         guard ready, !sendOpen, full == nil, !compositor.isFull, scene.layers.contains(where: { $0.source == SourceID.facecam }) else { return }
         gameWasWide = gameWide
         compositor.set(fullSettings.look)
-        compositor.showFull(fullSettings.style, banner: fullSettings.banner)
+        compositor.showFull(fullSettings.style, bar: fullSettings.bar)
         full = FullNow(ends: Compositor.now + Double(fullSettings.seconds))
         fullWatch = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.watchFull() } }
     }

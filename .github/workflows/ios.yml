@@ -33,12 +33,12 @@ jobs:
       - name: Package the .ipa
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
-          zip -qry out/SajiloLive-0.7.5.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+          zip -qry out/SajiloLive-0.7.6.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
       - name: Prepare saving
         run: |
           cat > /tmp/save.sh <<'X'
           cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.5.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.6.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
           rm -rf /tmp/pub && cp -R . /tmp/pub && cd /tmp/pub && rm -f *.h264 *.pcm sending
           git init -q -b ipa-0.7
           git config user.name "github-actions[bot]"
@@ -124,6 +124,10 @@ jobs:
           open_app TAB=1 PRESET=4 SELECT=facecam FRAME=f2 FULL=side WAIT=1; phone 50; sleep 9; shot 19-full-portrait; wait $PHONE || true
           for x in "screen Auto 1 -1" "screen Auto 1 1" "screen Auto 0 0" "screen 1:1 0 0" "framed 16:9 1 0" "side 1:1 1 0"; do
             set -- $x; open_app TAB=1 PRESET=1 SELECT=facecam FRAME=f2 FULL=$1 FORMAT=$2 FILL=$3 MOVE=$4 WAIT=1; phone 22; sleep 9; shot "19-format-$1-${2/:/x}-$3-$4"; wait $PHONE || true
+          done
+          for b in "Light wipe" "Slide" "Flip" "Side slide" "Fade"; do
+            open_app TAB=1 PRESET=0 SELECT=facecam FRAME=f2 BANNER="$PWD/ios/check/banner.png" FULL=screen BAR="$b"; sleep 15
+            xcrun simctl io "$UDID" recordVideo --force "out/bar-${b// /-}.mp4" > /dev/null 2>&1 & V=$!; sleep 16; kill -INT $V; wait $V || true
           done
           open_app TAB=3 PRESET=0 FULL=screen GAME=1; sleep 14; shot 19-full-before-game; phone 24; sleep 6; shot 19-full-game-came; wait $PHONE || true
           cp "$APPDATA/Documents/full.txt" out/ || true; cat out/full.txt || true
