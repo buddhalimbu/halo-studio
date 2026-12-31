@@ -7,3 +7,4 @@ local.properties
 .externalNativeBuild/
 airplay/src/main/cpp/third_party/*
 !airplay/src/main/cpp/third_party/.gitkeep
+__pycache__/

@@ -284,3 +284,4 @@ open("out/logcat.txt", "w").write("\n".join(adb("logcat", "-d", "-v", "time").sp
 crash = adb("logcat", "-d", "-b", "crash"); open("out/crash.txt", "w").write(crash)
 if "FATAL" in crash and PKG in crash: fails.append("crash in the log")
 print("PROBLEMS:", fails or "none"); open("out/problems.txt", "w").write("\n".join(fails) or "none"); sys.exit(bool(fails))
+# 0.7.7: all parts
