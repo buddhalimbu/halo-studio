@@ -24,7 +24,7 @@ jobs:
             xcodebuild -project SajiloShare.xcodeproj -scheme SajiloShare -configuration Release -sdk $sdk -derivedDataPath build \
               CODE_SIGNING_ALLOWED=NO ARCHS=$([ $sdk = iphoneos ] && echo arm64 || uname -m) ONLY_ACTIVE_ARCH=NO build 2>&1 | tee -a ../out/build.log | grep -E "error:|BUILD"
           done
-          cd .. && mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloShare.app Payload/ && zip -qry out/SajiloShare-1.0.0.ipa Payload && ls -la out Payload/SajiloShare.app Payload/SajiloShare.app/PlugIns/*
+          cd .. && mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloShare.app Payload/ && zip -qry out/SajiloShare-1.0.1.ipa Payload && ls -la out Payload/SajiloShare.app Payload/SajiloShare.app/PlugIns/*
       - name: Check on a virtual iPhone
         timeout-minutes: 30
         run: |
