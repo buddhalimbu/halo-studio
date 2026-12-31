@@ -1,0 +1,6 @@
+   0.0 hello iPhone SE (3rd generation)
+   0.0 info sound=silent
+   1.1 info sound=on
+   7.4 config 2338 x 1080
+  45.1 frames 446 (9.9 a second), full pictures 19, sound 43.9 s
+  45.1 kbit/s each 5 s: [2702, 6848, 5259, 6452, 6281, 6176, 6468, 6170]
