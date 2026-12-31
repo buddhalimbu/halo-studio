@@ -248,6 +248,14 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVC
                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) {
                 c.setFillColor(UIColor(red: 0.25, green: 0.3, blue: 0.45, alpha: 1).cgColor); c.fill(CGRect(x: 0, y: 0, width: w, height: h))
                 c.setFillColor(UIColor.red.cgColor); c.fill(CGRect(x: 0, y: 0, width: 116, height: h)); c.fill(CGRect(x: 844, y: 0, width: 116, height: h))
+                if ProcessInfo.processInfo.environment["SAJILO_CLOTH"] != nil {
+                    // a wrinkled green cloth, darker on one side, and a white shirt
+                    for x in stride(from: 0, to: w, by: 8) {
+                        let v = 0.82 + 0.14 * sin(CGFloat(x) / 27) - 0.3 * CGFloat(x) / CGFloat(w)
+                        c.setFillColor(UIColor(red: 0.2 * v, green: 0.68 * v, blue: 0.3 * v, alpha: 1).cgColor); c.fill(CGRect(x: x, y: 0, width: 8, height: h))
+                    }
+                    c.setFillColor(UIColor(white: 0.93, alpha: 1).cgColor); c.fillEllipse(in: CGRect(x: 150, y: -300, width: 660, height: 780))
+                }
                 c.translateBy(x: 120, y: 0)
                 c.setFillColor(UIColor(red: 0.88, green: 0.66, blue: 0.52, alpha: 1).cgColor); c.fillEllipse(in: CGRect(x: 190, y: 440, width: 340, height: 430))
                 c.setFillColor(UIColor.black.cgColor)

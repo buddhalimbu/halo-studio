@@ -33,12 +33,12 @@ jobs:
       - name: Package the .ipa
         run: |
           mkdir Payload && cp -R ios/build/Build/Products/Release-iphoneos/SajiloLive.app Payload/
-          zip -qry out/SajiloLive-0.7.6.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
+          zip -qry out/SajiloLive-0.7.7.ipa Payload && ls -la out Payload/SajiloLive.app Payload/SajiloLive.app/PlugIns/*
       - name: Prepare saving
         run: |
           cat > /tmp/save.sh <<'X'
           cd out
-          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.6.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
+          printf "# Sajilo Live for iPhone\n\nFrom commit %s on %s, result: %s.\nSajiloLive-0.7.7.ipa is not signed: install it with SideStore, AltStore or Sideloadly.\n" "${GITHUB_SHA::7}" "$2" "$1" > README.md
           rm -rf /tmp/pub && cp -R . /tmp/pub && cd /tmp/pub && rm -f *.h264 *.pcm sending
           git init -q -b ipa-0.7
           git config user.name "github-actions[bot]"
@@ -129,6 +129,13 @@ jobs:
             open_app TAB=1 PRESET=0 SELECT=facecam FRAME=f2 BANNER="$PWD/ios/check/banner.png" FULL=screen BAR="$b"; sleep 15
             xcrun simctl io "$UDID" recordVideo --force "out/bar-${b// /-}.mp4" > /dev/null 2>&1 & V=$!; sleep 16; kill -INT $V; wait $V || true
           done
+          rm -f "$APPDATA/Documents/cloth.txt"
+          for c in "None" "White" "White + glow"; do
+            open_app TAB=1 PRESET=0 SELECT=facecam FRAME=f2 TAG=1 BANNER="$PWD/ios/check/banner.png" CLOTH="$c"; phone 24; shot "22-cloth-${c// /-}"; wait $PHONE || true
+          done
+          open_app TAB=1 PRESET=1 SELECT=facecam CLOTH="White + glow" FULL=screen WAIT=1; phone 50; sleep 9; shot 22-cloth-full; wait $PHONE || true
+          open_app TAB=1 PRESET=1 SELECT=facecam FRAME=f2; sleep 8; shot 22-cloth-off-again
+          cp "$APPDATA/Documents/cloth.txt" out/ || true; cat out/cloth.txt || true
           open_app TAB=3 PRESET=0 FULL=screen GAME=1; sleep 14; shot 19-full-before-game; phone 24; sleep 6; shot 19-full-game-came; wait $PHONE || true
           cp "$APPDATA/Documents/full.txt" out/ || true; cat out/full.txt || true
           # Goes live to two servers at once and records, then looks at what arrived.
@@ -160,7 +167,7 @@ jobs:
           rm -f out/*.h264.tmp out/send*.h264 out/slow*.h264 out/*.pcm
           find ~/Library/Logs/DiagnosticReports -name 'SajiloLive*' -exec cp {} out/ \; 2>/dev/null || true
           uptime; rm -f out/phone.h264 out/sending
-          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt && test "$(grep -c 'self test ok, back after .* closed true' out/full.txt)" -ge 5 && test "$(grep -v game out/full.txt | grep -c 'back after 1[4-9] s of 15.*layout same')" -ge 4 && grep game out/full.txt | grep -Eq 'back after [1-5]?[0-9] s of 300'
+          test "$(grep -c h264 out/received.txt)" = 3 && test "$(grep -c aac out/received.txt)" = 3 && test ! -e out/crashed && grep -q "quality steps: ok" out/send-result.txt && ! grep -q FAILED out/look.txt && test "$(grep -c 'self test ok, found ff.*no problem, layout same' out/cloth.txt)" -ge 4 && test "$(grep -c 'self test ok, back after .* closed true' out/full.txt)" -ge 5 && test "$(grep -v game out/full.txt | grep -c 'back after 1[4-9] s of 15.*layout same')" -ge 4 && grep game out/full.txt | grep -Eq 'back after [1-5]?[0-9] s of 300'
       # The newest .ipa, the pictures and the build log are kept on the "ipa-0.7" branch.
       - name: Save results to the ipa-0.7 branch
         if: always()

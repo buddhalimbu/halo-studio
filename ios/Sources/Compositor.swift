@@ -22,6 +22,9 @@ final class Compositor: @unchecked Sendable {
     /// The facecam is big for a while: drawn from `scene`, which itself stays as it is.
     private var full: FullShow?
     private var look = FullLook()
+    /// Cuts the person out of the live camera picture; never part of the scene.
+    private var cloth = GreenCloth()
+    private var tables: (GreenCloth, Data, Data)?
     /// Set when the camera gives 4:3: how much of its length the 16:9 picture shows that layouts use.
     private var normalPart: CGFloat?
 
@@ -64,6 +67,19 @@ final class Compositor: @unchecked Sendable {
     func set(_ s: StudioScene) { lock.withLock { scene = s } }
 
     func set(_ l: FullLook) { lock.withLock { look = l } }
+    func set(_ c: GreenCloth) { lock.withLock { cloth = c } }
+
+    /// Looks for the cloth in what the camera shows right now; `done` gets its colour, or nil.
+    func findCloth(_ done: @escaping (UInt32?) -> Void) {
+        queue.async { [self] in
+            guard let b = lock.withLock({ live[SourceID.facecam]?.buffers.last?.buffer }) else { return done(nil) }
+            let n = 64, i = CIImage(cvPixelBuffer: b, options: [.colorSpace: NSNull()]), e = i.extent
+            var px = [UInt8](repeating: 0, count: n * n * 4)
+            px.withUnsafeMutableBytes { context.render(i.transformed(by: CGAffineTransform(scaleX: CGFloat(n) / e.width, y: CGFloat(n) / e.height)), toBitmap: $0.baseAddress!, rowBytes: n * 4,
+                                                       bounds: CGRect(x: 0, y: 0, width: n, height: n), format: .RGBA8, colorSpace: nil) }
+            done(GreenCloth.find((0..<n * n).map { UInt32(px[$0 * 4]) << 16 | UInt32(px[$0 * 4 + 1]) << 8 | UInt32(px[$0 * 4 + 2]) }))
+        }
+    }
     func setNormalPart(_ k: CGFloat?) { lock.withLock { normalPart = k } }
 
     func showFull(_ style: FullStyle, bar: BannerMove) { lock.withLock { full = FullShow(style: style, move: bar, since: Self.now) } }
@@ -170,7 +186,7 @@ final class Compositor: @unchecked Sendable {
     // MARK: Drawing
 
     private func draw() {
-        let (own, images, live) = lock.withLock { (self.scene, self.images, self.live) }
+        let (own, images, live, cloth) = lock.withLock { (self.scene, self.images, self.live, self.cloth) }
         let view = shown(own, images, live), scene = view.scene
         var out: CVPixelBuffer?
         guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out) == kCVReturnSuccess, let out else { return }
@@ -185,7 +201,9 @@ final class Compositor: @unchecked Sendable {
                     if l.autoTrim, l.rotation == 0, let t = s.trim { l.crop = l.crop.within(t) }
                     let image = CIImage(cvPixelBuffer: b, options: [.colorSpace: NSNull()])
                     if l.source == SourceID.facecam {
-                        top = looked(l, picture(l, image, size), image.extent.size, images, size)
+                        let cut = cloth.on ? cloth : nil
+                        if cut != nil { l.frame.style = .none }   // a person without a box has no frame; the name tag stays
+                        top = looked(l, picture(l, image, size, cut: cut), image.extent.size, images, size)
                     } else { top = picture(l, image, size) }
                     if view.soft > 0, view.softIds.contains(l.id), let i = top { top = softened(i, view.soft) }
                 } else if l.visible, let p = images[l.source] {
@@ -307,7 +325,7 @@ final class Compositor: @unchecked Sendable {
     }
 
     /// One layer: its picture in its box, with blurred bars, filter, shape, border and opacity.
-    private func picture(_ l: Layer, _ source: CIImage, _ canvas: CGSize) -> CIImage? {
+    private func picture(_ l: Layer, _ source: CIImage, _ canvas: CGSize, cut: GreenCloth? = nil) -> CIImage? {
         var image = source
         switch l.rotation { case 90: image = image.oriented(.right); case 180: image = image.oriented(.down); case 270: image = image.oriented(.left); default: break }
         let e = image.extent
@@ -315,6 +333,8 @@ final class Compositor: @unchecked Sendable {
         let plan = DrawPlan(l, picture: e.size, canvas: canvas)
         var area = flip(plan.quad, canvas)
         var o = place(image, plan.window, area, l.mirror)
+        // Nothing of the box is left to see: no corners, no border and no blurred bars.
+        if let cut { return cutOut(o, l, cut, area, min(canvas.width, canvas.height) / 1080) }
         if l.filter != VideoFilter() { o = filtered(o, l.filter, area) }
 
         if l.fit == .fit, l.blurBars, l.kind == .video {
@@ -343,6 +363,32 @@ final class Compositor: @unchecked Sendable {
             o = o.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: a)])
         }
         return o
+    }
+
+    /// The person alone, with the line around them.
+    private func cutOut(_ i: CIImage, _ l: Layer, _ c: GreenCloth, _ area: CGRect, _ scale: CGFloat) -> CIImage {
+        if tables?.0 != c { let t = c.tables(); tables = (c, t.clean, t.keep) }
+        guard let t = tables else { return i }
+        func cube(_ d: Data) -> CIImage { i.applyingFilter("CIColorCube", parameters: ["inputCubeDimension": GreenCloth.size, "inputCubeData": d]) }
+        let nothing = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: 0)).cropped(to: area), keep = cube(t.2)
+        func only(_ p: CIImage, _ mask: CIImage) -> CIImage { p.cropped(to: area).applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: nothing, kCIInputMaskImageKey: mask]) }
+        var clean = cube(t.1)
+        if l.filter != VideoFilter() { clean = filtered(clean, l.filter, area) }
+        var o = only(clean, keep)
+        if c.line != .none {
+            let w = min(14 * scale, max(4 * scale, min(area.width, area.height) * 0.014))
+            // Blurring first and taking what is left of it: a single wrong spot in the cloth gets no line.
+            func around(_ r: CGFloat, _ k: CGFloat, _ from: CGFloat) -> CIImage {
+                let row = CIVector(x: k, y: 0, z: 0, w: 0), b = -from * k
+                return keep.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: r]).cropped(to: area)
+                    .applyingFilter("CIColorMatrix", parameters: ["inputRVector": row, "inputGVector": row, "inputBVector": row, "inputBiasVector": CIVector(x: b, y: b, z: b, w: 0)])
+                    .applyingFilter("CIColorClamp")
+            }
+            o = o.composited(over: only(CIImage(color: CIColor(red: 1, green: 1, blue: 1)), around(w, 9, 0.11)))
+            if c.line == .glow { o = o.composited(over: only(CIImage(color: CIColor(red: 0.145, green: 0.85, blue: 1)), around(w * 2.6, 1.7, 0.02))) }
+        }
+        if l.opacity < 1 { o = o.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: l.opacity)]) }
+        return o.cropped(to: area)
     }
 
     /// Core Image measures from the bottom, the scene from the top.

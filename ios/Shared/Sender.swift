@@ -278,8 +278,9 @@ final class ScreenSender: @unchecked Sendable {
         guard let scaler, let small = Self.buffer(&scaledPool, even(w), even(h)), VTPixelTransferSessionTransferImage(scaler, from: b, to: small) == noErr else { return nil }
         let turn: CFString
         switch o {
-        case .right, .rightMirrored: turn = kVTRotation_CW90
-        case .left, .leftMirrored: turn = kVTRotation_CCW90
+        // iOS says to which side the game's top points, so it has to be turned back the other way.
+        case .right, .rightMirrored: turn = kVTRotation_CCW90
+        case .left, .leftMirrored: turn = kVTRotation_CW90
         case .down, .downMirrored: turn = kVTRotation_180
         default: return small
         }

@@ -48,6 +48,9 @@ final class Studio: ObservableObject {
     /// The facecam is big for a while. `scene` stays the user's own layout all the time.
     @Published private(set) var full: FullNow?
     @Published var fullSettings = FullSettings.load(.standard) { didSet { fullSettings.save(saved); compositor.set(fullSettings.look) } }
+    /// How the person is cut out of a green cloth. Kept beside the layouts, so none of them changes.
+    @Published var cloth = GreenCloth.load(.standard) { didSet { cloth.save(saved); compositor.set(cloth) } }
+    @Published private(set) var clothNote: String?
     private var fullWatch: Timer?, gameWasWide = false
     private var ready = false, shapeSeen: CGFloat = 0, chatBox: NRect?, chatDrawn = Date.distantPast
     private var clock: Timer?
@@ -100,6 +103,7 @@ final class Studio: ObservableObject {
         bannerMoves = MovingBanner.file(in: Self.folder) != nil
         if look != FaceLook() { scene.edit(SourceID.facecam) { $0.frame = look.frame } }
         setScene(scene)
+        compositor.set(cloth)
         compositor.start(format)
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.followShape() } }
     }
@@ -150,6 +154,16 @@ final class Studio: ObservableObject {
             let new = (try? JSONEncoder().encode(scene)).flatMap { try? JSONDecoder().decode(StudioScene.self, from: $0) }
             try? "frame shader: \(LineFrames.kernel == nil ? "FAILED" : "ok")\nold settings: \(old?.style == FrameStyle.none && old?.color == nil && old?.size == 1 && old?.tag == "Me" && old?.tagOn == true ? "ok" : "FAILED")\nnew settings: \(new == scene ? "ok" : "FAILED")\nheld position: \(HeldPosition.selfTest().isEmpty ? "ok" : "FAILED \(HeldPosition.selfTest())")\n".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("look.txt"), atomically: true, encoding: .utf8)
         }
+        if let n = env["SAJILO_CLOTH"].flatMap(ClothLine.init(rawValue:)) {
+            let before = scene
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            cloth = GreenCloth(line: n); setCloth(on: true)
+            for _ in 0..<40 where cloth.color == GreenCloth.cloth { try? await Task.sleep(nanoseconds: 250_000_000) }
+            let bad = GreenCloth.selfTest()
+            let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("cloth.txt")
+            let line = "\(n.rawValue): self test \(bad.isEmpty ? "ok" : "FAILED \(bad)"), found \(String(cloth.color, radix: 16)), \(clothNote ?? "no problem"), layout \(scene == before ? "same" : "CHANGED")\n"
+            try? (((try? String(contentsOf: u, encoding: .utf8)) ?? "") + line).write(to: u, atomically: true, encoding: .utf8)
+        } else if cloth.on { setCloth(on: false) }
         if let f = env["SAJILO_BANNER"] {
             bannerMoving = env["SAJILO_BANNER_OFF"] == nil
             addBanner((try? Data(contentsOf: URL(fileURLWithPath: f))) ?? Data())
@@ -505,6 +519,25 @@ final class Studio: ObservableObject {
     }
     func moreFull(_ s: Double) { if let e = full?.ends { full?.ends = e + s } }
     func keepFull() { full?.ends = nil }
+
+    // MARK: Green cloth
+
+    func setCloth(on: Bool) {
+        let first = on && !cloth.on
+        cloth.on = on; clothNote = nil
+        if first { findCloth() }
+    }
+
+    /// Takes the cloth's colour from the camera, so a darker, lighter or blue one works too.
+    func findCloth() {
+        compositor.findCloth { found in
+            Task { @MainActor [weak self] in
+                guard let self, self.cloth.on else { return }
+                if let found { self.cloth.color = found }
+                self.clothNote = found != nil ? nil : "No green or blue cloth seen. Turn the camera on, put the cloth behind you with light on it, and tap the button again."
+            }
+        }
+    }
 
     private var gameWide: Bool { (compositor.aspect(SourceID.game, trimmed: true) ?? 0) > 1.2 }
 
