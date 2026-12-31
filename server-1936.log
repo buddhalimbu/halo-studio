@@ -1,0 +1,26 @@
+ffmpeg version 7.0 Copyright (c) 2000-2024 the FFmpeg developers
+  built with Apple clang version 13.1.6 (clang-1316.0.21.2.5)
+  configuration: --prefix=/Volumes/tempdisk/sw --extra-cflags=-fno-stack-check --arch=arm64 --cc=/usr/bin/clang --enable-gpl --enable-libvmaf --enable-libopenjpeg --enable-libopus --enable-libmp3lame --enable-libx264 --enable-libx265 --enable-libvpx --enable-libwebp --enable-libass --enable-libfreetype --enable-fontconfig --enable-libtheora --enable-libvorbis --enable-libsnappy --enable-libaom --enable-libvidstab --enable-libzimg --enable-libsvtav1 --enable-libharfbuzz --enable-libkvazaar --pkg-config-flags=--static --enable-ffplay --enable-postproc --enable-neon --enable-runtime-cpudetect --disable-indev=qtkit --disable-indev=x11grab_xcb
+  libavutil      59.  8.100 / 59.  8.100
+  libavcodec     61.  3.100 / 61.  3.100
+  libavformat    61.  1.100 / 61.  1.100
+  libavdevice    61.  1.100 / 61.  1.100
+  libavfilter    10.  1.100 / 10.  1.100
+  libswscale      8.  1.100 /  8.  1.100
+  libswresample   5.  1.100 /  5.  1.100
+  libpostproc    58.  1.100 / 58.  1.100
+Input #0, flv, from 'rtmp://127.0.0.1:1936/live/test':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: N/A
+  Stream #0:0: Video: h264 (High), yuv420p(tv, bt709, progressive), 1920x1080 [SAR 1:1 DAR 16:9], 4096 kb/s, 30 fps, 1k tbr, 1k tbn
+  Stream #0:1: Audio: aac (LC), 44100 Hz, stereo, fltp, 131 kb/s
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+  Stream #0:1 -> #0:1 (copy)
+Output #0, mp4, to 'out/received-1936.mp4':
+  Metadata:
+    encoder         : Lavf61.1.100
+  Stream #0:0: Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1920x1080 [SAR 1:1 DAR 16:9], q=2-31, 4096 kb/s, 30 fps, 1k tbr, 16k tbn
+  Stream #0:1: Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 131 kb/s
+Press [q] to stop, [?] for help
+size=    1536KiB time=00:00:02.55 bitrate=4917.3kbits/s speed=4.05x    size=    2048KiB time=00:00:03.19 bitrate=5256.1kbits/s speed=2.48x    size=    2304KiB time=00:00:03.79 bitrate=4977.5kbits/s speed=2.07x    size=    2304KiB time=00:00:04.39 bitrate=4297.5kbits/s speed=1.81x    size=    2560KiB time=00:00:04.94 bitrate=4238.5kbits/s speed=1.64x    size=    2816KiB time=00:00:05.59 bitrate=4125.4kbits/s speed=1.53x    size=    3328KiB time=00:00:06.22 bitrate=4381.1kbits/s speed=1.44x    size=    3584KiB time=00:00:06.79 bitrate=4322.8kbits/s speed=1.38x    size=    3840KiB time=00:00:07.49 bitrate=4197.7kbits/s speed=1.35x    size=    4096KiB time=00:00:08.09 bitrate=4146.2kbits/s speed=1.32x    size=    4352KiB time=00:00:08.66 bitrate=4115.0kbits/s speed=1.29x    size=    4608KiB time=00:00:09.19 bitrate=4106.7kbits/s speed=1.27x    size=    4864KiB time=00:00:09.69 bitrate=4111.3kbits/s speed=1.22x    [out#0/mp4 @ 0x600000680300] video:5060KiB audio:96KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: 0.217010%
+size=    5167KiB time=00:00:10.01 bitrate=4227.2kbits/s speed=1.21x    

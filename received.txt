@@ -1,0 +1,21 @@
+== received-1935
+stream|codec_name=h264|width=1920|height=1080|avg_frame_rate=18125/623|start_time=0.066000|duration=9.968000
+stream|codec_name=aac|sample_rate=44100|channels=2|avg_frame_rate=0/0|start_time=0.000000|duration=10.007098
+440 Hz
+[Parsed_volumedetect_1 @ 0x600003ea82c0] mean_volume: -17.7 dB
+880 Hz
+[Parsed_volumedetect_1 @ 0x600000874c60] mean_volume: -14.6 dB
+== received-1936
+stream|codec_name=h264|width=1920|height=1080|avg_frame_rate=18125/623|start_time=0.066000|duration=9.968000
+stream|codec_name=aac|sample_rate=44100|channels=2|avg_frame_rate=0/0|start_time=0.000000|duration=10.007098
+440 Hz
+[Parsed_volumedetect_1 @ 0x600002b582c0] mean_volume: -17.7 dB
+880 Hz
+[Parsed_volumedetect_1 @ 0x6000028e82c0] mean_volume: -14.6 dB
+== recording
+stream|codec_name=h264|width=1920|height=1080|avg_frame_rate=68850/2359|start_time=0.000000|duration=15.726667
+stream|codec_name=aac|sample_rate=44100|channels=2|avg_frame_rate=0/0|start_time=0.298163|duration=15.743129
+440 Hz
+[Parsed_volumedetect_1 @ 0x600002708dc0] mean_volume: -17.7 dB
+880 Hz
+[Parsed_volumedetect_1 @ 0x600003d94420] mean_volume: -14.5 dB

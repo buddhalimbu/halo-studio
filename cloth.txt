@@ -1,0 +1,4 @@
+None: self test ok, found ff257f38, no problem, layout same
+White: self test ok, found ff257f38, no problem, layout same
+White + glow: self test ok, found ff257f38, no problem, layout same
+White + glow: self test ok, found ff257f38, no problem, layout same

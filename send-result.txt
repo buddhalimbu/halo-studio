@@ -1,0 +1,16 @@
+   0.0 hello iPhone SE (3rd generation)
+   0.0 info sound=silent
+   0.6 config 2338 x 1080
+   1.1 info sound=on
+  20.4 frames 516 (25.3 a second), full pictures 10, sound 16.8 s
+  20.4 kbit/s each 5 s: [12273, 12065, 12462, 12167, 94]
+   0.0 hello iPhone SE (3rd generation)
+   0.0 info sound=silent
+   0.6 config 2338 x 1080
+  32.1 config 2338 x 1080
+  32.8 config 1168 x 540
+  60.0 frames 954 (15.9 a second), full pictures 20, sound 42.0 s
+  60.0 kbit/s each 5 s: [10197, 296, 279, 280, 280, 280, 6339, 4506, 4446, 4441, 4446, 4441, 30]
+quality steps: ok
+broadcast: app.sajilolive.beta.send
+[Parsed_volumedetect_1 @ 0x600002448c60] mean_volume: -15.3 dB

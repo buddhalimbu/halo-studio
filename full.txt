@@ -1,0 +1,9 @@
+full screen: self test ok, back after 15 s of 15, closed true, layout same
+full framed: self test ok, back after 15 s of 15, closed true, layout same
+full side: self test ok, back after 15 s of 15, closed true, layout same
+full side: self test ok, back after 15 s of 15, closed true, layout same
+full screen: self test ok, back after 5 s of 5, closed true, layout same
+full screen: self test ok, back after 5 s of 5, closed true, layout same
+full screen: self test ok, back after 5 s of 5, closed true, layout same
+full screen: self test ok, back after 15 s of 15, closed true, layout same
+full screen game: self test ok, back after 10 s of 300, closed true, layout same

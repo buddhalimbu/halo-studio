@@ -1,0 +1,5 @@
+banner.mp4 moving true: kept banner-moving.mp4, 553 pictures, 3 rounds, no problem
+banner.gif moving true: kept banner-moving.gif, 242 pictures, 4 rounds, no problem
+banner.png moving true: kept still, 7 pictures, 0 rounds, no problem
+broken.mp4 moving true: kept still, 0 pictures, 0 rounds, This phone can't open this file. Try a picture, an MP4 or a GIF.
+banner.mp4 moving false: kept banner-moving.mp4, 0 pictures, 0 rounds, no problem
