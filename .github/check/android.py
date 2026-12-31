@@ -60,11 +60,11 @@ frame("F2", True, color=-10496, size=1.6, speed="FAST"); frame("DRAGON", True, c
 frame("F3")
 if tap("Layer", must=False):
     tap("Facecam", must=False); shot("layer-facecam"); say()
-    tap("Soft white glow", 3); time.sleep(1); shot("soft-list"); say()
+    tap("Soft white glow", 6); time.sleep(1); shot("soft-list"); say()
     if not find("White Breathing"): fails.append("the soft white list is missing")
     tap("Moving lines"); sh("input swipe 900 1500 100 1500 300"); time.sleep(1); shot("lines-list")
     if tap("White", must=False): time.sleep(1); shot("white-list")
-    for _ in range(14):
+    for _ in range(18):
         if find("Face beauty"): fails.append("beauty is still there")
         if find("Facecam filters") and find("Soft skin"): break
         sh("input swipe 30 1900 30 1550 600"); time.sleep(1)
@@ -183,6 +183,23 @@ for bar in ("WIPE", "SLIDE", "FLIP", "SIDE", "FADE", "TOP"):
     sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(3); shot(f"bar-{bar}-full"); b = find("Back to corner"); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}") if b else fails.append("no way back " + bar)
     v.wait(); time.sleep(2); shot(f"bar-{bar}-after"); adb("pull", "/sdcard/v.mp4", f"out/bar-{bar}.mp4"); alive("bar " + bar)
 sh(f"am force-stop {PKG}; rm -f {FILES}/banner.*")
+# the green cloth: the virtual camera shows green too, so parts of its picture go
+def layers(): return re.findall(r'"(?:box|frame|shape)"[^}]*', html.unescape(sh(f"cat /data/data/{PKG}/shared_prefs/studio.xml")))
+full('<int name="fullSeconds" value="120" />'); tap("Layer"); tap("Facecam"); time.sleep(1); shot("cloth-before"); kept = layers()
+b = find("Remove green cloth", 8)
+if not b: fails.append("no green cloth switch")
+else:
+    sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(3); shot("cloth-on"); alive("cloth"); say()
+    for t in ("White + glow", "White", "Pick the cloth colour"): tap(t, 2); time.sleep(1.5); shot("cloth-" + t.replace(" ", "")); alive("cloth " + t)
+    if find("No green or blue cloth"): fails.append("the green isn't seen")
+    if not any("Green cloth: " in x and "not seen" not in x and "on" != x[-2:] for x in trail().splitlines()): fails.append("no cloth colour found")
+    print("CLOTH", re.findall(r'"cloth\w+"[^/]*', sh(f"cat /data/data/{PKG}/shared_prefs/studio.xml")), [x for x in trail().splitlines() if "cloth" in x])
+    for st in ("SCREEN", "FRAMED"):
+        full(f'<string name="fullStyle">{st}</string><int name="fullSeconds" value="120" /><boolean name="clothOn" value="true" /><string name="clothLine">GLOW</string>'); shot("cloth-corner-" + st)
+        tap("Layer"); tap("Facecam"); tap("Show full facecam now", 6); time.sleep(2); shot("cloth-full-" + st); tap("Back to corner"); time.sleep(2); alive("cloth full")
+    b = find("Remove green cloth", 8)
+    if b: sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(2); shot("cloth-off-again")
+    if layers() != kept: fails.append("the green cloth changed the layout"); print("LAYERS", kept, layers())
 # every format, the fill and move sliders, and that they are kept
 for st, fm, fill, move in (("SCREEN", "AUTO", 1, -1), ("SCREEN", "AUTO", 1, 1), ("SCREEN", "AUTO", 0, 0), ("SCREEN", "SQUARE", 0, 0), ("FRAMED", "W16_9", 1, 0), ("FRAMED", "T2_3", 1, 0), ("SIDE", "SQUARE", 1, 0), ("SIDE", "W4_3", 1, 0)):
     full('<string name="fullStyle">%s</string><string name="fullFormat">%s</string><float name="fullFill" value="%s" /><float name="fullMove" value="%s" /><int name="fullSeconds" value="120" />' % (st, fm, fill, move))

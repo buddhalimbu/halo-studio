@@ -234,7 +234,7 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text("Lock"); Switch(l.locked, { v -> set { it.copy(locked = v) } })
         }
-        if (l.sourceId == SourceIds.FACECAM) FullFaceControls(studio)
+        if (l.sourceId == SourceIds.FACECAM) { FullFaceControls(studio); GreenClothControls(studio) }
         if (l.sourceId == SourceIds.BANNER) {
             val moves by studio.bannerMoves.collectAsState()
             val moving by studio.bannerMoving.collectAsState()

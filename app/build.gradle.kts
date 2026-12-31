@@ -13,8 +13,8 @@ android {
         applicationId = "app.halostudio.beta"
         minSdk = (findProperty("halo.minSdk") as String?)?.toInt() ?: 23
         targetSdk = 36   // 37 blocks the local Wi-Fi on Android 17 until the user allows it
-        versionCode = 17
-        versionName = "0.7.6"
+        versionCode = 18
+        versionName = "0.7.7"
         buildConfigField("String", "CI_BUILD", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
         // real phones only (x86_64 is for emulators): a smaller download
         ndk { abiFilters += ((findProperty("halo.abis") as String?)?.split(",") ?: listOf("arm64-v8a", "armeabi-v7a")) }

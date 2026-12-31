@@ -29,6 +29,7 @@ import app.halostudio.core.Bar
 import app.halostudio.core.FacecamFrame
 import app.halostudio.core.FullFace
 import app.halostudio.core.FullLook
+import app.halostudio.core.GreenCloth
 import app.halostudio.core.FullShow
 import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +69,8 @@ class Compositor {
     @Volatile var full: FullShow? = null
     /** Its format, fill and place; may change while it is big. */
     @Volatile var fullLook = FullLook()
+    /** Cuts the person out of the live camera picture; never part of the scene. */
+    @Volatile var cloth: GreenCloth? = null
     private var softIds = emptySet<String>()   // GL thread only
     private var soft = 0f
     private var bar: Bar? = null   // the banner on its way, GL thread only
@@ -332,11 +335,11 @@ class Compositor {
                     if (layer.visible && sink != null && sink.hasFrame && ringTex != 0) {
                         // held back (voice delay): an earlier frame from the studio's own buffer
                         drawPicture(layer, bitmapProgram, ringTex, identity, sink.contentW, sink.contentH, w, h, scale, sink.trim,
-                            flipY = true)
-                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale)
+                            flipY = true, live = true)
+                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale, live = true)
                     } else if (layer.visible && sink != null && sink.hasFrame) {
-                        drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim)
-                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale)
+                        drawPicture(layer, oesProgram, sink.texture, sink.matrix, sink.contentW, sink.contentH, w, h, scale, sink.trim, live = true)
+                        drawLook(layer, sink.contentW, sink.contentH, w, h, scale, live = true)
                     } else if (layer.sourceId == SourceIds.FACECAM) {
                         // facecam hidden or camera off: show the chosen photo in the same box and shape
                         val photo = images[SourceIds.FACECAM_PHOTO] ?: continue
@@ -379,7 +382,7 @@ class Compositor {
      */
     private fun drawPicture(
         layer: Layer, program: LayerProgram?, texture: Int, matrix: FloatArray, srcW: Int, srcH: Int,
-        w: Int, h: Int, scale: Float, trim: NRect?, flipY: Boolean? = null,
+        w: Int, h: Int, scale: Float, trim: NRect?, flipY: Boolean? = null, live: Boolean = false,
     ) {
         // light wipe and flip of the banner
         val b = bar?.takeIf { layer.sourceId == SourceIds.BANNER && it.v < 1f }
@@ -392,6 +395,14 @@ class Compositor {
         val wide = l.sourceId == SourceIds.FACECAM && sinks[SourceIds.FACECAM]?.wide == true
         val step = if (wide) 1f / 830f else 1f / max(1, min(srcW, srcH)).toFloat()   // skin smoothing as strong as with a 720p picture
         val border = l.borderWidth * scale
+        val cut = cloth?.takeIf { live && it.on && l.sourceId == SourceIds.FACECAM }
+        if (cut != null) {
+            // nothing of the box is left to see: no corners, no border and no blurred bars
+            val plan = Geometry.plan(l, srcW, srcH, w, h)
+            prog.draw(texture, matrix, plan, l.rotation, w, h, 0f, 0f, 0, l.opacity, l.filter, step = step, flipY = flipY ?: program === oesProgram,
+                cloth = cut, linePx = (min(plan.width, plan.height) * 0.014f).coerceIn(4f * scale, 14f * scale))
+            return
+        }
         // behind a big facecam: the same picture, blurred and darker
         if (soft > 0f && l.id in softIds) {
             val plan = Geometry.plan(if (l.fit == FitMode.FIT && l.blurBars) l.copy(fit = FitMode.FILL) else l, srcW, srcH, w, h)
@@ -430,8 +441,9 @@ class Compositor {
     private val tags = HashMap<String, Pair<String, GlImage>>()   // GL thread only
 
     /** The frame and name tag of a facecam, on top of its picture and exactly as large. */
-    private fun drawLook(layer: Layer, srcW: Int, srcH: Int, w: Int, h: Int, scale: Float) {
-        val f = layer.frame
+    private fun drawLook(layer: Layer, srcW: Int, srcH: Int, w: Int, h: Int, scale: Float, live: Boolean = false) {
+        val cut = live && cloth?.on == true && layer.sourceId == SourceIds.FACECAM
+        val f = if (cut) layer.frame.copy(style = FrameStyle.NONE) else layer.frame   // a person without a box has no frame; the name tag stays
         if (f.isNone) return
         val barred = layer.fit == FitMode.FIT && layer.blurBars
         val box = Geometry.plan(if (barred) layer.copy(fit = FitMode.FILL) else layer, srcW, srcH, w, h)
@@ -570,6 +582,44 @@ class Compositor {
     private var probePending: String? = null
     private var probeTurn = 0
 
+    /** The small picture that sources are copied into to look at their colours. GL thread. */
+    private fun probeTarget() {
+        if (probeFbo != 0) return
+        val ids = IntArray(1)
+        GLES30.glGenTextures(1, ids, 0); probeTex = ids[0]
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, probeTex)
+        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, PROBE, PROBE, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
+        GLES30.glGenFramebuffers(1, ids, 0); probeFbo = ids[0]
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
+        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, probeTex, 0)
+    }
+
+    /** Looks for the cloth in what the camera shows right now; [done] gets its colour, or null. */
+    fun findCloth(done: (Int?) -> Unit) {
+        handler.post {
+            val sink = sinks[SourceIds.FACECAM]
+            val prog = oesProgram
+            if (sink == null || !sink.hasFrame || prog == null) { done(null); return@post }
+            val found = runCatching {
+                egl.makeCurrent()
+                probeTarget()
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
+                GLES30.glViewport(0, 0, PROBE, PROBE)
+                GLES30.glDisable(GLES30.GL_BLEND)
+                prog.draw(sink.texture, sink.matrix, DrawPlan(0f, 0f, PROBE.toFloat(), PROBE.toFloat(), 0f, 0f, 1f, 1f), 0, PROBE, PROBE, 0f, 0f, 0, 1f)
+                val b = ByteBuffer.allocateDirect(PROBE * PROBE * 4).order(ByteOrder.nativeOrder())
+                GLES30.glReadPixels(0, 0, PROBE, PROBE, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, b)
+                GreenCloth.find(IntArray(PROBE * PROBE) { i ->
+                    (b.get(i * 4).toInt() and 255 shl 16) or (b.get(i * 4 + 1).toInt() and 255 shl 8) or (b.get(i * 4 + 2).toInt() and 255)
+                })
+            }.onFailure { Log.w(TAG, "cloth", it) }.getOrNull()
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            done(found)
+        }
+    }
+
     /**
      * Once a second, for each live source shown with "remove black bars" on, draws its newest
      * frame into a tiny 64 x 64 picture and finds the area that is not black. Mirroring senders
@@ -582,17 +632,7 @@ class Compositor {
         if (wanted.isEmpty()) return
         try {
             egl.makeCurrent()
-            if (probeFbo == 0) {
-                val ids = IntArray(1)
-                GLES30.glGenTextures(1, ids, 0); probeTex = ids[0]
-                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, probeTex)
-                GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, PROBE, PROBE, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
-                GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
-                GLES30.glGenFramebuffers(1, ids, 0); probeFbo = ids[0]
-                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, probeFbo)
-                GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, probeTex, 0)
-            }
+            probeTarget()
             // Read last second's picture first. It was copied into a pixel buffer a second ago, so
             // the graphics chip finished long ago and reading it never makes the render loop wait.
             if (probePbo == 0) {

@@ -2,6 +2,8 @@ package app.halostudio.compositor
 
 import android.opengl.GLES11Ext
 import android.opengl.GLES30
+import app.halostudio.core.ClothLine
+import app.halostudio.core.GreenCloth
 import app.halostudio.core.VideoFilter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -34,6 +36,8 @@ class LayerProgram(private val external: Boolean) {
     private val uDim: Int
     private val uFold: Int
     private val uWipe: Int
+    private val uCloth: Int
+    private val uLine: Int
     private val vao: Int
 
     init {
@@ -90,7 +94,14 @@ uniform float uBlur;         // blur radius in texture units, 0 = off (the bars 
 uniform float uStep;         // about one source pixel in texture units
 uniform float uDim;          // 0..1 darkening, used with the blur
 uniform vec2 uWipe;          // light wipe: 0 = off, how far; darkening while folded
+uniform vec3 uCloth;         // green cloth: 0 = off, 1 = green, 2 = blue; colours below y stay, above z go
+uniform vec2 uLine;          // line around the person: width in canvas px, 1 = with a glow
 out vec4 outColor;
+float stays(vec3 c) {
+    float m = uCloth.x > 1.5 ? c.b : c.g;
+    float o = max(c.r, uCloth.x > 1.5 ? c.g : c.b);
+    return 1.0 - smoothstep(uCloth.y, uCloth.z, (m - o) / max(m, 0.12));
+}
 void main() {
     vec2 size = uQuad.zw - uQuad.xy;
     vec2 p = (vLocal - 0.5) * size;
@@ -99,6 +110,34 @@ void main() {
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;   // signed distance, <0 inside
     float mask = clamp(0.5 - d, 0.0, 1.0);
     vec4 c = texture(sTex, vTex);                                   // premultiplied (bitmaps) or opaque (video)
+    float keep = 1.0;
+    vec4 around = vec4(0.0);
+    if (uCloth.x > 0.0) {
+        keep = stays(c.rgb);
+        if (uLine.x > 0.0) {
+            vec2 px = dFdx(vTex) / dFdx(p.x);                       // one canvas pixel to the right, and down
+            vec2 py = dFdy(vTex) / dFdy(p.y);
+            if (keep < 0.99) {
+                float ring = 0.0;
+                for (int k = 0; k < 12; k++) {
+                    float a = float(k) * 0.5235988;
+                    ring += stays(textureLod(sTex, vTex + (px * cos(a) + py * sin(a)) * uLine.x, 0.0).rgb);
+                }
+                // two points of the ring must be on the person, so a single wrong pixel in the cloth gets no line
+                float line = smoothstep(1.1, 2.4, ring);
+                around = vec4(line);
+                if (uLine.y > 0.5 && line < 1.0) {
+                    float wider = ring;
+                    for (int k = 0; k < 16; k++) {
+                        float a = float(k) * 0.7853982 + (k < 8 ? 0.2 : 0.55);
+                        wider += stays(textureLod(sTex, vTex + (px * cos(a) + py * sin(a)) * uLine.x * (k < 8 ? 2.0 : 3.4), 0.0).rgb);
+                    }
+                    float glow = clamp((wider - 1.0) / 12.0, 0.0, 1.0) * 0.9;
+                    around += vec4(vec3(0.145, 0.85, 1.0) * glow, glow) * (1.0 - line);
+                }
+            }
+        }
+    }
     if (uBlur > 0.0) {
         // 25-tap disc with a per-pixel turn, so a few taps read as a soft blur instead of copies
         float a = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
@@ -130,6 +169,8 @@ void main() {
         }
         c.rgb = mix(base, acc / wsum, uSmooth);
     }
+    if (uCloth.x > 1.5) c.b = min(c.b, max(c.r, c.g));             // the cloth's light on hair and shoulders
+    else if (uCloth.x > 0.5) c.g = min(c.g, max(c.r, c.b));
     if (uBright != 0.0 || uContrast != 0.0 || uSat != 0.0 || uWarm != 0.0) {
         vec3 rgb = c.rgb + uBright * 0.3;
         rgb = (rgb - 0.5) * (1.0 + uContrast) + 0.5;
@@ -138,6 +179,7 @@ void main() {
         rgb += vec3(0.08, 0.02, -0.08) * uWarm;
         c.rgb = clamp(rgb, 0.0, 1.0) * c.a;
     }
+    if (uCloth.x > 0.0) c = c * keep + around * (1.0 - keep);
     if (uBorder > 0.0) c = mix(c, uBorderColor, clamp(d + uBorder + 0.5, 0.0, 1.0));
     if (uWipe.y > 0.0) c.rgb *= 1.0 - uWipe.y;
     outColor = c * (mask * uOpacity);
@@ -175,6 +217,8 @@ void main() {
         uDim = GLES30.glGetUniformLocation(program, "uDim")
         uFold = GLES30.glGetUniformLocation(program, "uFold")
         uWipe = GLES30.glGetUniformLocation(program, "uWipe")
+        uCloth = GLES30.glGetUniformLocation(program, "uCloth")
+        uLine = GLES30.glGetUniformLocation(program, "uLine")
 
         val corners = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
         val buf = ByteBuffer.allocateDirect(corners.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(corners)
@@ -200,6 +244,8 @@ void main() {
         wipe: Float = 0f,
         /** The banner's flip: how far it lies down, 0 = off .. 1 = flat; [foldTop] = around its upper edge. */
         fold: Float = 0f, foldTop: Boolean = false,
+        /** Cuts the person out of a green cloth; [linePx] = how wide the line around them is. */
+        cloth: GreenCloth? = null, linePx: Float = 0f,
     ) {
         GLES30.glUseProgram(program)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -228,6 +274,8 @@ void main() {
         GLES30.glUniform1f(uDim, dim)
         GLES30.glUniform3f(uFold, fold * 1.5707964f, if (foldTop) 1f else 0f, minOf(canvasW, canvasH) * 1.11f)
         GLES30.glUniform2f(uWipe, wipe, fold * 0.55f)
+        GLES30.glUniform3f(uCloth, cloth?.channel?.toFloat() ?: 0f, cloth?.from ?: 0f, cloth?.to ?: 1f)
+        GLES30.glUniform2f(uLine, if (cloth == null || cloth.line == ClothLine.NONE) 0f else linePx, if (cloth?.line == ClothLine.GLOW) 1f else 0f)
         GLES30.glBindVertexArray(vao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)

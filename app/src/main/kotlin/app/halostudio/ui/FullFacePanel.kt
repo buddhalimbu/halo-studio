@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.halostudio.Studio
 import app.halostudio.core.BannerMove
+import app.halostudio.core.ClothLine
 import app.halostudio.core.FaceFormat
 import app.halostudio.core.FullLook
 import app.halostudio.core.FullStyle
@@ -84,6 +85,30 @@ fun FullFaceControls(studio: Studio) {
         Text(if (f.bar == BannerMove.TOP) "The banner stays where it is." else "The banner hides, and comes back when the facecam goes to its corner.", style = MaterialTheme.typography.bodySmall)
         Button(onClick = { studio.showFull() }, modifier = Modifier.fillMaxWidth()) { Text("Show full facecam now") }
         Text("Your layout isn't changed. For the best picture, stand this phone sideways.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Cuts the person out of a green cloth, in the corner and in the full facecam. */
+@Composable
+fun GreenClothControls(studio: Studio) {
+    val c by studio.cloth.collectAsState()
+    val note by studio.clothNote.collectAsState()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Label("Green cloth")
+        SwitchRow("Remove green cloth", c.on) { studio.setCloth(c.copy(on = it)) }
+        if (!c.on) {
+            Text("With a green cloth behind you, viewers see only you in front of the game.", style = MaterialTheme.typography.bodySmall)
+            return@Column
+        }
+        note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        Text("Line around me", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClothLine.entries.forEach { l -> FilterChip(c.line == l, { studio.setCloth(c.copy(line = l)) }, label = { Text(l.label) }) }
+        }
+        SliderRow("Remove more green: ${Math.round(c.more * 100)}%", c.more, 0f..1f) { studio.setCloth(c.copy(more = it)) }
+        SliderRow("Soft edges: ${Math.round(c.soft * 100)}%", c.soft, 0f..1f) { studio.setCloth(c.copy(soft = it)) }
+        OutlinedButton(onClick = { studio.findCloth() }, modifier = Modifier.fillMaxWidth()) { Text("Pick the cloth colour from my camera") }
+        Text("Your frame and corners are hidden while this is on. Turn it off and they are back as before.", style = MaterialTheme.typography.bodySmall)
     }
 }
 

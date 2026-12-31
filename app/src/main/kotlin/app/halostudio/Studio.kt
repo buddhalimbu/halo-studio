@@ -31,6 +31,8 @@ import app.halostudio.core.FitMode
 import app.halostudio.core.Layer
 import app.halostudio.core.LayerKind
 import app.halostudio.core.NRect
+import app.halostudio.core.ClothLine
+import app.halostudio.core.GreenCloth
 import app.halostudio.core.Orientation
 import app.halostudio.core.OutputFormat
 import app.halostudio.core.Presets
@@ -477,6 +479,37 @@ class Studio(private val context: Context) {
         prefs.edit().putString("fullStyle", f.style.name).putInt("fullSeconds", f.seconds).putBoolean("fullOnLive", f.onLive)
             .putBoolean("fullUntilGame", f.untilGame).putString("fullBar", f.bar.name)
             .putString("fullFormat", f.look.format.name).putFloat("fullFill", f.look.fill).putFloat("fullMove", f.look.move).apply()
+    }
+
+    // ------------------------------------------------------------------ green cloth
+
+    private val _cloth = MutableStateFlow(GreenCloth(prefs.getBoolean("clothOn", false),
+        ClothLine.entries.firstOrNull { it.name == prefs.getString("clothLine", null) } ?: ClothLine.NONE,
+        prefs.getFloat("clothMore", 0.5f).coerceIn(0f, 1f), prefs.getFloat("clothSoft", 0.35f).coerceIn(0f, 1f), prefs.getInt("clothColor", GreenCloth.CLOTH))
+        .also { compositor.cloth = it })
+    /** How the person is cut out of a green cloth. Kept beside the layouts, so none of them changes. */
+    val cloth: StateFlow<GreenCloth> = _cloth
+    private val _clothNote = MutableStateFlow<String?>(null)
+    val clothNote: StateFlow<String?> = _clothNote
+
+    fun setCloth(c: GreenCloth) {
+        val first = c.on && !_cloth.value.on
+        _cloth.value = c
+        compositor.cloth = c
+        prefs.edit().putBoolean("clothOn", c.on).putString("clothLine", c.line.name).putFloat("clothMore", c.more).putFloat("clothSoft", c.soft).putInt("clothColor", c.color).apply()
+        if (first) { Trail.mark("Green cloth: on"); findCloth() }
+        if (!c.on) _clothNote.value = null
+    }
+
+    /** Takes the cloth's colour from the camera, so a darker, lighter or blue one works too. */
+    fun findCloth() = compositor.findCloth { found ->
+        main.post {
+            if (_cloth.value.on) {
+                if (found != null) setCloth(_cloth.value.copy(color = found))
+                _clothNote.value = if (found != null) null else "No green or blue cloth seen. Turn the camera on, put the cloth behind you with light on it, and tap the button again."
+                Trail.mark("Green cloth: " + (found?.let { "%06x".format(it and 0xFFFFFF) } ?: "not seen"))
+            }
+        }
     }
 
     /** Makes the facecam big for the chosen time. The layout itself is never changed, so it always comes back as it was. */
