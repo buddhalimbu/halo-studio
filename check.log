@@ -1,0 +1,45 @@
+Performing Streamed Install
+Success
+
+Exit | Sources | Layer | Audio | Go live | Game screen input | iPhone (AirPlay) | Phone (Wi-Fi) | HDMI capture card | iPhone screen mirroring | Waiting | Resolution | – | FPS | – | Audio | – | Video | – | ↻  Reconnect | Front camera | Connected
+Exit | Sources | Layer | Audio | Go live | Game screen input | iPhone (AirPlay) | Phone (Wi-Fi) | HDMI capture card | Game phone over Wi-Fi | Connected | Resolution | 1280×720 | FPS | 5 | Audio | Receiving | Video | H.264 | Mirroring Test Redmi | ↻  Reconnect | Front camera | Connected | Resolution | 1280×720 | FPS | 30 | Audio | – | Video | –
+tcp        0      0 127.0.0.1:49065         127.0.0.1:47800         ESTABLISHED
+tcp6       0      0 :::47800                :::*                    LISTEN     
+tcp6       0      0 ::ffff:127.0.0.1:47800  ::ffff:127.0.0.1:49065  ESTABLISHED
+tcp6       0      0 ::ffff:10.0.2.16:47840  ::ffff:142.250.73.9:443 ESTABLISHED
+tcp6       0      0 ::ffff:10.0.2.16:47838  ::ffff:142.250.73.9:443 TIME_WAIT  
+
+Exit | Sources | Layer | Audio | Go live | Chat | ✓ Game sound is arriving. | Microphone | 100% | iPhone game audio | 100% | Game phone sound | 100% | Speaker mode
+Exit | Sources | Layer | Audio | Go live | Chat | ✓ Speaker mode is on, so the mic brings the game. Check that the Microphone bar moves with the game. | Microphone | 100% | iPhone game audio | Muted | Game phone sound | Muted | Speaker mode
+Exit | Sources | Layer | Audio | Go live | Chat | ✓ Game sound is arriving. | Microphone | 100% | iPhone game audio | 100% | Game phone sound | 100% | Speaker mode
+Exit | Sources | Layer | Audio | Go live | Chat | ! The game phone has Android 9 or older, which can't share game sound. Use Speaker mode below. | Microphone | 100% | iPhone game audio | 100% | Game phone sound | 100% | Speaker mode
+Send this phone's screen | Quality | Automatic | Light (540p 30 fps) | 720p 30 fps | This phone starts at 720p 30 fps. If the game feels slow, pick Light. The quality also goes down by itself when the phone gets hot or the Wi-Fi is slow, and comes back later. | Send game sound | Studios on this Wi-Fi | Send to Sajilo Live sdk_gphone_x86_64 | Not listed? Type the address the studio shows | 192.168.1.20:47800 | Send
+Send this phone's screen | Sending to the studio | 720 x 1520, up to 30 fps | Game sound: sending | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+studio service running while sending: False
+camera users: 
+Send this phone's screen | Can't reach the studio phone: failed to connect to /10.0.2.2 (port 47810) from /10.0.2.16 (port 54404) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused). Trying again | 720 x 1520, up to 30 fps | Game sound: silent. Start the game; if it stays silent, this game blocks sound sharing. Use Speaker mode on the streaming phone. | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+   0.0 hello Google sdk_gphone_x86_64
+   0.1 info sound=on
+   0.2 info sound=on
+   0.2 config 720 x 1520
+   9.0 info sound=silent
+   9.9 config 1520 x 720
+  25.0 frames 116 (4.6 a second), full pictures 2, sound 24.9 s
+  25.0 kbit/s each 5 s: [374, 367, 605]
+
+Send this phone's screen | Sending to the studio | 720 x 1520, up to 30 fps | Game sound: sending | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+studio service running while sending: False
+camera users: 
+Send this phone's screen | Can't reach the studio phone: failed to connect to /10.0.2.2 (port 47811) from /10.0.2.16 (port 34306) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused). Trying again | 720 x 1520, up to 30 fps | Game sound: silent. Start the game; if it stays silent, this game blocks sound sharing. Use Speaker mode on the streaming phone. | You hear the game on this phone as usual. Use earphones here, so the streaming phone's mic doesn't pick the game up a second time. | Stop sending
+   0.0 hello Google sdk_gphone_x86_64
+   0.1 config 720 x 1520
+   0.2 info sound=on
+   0.2 info sound=on
+  12.4 info sound=silent
+  15.9 config 1520 x 720
+  60.0 frames 138 (2.3 a second), full pictures 2, sound 59.8 s
+  60.0 kbit/s each 5 s: [380, 81, 495, 327, 180, 71]
+
+Exit | Sources | Layer | Audio | Go live | Chat | ✓ Game sound is arriving. | Microphone | 100% | iPhone game audio | 100% | Game phone sound | 100% | Speaker mode
+Exit | Sources | Layer | Audio | Go live | Game screen input | iPhone (AirPlay) | Phone (Wi-Fi) | HDMI capture card | Game phone over Wi-Fi | Connected | Resolution | 1280×720 | FPS | 5 | Audio | Receiving | Video | H.264 | Mirroring Test Redmi | ↻  Reconnect | Front camera | Connected | Resolution | 1280×720 | FPS | 30 | Audio | – | Video | –
+PROBLEMS: none

@@ -1,0 +1,1462 @@
+MediaCodec discarded an unknown buffer
+01-01 02:51:37.120 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] MediaCodec discarded an unknown buffer
+01-01 02:51:37.146 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:37.146 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:37.147 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:37.148 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:37.148 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:37.148 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:37.148 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:37.148 D/CCodecConfig(  494): }
+01-01 02:51:37.149 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:37.150 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:37.150 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:37.150 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.150 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:37.150 D/CCodec  (  494): }
+01-01 02:51:37.157 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created input block pool with allocatorID 16 => poolID 21 - OK (0)
+01-01 02:51:37.158 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created output block pool with allocatorID 16 => poolID 24 - OK
+01-01 02:51:37.158 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Configured output block pool ids 24 => OK
+01-01 02:51:37.166 I/adbd    (  397): jdwp connection from 1093
+01-01 02:51:37.338 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.411 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.417 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.424 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.434 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.441 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.448 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.455 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.462 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.471 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.477 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.483 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.509 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.532 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.320 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:37.540 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.320 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:37.337 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:37.338 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:37.338 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:37.338 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:37.339 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:37.339 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:37.339 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:37.339 D/CCodecConfig(  494): }
+01-01 02:51:37.339 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:37.339 D/CCodecConfig(  494): c2 config diff is   c2::u32 raw.sample-rate.value = 44100
+01-01 02:51:37.339 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:37.339 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t sample-rate = 44100
+01-01 02:51:37.339 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.339 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t sample-rate = 44100
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:37.339 D/CCodec  (  494): }
+01-01 02:51:37.340 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Created input block pool with allocatorID 16 => poolID 22 - OK (0)
+01-01 02:51:37.340 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Created output block pool with allocatorID 16 => poolID 25 - OK
+01-01 02:51:37.340 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Configured output block pool ids 25 => OK
+01-01 02:51:37.365 I/adbd    (  397): jdwp connection from 1136
+01-01 02:51:37.388 I/adbd    (  397): jdwp connection from 1163
+01-01 02:51:37.649 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.658 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.664 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120f81000-0x120f81fff], got write-back
+01-01 02:51:37.677 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.688 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.699 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.703 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.725 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.728 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.738 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.753 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.764 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.767 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120f81000-0x120f81fff], got write-back
+01-01 02:51:37.771 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.551 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] MediaCodec discarded an unknown buffer
+01-01 02:51:38.031 I/adbd    (  397): jdwp connection from 1290
+01-01 02:51:38.446 I/adbd    (  397): jdwp connection from 1334
+01-01 02:51:39.199 I/adbd    (  397): jdwp connection from 1375
+01-01 02:51:39.322 I/adbd    (  397): jdwp connection from 1403
+01-01 02:51:39.439 I/adbd    (  397): jdwp connection from 1431
+01-01 02:51:39.477 I/adbd    (  397): adbd_auth: received a new framework connection
+01-01 02:51:39.498 I/adbd    (  397): adbd_auth: received new framework fd 34 (current = -1)
+01-01 02:51:39.630 I/adbd    (  397): jdwp connection from 1454
+01-01 02:51:39.721 D/vold_prepare_subdirs( 1497): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_module_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.adbd
+01-01 02:51:39.766 I/adbd    (  397): jdwp connection from 1478
+01-01 02:51:40.545 I/adbd    (  397): jdwp connection from 1520
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:8): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:9): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:10): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.951 D/AndroidRuntime( 1550): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 02:51:40.953 I/AndroidRuntime( 1550): Using default boot image
+01-01 02:51:40.953 I/AndroidRuntime( 1550): Leaving lock profiling enabled
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:11): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:41.265 I/adbd    (  397): jdwp connection from 1565
+01-01 02:51:41.453 D/AndroidRuntime( 1550): Calling main entry com.android.commands.input.Input
+01-01 02:51:41.554 D/AndroidRuntime( 1550): Shutting down VM
+01-01 02:51:41.706 I/adbd    (  397): jdwp connection from 1602
+01-01 02:51:42.699 I/adbd    (  397): jdwp connection from 1649
+01-01 02:51:42.701 I/adbd    (  397): jdwp connection from 1657
+01-01 02:51:42.857 I/adbd    (  397): jdwp connection from 1668
+01-01 02:51:42.989 I/adbd    (  397): adbd restarting as root
+01-01 02:51:43.371 I/init    (    0): Service 'adbd' (pid 397) exited with status 1
+01-01 02:51:43.383 I/init    (    0): Sending signal 9 to service 'adbd' (pid 397) process group...
+01-01 02:51:43.438 I/init    (    0): starting service 'adbd'...
+01-01 02:51:43.441 I/init    (    0): Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+01-01 02:51:43.623 I/adbd    ( 1727): Setup mdns on port= 5555
+01-01 02:51:43.623 I/adbd    ( 1727): adbd listening on tcp:5555
+01-01 02:51:43.623 I/adbd    ( 1727): adbd listening on vsock:5555
+01-01 02:51:43.633 I/adbd    ( 1727): adbd mDNS service _adb._tcp registered: 1
+01-01 02:51:43.634 I/adbd    ( 1727): Waiting for persist.adb.tls_server.enable=1
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: write thread spawning
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: read thread spawning
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: already offline
+01-01 02:51:43.654 I/adbd    ( 1727): authentication not required
+01-01 02:51:43.806 I/adbd    ( 1727): jdwp connection from 1759
+01-01 02:51:43.854 I/adbd    ( 1727): jdwp connection from 1780
+01-01 02:51:44.035 I/adbd    ( 1727): jdwp connection from 1730
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1668
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 931
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1136
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1657
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1290
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1005
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 494
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1478
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 729
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 957
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1649
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1031
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 687
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1163
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 707
+01-01 02:51:44.310 I/adbd    ( 1727): jdwp connection from 1602
+01-01 02:51:44.326 I/adbd    ( 1727): jdwp connection from 1864
+01-01 02:51:44.327 I/adbd    ( 1727): jdwp connection from 1871
+01-01 02:51:44.351 I/adbd    ( 1727): jdwp connection from 1892
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1093
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1520
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1403
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1431
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1454
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1565
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1375
+01-01 02:51:44.358 I/adbd    ( 1727): jdwp connection from 1334
+01-01 02:51:44.358 I/adbd    ( 1727): jdwp connection from 1038
+01-01 02:51:44.381 I/adbd    ( 1727): jdwp connection from 1942
+01-01 02:51:44.543 I/adbd    ( 1727): jdwp connection from 1991
+01-01 02:51:44.548 I/adbd    ( 1727): jdwp connection from 1970
+01-01 02:51:44.557 I/adbd    ( 1727): jdwp connection from 2009
+01-01 02:51:45.020 I/adbd    ( 1727): adbd_auth: received a new framework connection
+01-01 02:51:45.020 I/adbd    ( 1727): adbd_auth: received new framework fd 18 (current = -1)
+01-01 02:51:45.266 I/adbd    ( 1727): jdwp connection from 2107
+01-01 02:51:46.871 I/adbd    ( 1727): jdwp connection from 2385
+01-01 02:51:47.160 I/adbd    ( 1727): jdwp connection from 2439
+01-01 02:51:47.455 I/adbd    ( 1727): jdwp connection from 2502
+01-01 02:51:47.560 I/adbd    ( 1727): jdwp connection from 2528
+01-01 02:51:48.033 I/adbd    ( 1727): jdwp connection from 2566
+01-01 02:51:49.345 I/adbd    ( 1727): jdwp connection from 2709
+01-01 02:51:49.754 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:49.758 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:49.814 I/PackageDexOptimizer(  494): Running dexopt (dexoptNeeded=1) on: /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk pkg=app.halostudio isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/oat classLoaderContext=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]}
+01-01 02:51:49.815 V/installd(  422): DexInv: --- BEGIN '/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk' ---
+01-01 02:51:49.852 I/adbd    ( 1727): jdwp connection from 2749
+01-01 02:51:50.096 I/adbd    ( 1727): jdwp connection from 2807
+01-01 02:51:50.184 I/dex2oat32( 2747): /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=speed-profile --classpath-dir=/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ== --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+01-01 02:51:50.461 I/adbd    ( 1727): jdwp connection from 2862
+01-01 02:51:51.808 W/Binder:2749_2( 2749): type=1400 audit(0.0:12): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:51.808 W/Binder:2749_2( 2749): type=1400 audit(0.0:13): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:53.766 I/adbd    ( 1727): jdwp connection from 3092
+01-01 02:51:53.444 W/Binder:2749_4( 2749): type=1400 audit(0.0:14): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:53.444 W/Binder:2749_4( 2749): type=1400 audit(0.0:15): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:54.165 I/adbd    ( 1727): jdwp connection from 3130
+01-01 02:51:54.995 I/adbd    ( 1727): jdwp connection from 3190
+01-01 02:51:55.235 I/adbd    ( 1727): jdwp connection from 3226
+01-01 02:51:55.603 I/adbd    ( 1727): jdwp connection from 3273
+01-01 02:51:55.528 W/Binder:350_3(  350): type=1400 audit(0.0:16): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:51:55.661 I/adbd    ( 1727): jdwp connection from 3309
+01-01 02:51:56.136 W/Binder:2749_4( 2749): type=1400 audit(0.0:17): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.990 I/adbd    ( 1727): jdwp connection from 3538
+01-01 02:51:56.136 W/Binder:2749_4( 2749): type=1400 audit(0.0:18): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.592 W/Binder:2749_3( 2749): type=1400 audit(0.0:19): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.592 W/Binder:2749_3( 2749): type=1400 audit(0.0:20): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.672 I/adbd    ( 1727): jdwp connection from 3640
+01-01 02:51:57.476 W/Binder:350_3(  350): type=1400 audit(0.0:21): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:51:57.771 I/adbd    ( 1727): jdwp connection from 3664
+01-01 02:51:57.867 I/adbd    ( 1727): jdwp connection from 3690
+01-01 02:51:57.898 I/adbd    ( 1727): jdwp connection from 3711
+01-01 02:51:57.977 I/adbd    ( 1727): jdwp connection from 3732
+01-01 02:51:57.524 W/IntentService[D( 2749): type=1400 audit(0.0:22): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.048 I/adbd    ( 1727): jdwp connection from 3759
+01-01 02:51:57.524 W/IntentService[D( 2749): type=1400 audit(0.0:23): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.892 W/Binder:2749_5( 2749): type=1400 audit(0.0:24): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.892 W/Binder:2749_5( 2749): type=1400 audit(0.0:25): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.680 W/Binder:2749_4( 2749): type=1400 audit(0.0:26): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.684 W/Binder:2749_4( 2749): type=1400 audit(0.0:27): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:59.193 V/installd(  422): DexInv: --- END '/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk' (success) ---
+01-01 02:51:59.193 V/BackupManagerService(  494): [UserID:0] restoreAtInstall pkg=app.halostudio token=1 restoreSet=0
+01-01 02:51:59.324 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:59.324 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:59.573 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: package android.intent.action.PACKAGE_ADDED
+01-01 02:51:59.576 I/GsaVoiceInteractionSrv( 1649): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) }
+01-01 02:51:59.579 D/AvrcpMediaPlayerList(  687): Name of package changed: app.halostudio
+01-01 02:51:59.667 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.MainActivity} from uid 0
+01-01 02:51:59.820 I/ActivityManager(  494): Start proc 3863:app.halostudio/u0a167 for pre-top-activity {app.halostudio/app.halostudio.MainActivity}
+01-01 02:51:59.891 W/app.halostudio( 3863): Unexpected CPU variant for X86 using defaults: x86_64
+01-01 02:51:59.944 W/Binder:350_3(  350): type=1400 audit(0.0:28): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:00.096 I/adbd    ( 1727): jdwp connection from 3863
+01-01 02:52:00.470 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{607ab64 u0 Splash Screen app.halostudio}, surfaceController Surface(name=Splash Screen app.halostudio)/@0x8c0820
+01-01 02:52:00.548 I/app.halostudio( 3863): The ClassLoaderContext is a special shared library.
+01-01 02:52:01.247 I/CameraService(  417): CameraService::connect call (PID -1 "app.halostudio", camera ID 1) for HAL version default and Camera API version 2
+01-01 02:52:01.248 I/Camera2ClientBase(  417): Camera 1: Opened. Client: app.halostudio (PID 3863, UID 10167)
+01-01 02:52:01.300 E/SELinux (  162): avc:  denied  { find } for interface=android.hardware.thermal::IThermal sid=u:r:hal_camera_default:s0 pid=303 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:hal_thermal_hwservice:s0 tclass=hwservice_manager permissive=0
+01-01 02:52:01.650 W/linker  ( 3863): Warning: "/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/lib/arm64/libc++_shared.so" unused DT entry: unknown processor-specific (type 0x70000001 arg 0x0) (ignoring)
+01-01 02:52:01.016 W/Binder:2749_6( 2749): type=1400 audit(0.0:29): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:03.555 I/adbd    ( 1727): jdwp connection from 3960
+01-01 02:52:01.016 W/Binder:2749_6( 2749): type=1400 audit(0.0:30): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:01.248 W/HwBinder:303_1(  303): type=1400 audit(0.0:31): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:04.314 I/ChromeSync( 1375): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+01-01 02:52:04.314 I/FontsPackageChangeOp( 1375): Package app.halostudio has no metadata
+01-01 02:52:04.335 I/ChromeSync( 1375): [Persistence,AffiliationManager] One of affiliation or grouping data for android://eK9V3rydD6NAlLykNq1NrxjwxCn7wuJG1zWJ9Wj8gwqgqfdC2moDYYrEJb0-ocahjqCxqoL9dt1LPXOobCOBCA==@app.halostudio/ was not found. Marking affiliation data as stale...
+01-01 02:52:04.393 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:04.393 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:04.450 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|7|null|10167
+01-01 02:52:04.451 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|7|null|10167
+01-01 02:52:04.536 W/GCM     ( 1136): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-01 02:52:04.536 W/GCM     ( 1136): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-01 02:52:05.348 I/DecoderSelector( 3863): hevc decoder not whitelisted: OMX.google.hevc.decoder
+01-01 02:52:05.348 I/VideoRenderer( 3863): decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-01 02:52:04.992 W/Binder:2749_6( 2749): type=1400 audit(0.0:32): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:04.992 W/Binder:2749_6( 2749): type=1400 audit(0.0:33): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:07.046 D/ProfileInstaller( 3863): Installing profile for app.halostudio
+01-01 02:52:07.660 W/Binder:2749_6( 2749): type=1400 audit(0.0:34): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:07.664 W/Binder:2749_6( 2749): type=1400 audit(0.0:35): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:08.873 W/system_server(  494): Failed to determine oat file name for dex location /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk: Dalvik cache directory does not exist
+01-01 02:52:09.047 D/ArtManagerInternalImpl(  494): /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-01 02:52:09.160 I/ActivityTaskManager(  494): Displayed app.halostudio/.MainActivity: +4s519ms
+01-01 02:52:11.742 I/adbd    ( 1727): jdwp connection from 4127
+01-01 02:52:14.596 I/adbd    ( 1727): jdwp connection from 4172
+01-01 02:52:15.908 I/adbd    ( 1727): jdwp connection from 4265
+01-01 02:52:16.173 I/adbd    ( 1727): jdwp connection from 4310
+01-01 02:52:16.702 I/adbd    ( 1727): jdwp connection from 4349
+01-01 02:52:17.396 I/adbd    ( 1727): jdwp connection from 4400
+01-01 02:52:18.566 I/adbd    ( 1727): jdwp connection from 4491
+01-01 02:52:18.642 I/adbd    ( 1727): jdwp connection from 4550
+01-01 02:52:18.655 D/AndroidRuntime( 4482): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:18.657 I/AndroidRuntime( 4482): Using default boot image
+01-01 02:52:18.657 I/AndroidRuntime( 4482): Leaving lock profiling enabled
+01-01 02:52:19.147 I/adbd    ( 1727): jdwp connection from 4588
+01-01 02:52:19.229 I/adbd    ( 1727): jdwp connection from 4620
+01-01 02:52:19.250 D/AndroidRuntime( 4482): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:19.381 I/adbd    ( 1727): jdwp connection from 4645
+01-01 02:52:19.443 I/adbd    ( 1727): jdwp connection from 4667
+01-01 02:52:20.350 I/adbd    ( 1727): jdwp connection from 4705
+01-01 02:52:20.389 D/AndroidRuntime( 4482): Shutting down VM
+01-01 02:52:20.909 I/adbd    ( 1727): jdwp connection from 4740
+01-01 02:52:21.068 I/ActivityManager(  494): Force stopping app.halostudio appid=10167 user=0: from pid 4764
+01-01 02:52:21.069 I/ActivityManager(  494): Killing 3863:app.halostudio/u0a167 (adj 0): stop app.halostudio due to from pid 4764
+01-01 02:52:21.071 W/ActivityTaskManager(  494): Force removing ActivityRecord{981201e u0 app.halostudio/.MainActivity t9 f}}: app died, no saved state
+01-01 02:52:21.100 W/HwBinder:303_1(  303): type=1400 audit(0.0:36): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:21.629 I/adbd    ( 1727): jdwp connection from 4779
+01-01 02:52:21.760 I/Camera2ClientBase(  417): Closed Camera 1. Client was: app.halostudio (PID 3863, UID 10167)
+01-01 02:52:22.017 I/adbd    ( 1727): jdwp connection from 4818
+01-01 02:52:22.203 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.MainActivity} from uid 0
+01-01 02:52:22.292 W/app.halostudio( 4880): Unexpected CPU variant for X86 using defaults: x86_64
+01-01 02:52:22.298 I/ActivityManager(  494): Start proc 4880:app.halostudio/u0a167 for pre-top-activity {app.halostudio/app.halostudio.MainActivity}
+01-01 02:52:22.435 I/adbd    ( 1727): jdwp connection from 4880
+01-01 02:52:22.458 I/app.halostudio( 4880): The ClassLoaderContext is a special shared library.
+01-01 02:52:22.698 I/CameraService(  417): CameraService::connect call (PID -1 "app.halostudio", camera ID 1) for HAL version default and Camera API version 2
+01-01 02:52:22.700 I/Camera2ClientBase(  417): Camera 1: Opened. Client: app.halostudio (PID 4880, UID 10167)
+01-01 02:52:22.728 E/SELinux (  162): avc:  denied  { find } for interface=android.hardware.thermal::IThermal sid=u:r:hal_camera_default:s0 pid=303 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:hal_thermal_hwservice:s0 tclass=hwservice_manager permissive=0
+01-01 02:52:22.696 W/HwBinder:303_3(  303): type=1400 audit(0.0:37): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:23.810 I/adbd    ( 1727): jdwp connection from 4990
+01-01 02:52:25.409 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:25.409 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:25.420 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|7|null|10167
+01-01 02:52:25.420 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|7|null|10167
+01-01 02:52:26.003 W/system_server(  494): Failed to determine oat file name for dex location /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk: Dalvik cache directory does not exist
+01-01 02:52:26.003 D/ArtManagerInternalImpl(  494): /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-01 02:52:26.004 I/ActivityTaskManager(  494): Displayed app.halostudio/.MainActivity: +2s900ms
+01-01 02:52:26.422 I/adbd    ( 1727): jdwp connection from 5108
+01-01 02:52:26.482 I/adbd    ( 1727): jdwp connection from 5125
+01-01 02:52:28.054 I/iorapd  (  423): Perfetto TraceBuffer saved to file: /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/raw_traces/1798771947448340158.perfetto_trace.pb
+01-01 02:52:27.500 W/Binder:350_1(  350): type=1400 audit(0.0:38): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:28.414 D/ProfileInstaller( 4880): Skipping profile installation for app.halostudio
+01-01 02:52:29.079 I/adbd    ( 1727): jdwp connection from 5246
+01-01 02:52:29.140 W/Binder:350_1(  350): type=1400 audit(0.0:39): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:29.740 W/Binder:2749_4( 2749): type=1400 audit(0.0:40): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:29.740 W/Binder:2749_4( 2749): type=1400 audit(0.0:41): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.524 W/IntentService[D( 2749): type=1400 audit(0.0:42): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.552 W/IntentService[D( 2749): type=1400 audit(0.0:43): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.918 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+01-01 02:52:31.169 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.170 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.170 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.170 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.171 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997121
+01-01 02:52:31.172 E/OMXNodeInstance(  438): setConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f800006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.172 E/ACodec  ( 4880): decoder can not set low-latency to 1 (err -1010)
+01-01 02:52:31.172 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] configureCodec returning error -1010
+01-01 02:52:31.172 E/ACodec  ( 4880): signalError(omxError 0x80001001, internalError -1010)
+01-01 02:52:31.172 E/MediaCodec( 4880): Codec reported err 0xfffffc0e, actionCode 0, while in state 3
+01-01 02:52:31.172 E/MediaCodec( 4880): configure failed with err 0xfffffc0e, resetting...
+01-01 02:52:31.203 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.206 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.206 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.206 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.248 I/MirrorReceiver( 4880): no low latency decoding: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-01 02:52:31.257 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.265 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.265 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.265 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.293 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997122
+01-01 02:52:31.293 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:52:31.293 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+01-01 02:52:31.293 E/OMXNodeInstance(  438): getParameter(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.294 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:52:31.294 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:52:31.295 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.297 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:52:31.326 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.355 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.357 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.360 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.464 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:52:31.465 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:52:31.116 W/Binder:2749_5( 2749): type=1400 audit(0.0:44): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:31.116 W/Binder:2749_5( 2749): type=1400 audit(0.0:45): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:34.074 I/adbd    ( 1727): jdwp connection from 5322
+01-01 02:52:34.950 I/adbd    ( 1727): jdwp connection from 5363
+01-01 02:52:35.425 I/adbd    ( 1727): jdwp connection from 5400
+01-01 02:52:35.733 I/adbd    ( 1727): jdwp connection from 5431
+01-01 02:52:37.599 I/adbd    ( 1727): jdwp connection from 5490
+01-01 02:52:44.731 I/adbd    ( 1727): jdwp connection from 5570
+01-01 02:52:45.603 I/adbd    ( 1727): jdwp connection from 5657
+01-01 02:52:46.223 D/AndroidRuntime( 5689): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:46.225 I/AndroidRuntime( 5689): Using default boot image
+01-01 02:52:46.225 I/AndroidRuntime( 5689): Leaving lock profiling enabled
+01-01 02:52:47.153 D/AndroidRuntime( 5689): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:48.639 D/AndroidRuntime( 5689): Shutting down VM
+01-01 02:52:55.397 D/AndroidRuntime( 5900): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:55.402 I/AndroidRuntime( 5900): Using default boot image
+01-01 02:52:55.402 I/AndroidRuntime( 5900): Leaving lock profiling enabled
+01-01 02:52:55.608 D/AndroidRuntime( 5900): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:56.836 D/AndroidRuntime( 5900): Shutting down VM
+01-01 02:52:58.045 D/AndroidRuntime( 5920): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:58.113 I/AndroidRuntime( 5920): Using default boot image
+01-01 02:52:58.113 I/AndroidRuntime( 5920): Leaving lock profiling enabled
+01-01 02:52:58.547 D/AndroidRuntime( 5920): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:00.064 D/AndroidRuntime( 5920): Shutting down VM
+01-01 02:53:00.864 D/AndroidRuntime( 5934): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:00.869 I/AndroidRuntime( 5934): Using default boot image
+01-01 02:53:00.869 I/AndroidRuntime( 5934): Leaving lock profiling enabled
+01-01 02:53:01.322 D/AndroidRuntime( 5934): Calling main entry com.android.commands.input.Input
+01-01 02:53:01.424 D/AndroidRuntime( 5934): Shutting down VM
+01-01 02:53:08.838 D/AndroidRuntime( 5960): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:08.839 I/AndroidRuntime( 5960): Using default boot image
+01-01 02:53:08.839 I/AndroidRuntime( 5960): Leaving lock profiling enabled
+01-01 02:53:09.146 D/AndroidRuntime( 5960): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:10.623 D/AndroidRuntime( 5960): Shutting down VM
+01-01 02:53:11.168 D/AndroidRuntime( 5980): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:11.169 I/AndroidRuntime( 5980): Using default boot image
+01-01 02:53:11.169 I/AndroidRuntime( 5980): Leaving lock profiling enabled
+01-01 02:53:11.383 D/AndroidRuntime( 5980): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:12.687 I/app.halostudio( 4880): Background concurrent copying GC freed 55117(1914KB) AllocSpace objects, 91(2428KB) LOS objects, 49% free, 3730KB/7461KB, paused 12us total 113.216ms
+01-01 02:53:13.009 D/AndroidRuntime( 5980): Shutting down VM
+01-01 02:53:13.770 D/AndroidRuntime( 5997): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:13.867 I/AndroidRuntime( 5997): Using default boot image
+01-01 02:53:13.867 I/AndroidRuntime( 5997): Leaving lock profiling enabled
+01-01 02:53:14.047 D/AndroidRuntime( 5997): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:15.292 D/AndroidRuntime( 5997): Shutting down VM
+01-01 02:53:16.546 D/AndroidRuntime( 6013): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:16.551 I/AndroidRuntime( 6013): Using default boot image
+01-01 02:53:16.551 I/AndroidRuntime( 6013): Leaving lock profiling enabled
+01-01 02:53:16.863 D/AndroidRuntime( 6013): Calling main entry com.android.commands.input.Input
+01-01 02:53:16.876 D/AndroidRuntime( 6013): Shutting down VM
+01-01 02:53:19.073 D/AndroidRuntime( 6028): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:19.074 I/AndroidRuntime( 6028): Using default boot image
+01-01 02:53:19.074 I/AndroidRuntime( 6028): Leaving lock profiling enabled
+01-01 02:53:19.216 D/AndroidRuntime( 6028): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:19.247 I/adbd    ( 1727): jdwp connection from 6040
+01-01 02:53:21.091 D/AndroidRuntime( 6028): Shutting down VM
+01-01 02:53:22.145 D/AndroidRuntime( 6104): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:22.147 I/AndroidRuntime( 6104): Using default boot image
+01-01 02:53:22.147 I/AndroidRuntime( 6104): Leaving lock profiling enabled
+01-01 02:53:22.685 D/AndroidRuntime( 6104): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:24.388 D/AndroidRuntime( 6104): Shutting down VM
+01-01 02:53:25.275 D/AndroidRuntime( 6136): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:25.286 I/AndroidRuntime( 6136): Using default boot image
+01-01 02:53:25.286 I/AndroidRuntime( 6136): Leaving lock profiling enabled
+01-01 02:53:25.656 D/AndroidRuntime( 6136): Calling main entry com.android.commands.input.Input
+01-01 02:53:25.780 D/AndroidRuntime( 6136): Shutting down VM
+01-01 02:53:31.880 W/Binder:2749_6( 2749): type=1400 audit(0.0:46): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:53:31.884 W/Binder:2749_6( 2749): type=1400 audit(0.0:47): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:53:32.793 D/AndroidRuntime( 6172): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:32.803 I/AndroidRuntime( 6172): Using default boot image
+01-01 02:53:32.803 I/AndroidRuntime( 6172): Leaving lock profiling enabled
+01-01 02:53:33.590 D/AndroidRuntime( 6172): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:35.360 D/AndroidRuntime( 6172): Shutting down VM
+01-01 02:53:36.597 D/AndroidRuntime( 6191): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:36.598 I/AndroidRuntime( 6191): Using default boot image
+01-01 02:53:36.598 I/AndroidRuntime( 6191): Leaving lock profiling enabled
+01-01 02:53:36.710 D/AndroidRuntime( 6191): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:37.891 D/AndroidRuntime( 6191): Shutting down VM
+01-01 02:53:38.708 D/AndroidRuntime( 6207): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:38.713 I/AndroidRuntime( 6207): Using default boot image
+01-01 02:53:38.713 I/AndroidRuntime( 6207): Leaving lock profiling enabled
+01-01 02:53:39.145 D/AndroidRuntime( 6207): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:40.792 D/AndroidRuntime( 6207): Shutting down VM
+01-01 02:53:41.633 D/AndroidRuntime( 6226): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:41.635 I/AndroidRuntime( 6226): Using default boot image
+01-01 02:53:41.635 I/AndroidRuntime( 6226): Leaving lock profiling enabled
+01-01 02:53:42.278 D/AndroidRuntime( 6226): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:43.453 D/AndroidRuntime( 6226): Shutting down VM
+01-01 02:53:44.236 D/AndroidRuntime( 6242): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:44.238 I/AndroidRuntime( 6242): Using default boot image
+01-01 02:53:44.238 I/AndroidRuntime( 6242): Leaving lock profiling enabled
+01-01 02:53:44.840 D/AndroidRuntime( 6242): Calling main entry com.android.commands.input.Input
+01-01 02:53:45.038 D/AndroidRuntime( 6242): Shutting down VM
+01-01 02:53:49.012 I/app.halostudio( 4880): Background concurrent copying GC freed 36943(1303KB) AllocSpace objects, 83(2272KB) LOS objects, 49% free, 3839KB/7679KB, paused 16us total 205.287ms
+01-01 02:53:50.503 D/AndroidRuntime( 6272): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:50.505 I/AndroidRuntime( 6272): Using default boot image
+01-01 02:53:50.505 I/AndroidRuntime( 6272): Leaving lock profiling enabled
+01-01 02:53:50.874 D/AndroidRuntime( 6272): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:52.104 D/AndroidRuntime( 6272): Shutting down VM
+01-01 02:53:52.842 D/AndroidRuntime( 6288): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:52.849 I/AndroidRuntime( 6288): Using default boot image
+01-01 02:53:52.849 I/AndroidRuntime( 6288): Leaving lock profiling enabled
+01-01 02:53:53.274 D/AndroidRuntime( 6288): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:54.825 D/AndroidRuntime( 6288): Shutting down VM
+01-01 02:53:59.236 D/AndroidRuntime( 6310): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:59.241 I/AndroidRuntime( 6310): Using default boot image
+01-01 02:53:59.241 I/AndroidRuntime( 6310): Leaving lock profiling enabled
+01-01 02:53:59.634 D/AndroidRuntime( 6310): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:00.741 D/AndroidRuntime( 6310): Shutting down VM
+01-01 02:54:01.854 D/AndroidRuntime( 6326): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:01.856 I/AndroidRuntime( 6326): Using default boot image
+01-01 02:54:01.856 I/AndroidRuntime( 6326): Leaving lock profiling enabled
+01-01 02:54:02.115 D/AndroidRuntime( 6326): Calling main entry com.android.commands.input.Input
+01-01 02:54:02.137 D/AndroidRuntime( 6326): Shutting down VM
+01-01 02:54:05.447 D/AndroidRuntime( 6347): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:05.449 I/AndroidRuntime( 6347): Using default boot image
+01-01 02:54:05.449 I/AndroidRuntime( 6347): Leaving lock profiling enabled
+01-01 02:54:05.889 D/AndroidRuntime( 6347): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:06.997 D/AndroidRuntime( 6347): Shutting down VM
+01-01 02:54:07.669 D/AndroidRuntime( 6361): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:07.674 I/AndroidRuntime( 6361): Using default boot image
+01-01 02:54:07.674 I/AndroidRuntime( 6361): Leaving lock profiling enabled
+01-01 02:54:07.794 D/AndroidRuntime( 6361): Calling main entry com.android.commands.input.Input
+01-01 02:54:07.801 D/AndroidRuntime( 6361): Shutting down VM
+01-01 02:54:08.119 I/app.halostudio( 4880): Background concurrent copying GC freed 48494(1705KB) AllocSpace objects, 88(2352KB) LOS objects, 49% free, 4034KB/8068KB, paused 19us total 295.724ms
+01-01 02:54:12.472 D/AndroidRuntime( 6385): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:12.476 I/AndroidRuntime( 6385): Using default boot image
+01-01 02:54:12.476 I/AndroidRuntime( 6385): Leaving lock profiling enabled
+01-01 02:54:12.547 D/AndroidRuntime( 6385): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:13.798 D/AndroidRuntime( 6385): Shutting down VM
+01-01 02:54:14.659 D/AndroidRuntime( 6399): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:14.661 I/AndroidRuntime( 6399): Using default boot image
+01-01 02:54:14.661 I/AndroidRuntime( 6399): Leaving lock profiling enabled
+01-01 02:54:15.180 D/AndroidRuntime( 6399): Calling main entry com.android.commands.input.Input
+01-01 02:54:15.190 D/AndroidRuntime( 6399): Shutting down VM
+01-01 02:54:19.171 D/AndroidRuntime( 6420): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:19.172 I/AndroidRuntime( 6420): Using default boot image
+01-01 02:54:19.172 I/AndroidRuntime( 6420): Leaving lock profiling enabled
+01-01 02:54:19.585 D/AndroidRuntime( 6420): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:20.811 D/AndroidRuntime( 6420): Shutting down VM
+01-01 02:54:21.507 D/AndroidRuntime( 6436): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:21.508 I/AndroidRuntime( 6436): Using default boot image
+01-01 02:54:21.508 I/AndroidRuntime( 6436): Leaving lock profiling enabled
+01-01 02:54:21.808 D/AndroidRuntime( 6436): Calling main entry com.android.commands.input.Input
+01-01 02:54:21.817 D/AndroidRuntime( 6436): Shutting down VM
+01-01 02:54:24.368 I/app.halostudio( 4880): Background concurrent copying GC freed 42215(1558KB) AllocSpace objects, 84(2244KB) LOS objects, 49% free, 4220KB/8440KB, paused 15us total 187.535ms
+01-01 02:54:25.589 I/MirrorReceiver( 4880): sender left: java.io.EOFException
+01-01 02:54:28.672 I/OMXClient( 4880): IOmx service obtained
+01-01 02:54:28.672 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:54:28.672 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:54:28.672 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:54:28.686 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997123
+01-01 02:54:28.686 E/OMXNodeInstance(  438): setConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f800006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:54:28.686 E/ACodec  ( 4880): decoder can not set low-latency to 1 (err -1010)
+01-01 02:54:28.686 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] configureCodec returning error -1010
+01-01 02:54:28.686 E/ACodec  ( 4880): signalError(omxError 0x80001001, internalError -1010)
+01-01 02:54:28.686 E/MediaCodec( 4880): Codec reported err 0xfffffc0e, actionCode 0, while in state 3
+01-01 02:54:28.686 E/MediaCodec( 4880): configure failed with err 0xfffffc0e, resetting...
+01-01 02:54:28.687 I/OMXClient( 4880): IOmx service obtained
+01-01 02:54:28.687 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:54:28.688 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:54:28.688 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:54:28.688 I/MirrorReceiver( 4880): no low latency decoding: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-01 02:54:28.692 I/OMXClient( 4880): IOmx service obtained
+01-01 02:54:28.692 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:54:28.692 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:54:28.692 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:54:28.693 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997124
+01-01 02:54:28.693 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:54:28.693 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+01-01 02:54:28.693 E/OMXNodeInstance(  438): getParameter(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:54:28.693 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:54:28.694 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:54:28.694 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:54:28.694 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:54:28.696 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:54:28.816 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:54:28.822 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:54:28.833 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:54:29.001 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:54:29.201 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:54:29.202 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:54:34.768 W/Binder:2749_6( 2749): type=1400 audit(0.0:48): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:54:34.768 W/Binder:2749_6( 2749): type=1400 audit(0.0:49): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:54:40.947 D/AndroidRuntime( 6477): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:40.948 I/AndroidRuntime( 6477): Using default boot image
+01-01 02:54:40.948 I/AndroidRuntime( 6477): Leaving lock profiling enabled
+01-01 02:54:41.206 D/AndroidRuntime( 6477): Calling main entry com.android.commands.input.Input
+01-01 02:54:41.605 D/AndroidRuntime( 6477): Shutting down VM
+01-01 02:54:44.193 D/AndroidRuntime( 6493): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:44.194 I/AndroidRuntime( 6493): Using default boot image
+01-01 02:54:44.194 I/AndroidRuntime( 6493): Leaving lock profiling enabled
+01-01 02:54:44.313 D/AndroidRuntime( 6493): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:45.354 I/AccessibilityNodeInfoDumper( 6493): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@88ad; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(1146, 880 - 1195, 935); packageName: app.halostudio; className: android.widget.TextView; text: Chat; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]
+01-01 02:54:45.384 D/AndroidRuntime( 6493): Shutting down VM
+01-01 02:54:46.241 D/AndroidRuntime( 6508): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:46.246 I/AndroidRuntime( 6508): Using default boot image
+01-01 02:54:46.246 I/AndroidRuntime( 6508): Leaving lock profiling enabled
+01-01 02:54:46.318 D/AndroidRuntime( 6508): Calling main entry com.android.commands.input.Input
+01-01 02:54:46.378 D/AndroidRuntime( 6508): Shutting down VM
+01-01 02:54:57.760 D/AndroidRuntime( 6530): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:54:57.764 I/AndroidRuntime( 6530): Using default boot image
+01-01 02:54:57.765 I/AndroidRuntime( 6530): Leaving lock profiling enabled
+01-01 02:54:58.045 D/AndroidRuntime( 6530): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:54:59.322 D/AndroidRuntime( 6530): Shutting down VM
+01-01 02:55:00.207 D/AndroidRuntime( 6546): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:00.290 I/AndroidRuntime( 6546): Using default boot image
+01-01 02:55:00.290 I/AndroidRuntime( 6546): Leaving lock profiling enabled
+01-01 02:55:00.896 D/AndroidRuntime( 6546): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:02.415 D/AndroidRuntime( 6546): Shutting down VM
+01-01 02:55:02.930 I/MirrorReceiver( 4880): sender left: java.io.EOFException
+01-01 02:55:05.975 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.SendActivity} from uid 0
+01-01 02:55:06.289 I/ActivityTaskManager(  494): Displayed app.halostudio/.SendActivity: +313ms
+01-01 02:55:09.647 D/AndroidRuntime( 6582): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:09.649 I/AndroidRuntime( 6582): Using default boot image
+01-01 02:55:09.649 I/AndroidRuntime( 6582): Leaving lock profiling enabled
+01-01 02:55:09.708 D/AndroidRuntime( 6582): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:10.767 D/AndroidRuntime( 6582): Shutting down VM
+01-01 02:55:11.234 D/AndroidRuntime( 6600): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:11.235 I/AndroidRuntime( 6600): Using default boot image
+01-01 02:55:11.235 I/AndroidRuntime( 6600): Leaving lock profiling enabled
+01-01 02:55:11.292 D/AndroidRuntime( 6600): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:12.317 D/AndroidRuntime( 6600): Shutting down VM
+01-01 02:55:12.781 D/AndroidRuntime( 6615): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:12.783 I/AndroidRuntime( 6615): Using default boot image
+01-01 02:55:12.783 I/AndroidRuntime( 6615): Leaving lock profiling enabled
+01-01 02:55:12.841 D/AndroidRuntime( 6615): Calling main entry com.android.commands.input.Input
+01-01 02:55:12.853 D/AndroidRuntime( 6615): Shutting down VM
+01-01 02:55:12.965 I/AndroidIME( 1454): AbstractIme.onActivate():84 LatinIme.onActivate() : EditorInfo = Package = app.halostudio : Type = Text : Learning = Enable : Suggestion = Show : AutoCorrection = Enable : Microphone = Show : NoPersonalizedLearning = Disable : AutoStartVoiceInput = Disable, IncognitoMode = false
+01-01 02:55:12.990 I/ConversationToQueryExtension( 1454): ConversationToQueryExtension.isEnabledForHostApp():252 Conv2Query not enabled due to current app [app.halostudio] not in whitelist
+01-01 02:55:13.739 D/AndroidRuntime( 6640): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:13.740 I/AndroidRuntime( 6640): Using default boot image
+01-01 02:55:13.740 I/AndroidRuntime( 6640): Leaving lock profiling enabled
+01-01 02:55:14.157 D/AndroidRuntime( 6640): Calling main entry com.android.commands.input.Input
+01-01 02:55:15.023 D/AndroidRuntime( 6640): Shutting down VM
+01-01 02:55:15.525 D/AndroidRuntime( 6662): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:15.526 I/AndroidRuntime( 6662): Using default boot image
+01-01 02:55:15.526 I/AndroidRuntime( 6662): Leaving lock profiling enabled
+01-01 02:55:15.582 D/AndroidRuntime( 6662): Calling main entry com.android.commands.input.Input
+01-01 02:55:15.626 D/AndroidRuntime( 6662): Shutting down VM
+01-01 02:55:16.122 D/AndroidRuntime( 6680): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:16.123 I/AndroidRuntime( 6680): Using default boot image
+01-01 02:55:16.123 I/AndroidRuntime( 6680): Leaving lock profiling enabled
+01-01 02:55:16.176 D/AndroidRuntime( 6680): Calling main entry com.android.commands.input.Input
+01-01 02:55:16.620 D/AndroidRuntime( 6680): Shutting down VM
+01-01 02:55:17.086 D/AndroidRuntime( 6693): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:17.087 I/AndroidRuntime( 6693): Using default boot image
+01-01 02:55:17.087 I/AndroidRuntime( 6693): Leaving lock profiling enabled
+01-01 02:55:17.136 D/AndroidRuntime( 6693): Calling main entry com.android.commands.input.Input
+01-01 02:55:17.147 D/AndroidRuntime( 6693): Shutting down VM
+01-01 02:55:18.625 D/AndroidRuntime( 6708): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:18.626 I/AndroidRuntime( 6708): Using default boot image
+01-01 02:55:18.627 I/AndroidRuntime( 6708): Leaving lock profiling enabled
+01-01 02:55:18.705 D/AndroidRuntime( 6708): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:19.737 D/AndroidRuntime( 6708): Shutting down VM
+01-01 02:55:20.214 D/AndroidRuntime( 6723): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:20.216 I/AndroidRuntime( 6723): Using default boot image
+01-01 02:55:20.216 I/AndroidRuntime( 6723): Leaving lock profiling enabled
+01-01 02:55:20.274 D/AndroidRuntime( 6723): Calling main entry com.android.commands.input.Input
+01-01 02:55:20.283 D/AndroidRuntime( 6723): Shutting down VM
+01-01 02:55:24.035 D/AndroidRuntime( 6751): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:24.037 I/AndroidRuntime( 6751): Using default boot image
+01-01 02:55:24.037 I/AndroidRuntime( 6751): Leaving lock profiling enabled
+01-01 02:55:24.088 D/AndroidRuntime( 6751): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:25.118 D/AndroidRuntime( 6751): Shutting down VM
+01-01 02:55:25.584 D/AndroidRuntime( 6765): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:25.585 I/AndroidRuntime( 6765): Using default boot image
+01-01 02:55:25.585 I/AndroidRuntime( 6765): Leaving lock profiling enabled
+01-01 02:55:25.639 D/AndroidRuntime( 6765): Calling main entry com.android.commands.input.Input
+01-01 02:55:25.644 D/AndroidRuntime( 6765): Shutting down VM
+01-01 02:55:25.952 W/HwBinder:303_3(  303): type=1400 audit(0.0:50): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:55:26.475 I/OMXClient( 4880): IOmx service obtained
+01-01 02:55:26.476 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:55:26.504 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:26.507 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:55:26.508 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:55:26.509 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:55:26.509 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:55:26.514 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:26.514 E/OMXNodeInstance(  438): getConfig(0xed6010b0:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:55:26.514 E/OMXNodeInstance(  438): getConfig(0xed6010b0:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:55:26.541 I/DisplayManagerService(  494): Display device added: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 720 x 1520, modeId 2, defaultModeId 2, supportedModes [{id=2, width=720, height=1520, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:55:26.613 I/AudioService.RecordingActivityMonitor(  494): rec update riid:63 uid:10167 session:49 src:REMOTE_SUBMIX pack:app.halostudio
+01-01 02:55:26.637 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:55:26.664 D/NotificationService(  494): 0|app.halostudio|9|null|10167: granting content://settings/system/notification_sound
+01-01 02:55:26.665 D/NotificationService(  494): 0|app.halostudio|9|null|10167: granting content://settings/system/notification_sound
+01-01 02:55:26.668 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|9|null|10167
+01-01 02:55:26.668 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|9|null|10167
+01-01 02:55:32.882 D/AndroidRuntime( 6842): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:32.883 I/AndroidRuntime( 6842): Using default boot image
+01-01 02:55:32.883 I/AndroidRuntime( 6842): Leaving lock profiling enabled
+01-01 02:55:32.932 D/AndroidRuntime( 6842): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:33.945 D/AndroidRuntime( 6842): Shutting down VM
+01-01 02:55:34.408 D/AndroidRuntime( 6883): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:34.409 I/AndroidRuntime( 6883): Using default boot image
+01-01 02:55:34.409 I/AndroidRuntime( 6883): Leaving lock profiling enabled
+01-01 02:55:34.454 D/AndroidRuntime( 6883): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:35.467 D/AndroidRuntime( 6883): Shutting down VM
+01-01 02:55:36.036 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{83f283c u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0x4a32bd5
+01-01 02:55:36.109 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{83f283c u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0x4a32bd5
+01-01 02:55:36.229 I/OMXClient( 4880): IOmx service obtained
+01-01 02:55:36.266 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:55:36.308 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:36.309 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:55:36.310 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:55:36.310 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:55:36.310 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:55:36.310 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:36.310 E/OMXNodeInstance(  438): getConfig(0xed600fd0:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:55:36.310 E/OMXNodeInstance(  438): getConfig(0xed600fd0:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:55:36.315 I/DisplayManagerService(  494): Display device changed: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 1520 x 720, modeId 3, defaultModeId 3, supportedModes [{id=3, width=1520, height=720, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:55:36.405 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:55:36.945 D/AndroidRuntime( 6937): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:36.947 I/AndroidRuntime( 6937): Using default boot image
+01-01 02:55:36.947 I/AndroidRuntime( 6937): Leaving lock profiling enabled
+01-01 02:55:37.336 D/AndroidRuntime( 6937): Calling main entry com.android.commands.input.Input
+01-01 02:55:37.545 D/AndroidRuntime( 6937): Shutting down VM
+01-01 02:55:37.994 D/AndroidRuntime( 6985): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:37.995 I/AndroidRuntime( 6985): Using default boot image
+01-01 02:55:37.995 I/AndroidRuntime( 6985): Leaving lock profiling enabled
+01-01 02:55:38.040 D/AndroidRuntime( 6985): Calling main entry com.android.commands.input.Input
+01-01 02:55:38.244 D/AndroidRuntime( 6985): Shutting down VM
+01-01 02:55:38.694 D/AndroidRuntime( 6998): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:38.695 I/AndroidRuntime( 6998): Using default boot image
+01-01 02:55:38.695 I/AndroidRuntime( 6998): Leaving lock profiling enabled
+01-01 02:55:38.741 D/AndroidRuntime( 6998): Calling main entry com.android.commands.input.Input
+01-01 02:55:38.944 D/AndroidRuntime( 6998): Shutting down VM
+01-01 02:55:39.399 D/AndroidRuntime( 7019): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:39.400 I/AndroidRuntime( 7019): Using default boot image
+01-01 02:55:39.400 I/AndroidRuntime( 7019): Leaving lock profiling enabled
+01-01 02:55:39.459 D/AndroidRuntime( 7019): Calling main entry com.android.commands.input.Input
+01-01 02:55:39.661 D/AndroidRuntime( 7019): Shutting down VM
+01-01 02:55:40.113 D/AndroidRuntime( 7035): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:40.114 I/AndroidRuntime( 7035): Using default boot image
+01-01 02:55:40.114 I/AndroidRuntime( 7035): Leaving lock profiling enabled
+01-01 02:55:40.161 D/AndroidRuntime( 7035): Calling main entry com.android.commands.input.Input
+01-01 02:55:40.377 D/AndroidRuntime( 7035): Shutting down VM
+01-01 02:55:40.830 D/AndroidRuntime( 7050): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:40.831 I/AndroidRuntime( 7050): Using default boot image
+01-01 02:55:40.831 I/AndroidRuntime( 7050): Leaving lock profiling enabled
+01-01 02:55:40.881 D/AndroidRuntime( 7050): Calling main entry com.android.commands.input.Input
+01-01 02:55:41.094 D/AndroidRuntime( 7050): Shutting down VM
+01-01 02:55:41.545 D/AndroidRuntime( 7066): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:41.546 I/AndroidRuntime( 7066): Using default boot image
+01-01 02:55:41.546 I/AndroidRuntime( 7066): Leaving lock profiling enabled
+01-01 02:55:41.593 D/AndroidRuntime( 7066): Calling main entry com.android.commands.input.Input
+01-01 02:55:41.794 D/AndroidRuntime( 7066): Shutting down VM
+01-01 02:55:42.245 D/AndroidRuntime( 7079): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:42.246 I/AndroidRuntime( 7079): Using default boot image
+01-01 02:55:42.246 I/AndroidRuntime( 7079): Leaving lock profiling enabled
+01-01 02:55:42.294 D/AndroidRuntime( 7079): Calling main entry com.android.commands.input.Input
+01-01 02:55:42.511 D/AndroidRuntime( 7079): Shutting down VM
+01-01 02:55:42.962 D/AndroidRuntime( 7092): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:42.964 I/AndroidRuntime( 7092): Using default boot image
+01-01 02:55:42.964 I/AndroidRuntime( 7092): Leaving lock profiling enabled
+01-01 02:55:43.010 D/AndroidRuntime( 7092): Calling main entry com.android.commands.input.Input
+01-01 02:55:43.227 D/AndroidRuntime( 7092): Shutting down VM
+01-01 02:55:43.678 D/AndroidRuntime( 7105): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:43.679 I/AndroidRuntime( 7105): Using default boot image
+01-01 02:55:43.679 I/AndroidRuntime( 7105): Leaving lock profiling enabled
+01-01 02:55:43.727 D/AndroidRuntime( 7105): Calling main entry com.android.commands.input.Input
+01-01 02:55:43.928 D/AndroidRuntime( 7105): Shutting down VM
+01-01 02:55:44.379 D/AndroidRuntime( 7118): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:44.380 I/AndroidRuntime( 7118): Using default boot image
+01-01 02:55:44.380 I/AndroidRuntime( 7118): Leaving lock profiling enabled
+01-01 02:55:44.427 D/AndroidRuntime( 7118): Calling main entry com.android.commands.input.Input
+01-01 02:55:44.645 D/AndroidRuntime( 7118): Shutting down VM
+01-01 02:55:45.097 D/AndroidRuntime( 7131): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:45.098 I/AndroidRuntime( 7131): Using default boot image
+01-01 02:55:45.098 I/AndroidRuntime( 7131): Leaving lock profiling enabled
+01-01 02:55:45.146 D/AndroidRuntime( 7131): Calling main entry com.android.commands.input.Input
+01-01 02:55:45.361 D/AndroidRuntime( 7131): Shutting down VM
+01-01 02:55:45.812 D/AndroidRuntime( 7144): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:45.814 I/AndroidRuntime( 7144): Using default boot image
+01-01 02:55:45.814 I/AndroidRuntime( 7144): Leaving lock profiling enabled
+01-01 02:55:45.859 D/AndroidRuntime( 7144): Calling main entry com.android.commands.input.Input
+01-01 02:55:46.061 D/AndroidRuntime( 7144): Shutting down VM
+01-01 02:55:46.514 D/AndroidRuntime( 7157): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:46.515 I/AndroidRuntime( 7157): Using default boot image
+01-01 02:55:46.515 I/AndroidRuntime( 7157): Leaving lock profiling enabled
+01-01 02:55:46.563 D/AndroidRuntime( 7157): Calling main entry com.android.commands.input.Input
+01-01 02:55:46.778 D/AndroidRuntime( 7157): Shutting down VM
+01-01 02:55:47.229 D/AndroidRuntime( 7170): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:47.231 I/AndroidRuntime( 7170): Using default boot image
+01-01 02:55:47.231 I/AndroidRuntime( 7170): Leaving lock profiling enabled
+01-01 02:55:47.277 D/AndroidRuntime( 7170): Calling main entry com.android.commands.input.Input
+01-01 02:55:47.478 D/AndroidRuntime( 7170): Shutting down VM
+01-01 02:55:47.929 D/AndroidRuntime( 7183): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:47.931 I/AndroidRuntime( 7183): Using default boot image
+01-01 02:55:47.931 I/AndroidRuntime( 7183): Leaving lock profiling enabled
+01-01 02:55:47.976 D/AndroidRuntime( 7183): Calling main entry com.android.commands.input.Input
+01-01 02:55:48.178 D/AndroidRuntime( 7183): Shutting down VM
+01-01 02:55:48.629 D/AndroidRuntime( 7196): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:48.630 I/AndroidRuntime( 7196): Using default boot image
+01-01 02:55:48.630 I/AndroidRuntime( 7196): Leaving lock profiling enabled
+01-01 02:55:48.676 D/AndroidRuntime( 7196): Calling main entry com.android.commands.input.Input
+01-01 02:55:48.878 D/AndroidRuntime( 7196): Shutting down VM
+01-01 02:55:49.329 D/AndroidRuntime( 7209): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:49.330 I/AndroidRuntime( 7209): Using default boot image
+01-01 02:55:49.330 I/AndroidRuntime( 7209): Leaving lock profiling enabled
+01-01 02:55:49.379 D/AndroidRuntime( 7209): Calling main entry com.android.commands.input.Input
+01-01 02:55:49.595 D/AndroidRuntime( 7209): Shutting down VM
+01-01 02:55:50.046 D/AndroidRuntime( 7222): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:50.047 I/AndroidRuntime( 7222): Using default boot image
+01-01 02:55:50.047 I/AndroidRuntime( 7222): Leaving lock profiling enabled
+01-01 02:55:50.096 D/AndroidRuntime( 7222): Calling main entry com.android.commands.input.Input
+01-01 02:55:50.311 D/AndroidRuntime( 7222): Shutting down VM
+01-01 02:55:50.763 D/AndroidRuntime( 7237): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:50.765 I/AndroidRuntime( 7237): Using default boot image
+01-01 02:55:50.765 I/AndroidRuntime( 7237): Leaving lock profiling enabled
+01-01 02:55:50.812 D/AndroidRuntime( 7237): Calling main entry com.android.commands.input.Input
+01-01 02:55:51.028 D/AndroidRuntime( 7237): Shutting down VM
+01-01 02:55:51.478 D/AndroidRuntime( 7250): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:51.479 I/AndroidRuntime( 7250): Using default boot image
+01-01 02:55:51.479 I/AndroidRuntime( 7250): Leaving lock profiling enabled
+01-01 02:55:51.526 D/AndroidRuntime( 7250): Calling main entry com.android.commands.input.Input
+01-01 02:55:51.728 D/AndroidRuntime( 7250): Shutting down VM
+01-01 02:55:52.176 D/AndroidRuntime( 7263): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:52.177 I/AndroidRuntime( 7263): Using default boot image
+01-01 02:55:52.177 I/AndroidRuntime( 7263): Leaving lock profiling enabled
+01-01 02:55:52.222 D/AndroidRuntime( 7263): Calling main entry com.android.commands.input.Input
+01-01 02:55:52.428 D/AndroidRuntime( 7263): Shutting down VM
+01-01 02:55:53.004 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{83f283c u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0x4a32bd5
+01-01 02:55:53.034 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{83f283c u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0x4a32bd5
+01-01 02:55:53.121 I/OMXClient( 4880): IOmx service obtained
+01-01 02:55:53.122 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:55:53.227 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:53.228 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:55:53.228 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:55:53.228 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:55:53.228 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:55:53.228 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:55:53.228 E/OMXNodeInstance(  438): getConfig(0xed601820:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:55:53.228 E/OMXNodeInstance(  438): getConfig(0xed601820:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:55:53.231 I/DisplayManagerService(  494): Display device changed: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 720 x 1520, modeId 4, defaultModeId 4, supportedModes [{id=4, width=720, height=1520, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:55:53.318 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:55:53.342 W/SimpleSoftOMXComponent(  438): Bug: 296271944: mState is 2, mTarget is 2; they are expected to equal to OMX_StateExecuting 3
+01-01 02:55:53.391 I/app.halostudio( 4880): Background young concurrent copying GC freed 88753(2997KB) AllocSpace objects, 3(588KB) LOS objects, 43% free, 4815KB/8484KB, paused 18us total 140.568ms
+01-01 02:55:54.014 W/MirrorSender( 4880): connect
+01-01 02:55:54.014 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47810) from /10.0.2.16 (port 54392) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:55:54.014 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:55:54.014 W/MirrorSender( 4880): 	... 14 more
+01-01 02:55:56.016 W/MirrorSender( 4880): connect
+01-01 02:55:56.016 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47810) from /10.0.2.16 (port 54404) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:55:56.016 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:55:56.016 W/MirrorSender( 4880): 	... 14 more
+01-01 02:55:56.099 D/AndroidRuntime( 7342): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:56.101 I/AndroidRuntime( 7342): Using default boot image
+01-01 02:55:56.101 I/AndroidRuntime( 7342): Leaving lock profiling enabled
+01-01 02:55:56.194 D/AndroidRuntime( 7342): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:57.213 D/AndroidRuntime( 7342): Shutting down VM
+01-01 02:55:57.662 D/AndroidRuntime( 7392): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:57.663 I/AndroidRuntime( 7392): Using default boot image
+01-01 02:55:57.663 I/AndroidRuntime( 7392): Leaving lock profiling enabled
+01-01 02:55:57.706 D/AndroidRuntime( 7392): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:55:58.018 W/MirrorSender( 4880): connect
+01-01 02:55:58.018 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47810) from /10.0.2.16 (port 56022) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:55:58.018 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:55:58.018 W/MirrorSender( 4880): 	... 14 more
+01-01 02:55:58.744 D/AndroidRuntime( 7392): Shutting down VM
+01-01 02:55:59.198 D/AndroidRuntime( 7436): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:55:59.199 I/AndroidRuntime( 7436): Using default boot image
+01-01 02:55:59.199 I/AndroidRuntime( 7436): Leaving lock profiling enabled
+01-01 02:55:59.244 D/AndroidRuntime( 7436): Calling main entry com.android.commands.input.Input
+01-01 02:55:59.249 D/AndroidRuntime( 7436): Shutting down VM
+01-01 02:55:59.312 W/MessageQueue( 4880): 	at app.halostudio.capture.ScreenCaptureSource$projectionCallback$1.onStop(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:18)
+01-01 02:56:01.170 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.SendActivity} from uid 0
+01-01 02:56:01.283 I/ActivityTaskManager(  494): Displayed app.halostudio/.SendActivity: +112ms
+01-01 02:56:04.332 D/AndroidRuntime( 7467): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:04.334 I/AndroidRuntime( 7467): Using default boot image
+01-01 02:56:04.334 I/AndroidRuntime( 7467): Leaving lock profiling enabled
+01-01 02:56:04.379 D/AndroidRuntime( 7467): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:56:05.398 D/AndroidRuntime( 7467): Shutting down VM
+01-01 02:56:05.852 D/AndroidRuntime( 7482): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:05.853 I/AndroidRuntime( 7482): Using default boot image
+01-01 02:56:05.853 I/AndroidRuntime( 7482): Leaving lock profiling enabled
+01-01 02:56:05.897 D/AndroidRuntime( 7482): Calling main entry com.android.commands.input.Input
+01-01 02:56:05.903 D/AndroidRuntime( 7482): Shutting down VM
+01-01 02:56:05.984 I/AndroidIME( 1454): AbstractIme.onActivate():84 LatinIme.onActivate() : EditorInfo = Package = app.halostudio : Type = Text : Learning = Enable : Suggestion = Show : AutoCorrection = Enable : Microphone = Show : NoPersonalizedLearning = Disable : AutoStartVoiceInput = Disable, IncognitoMode = false
+01-01 02:56:05.988 I/ConversationToQueryExtension( 1454): ConversationToQueryExtension.isEnabledForHostApp():252 Conv2Query not enabled due to current app [app.halostudio] not in whitelist
+01-01 02:56:06.405 D/AndroidRuntime( 7498): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:06.407 I/AndroidRuntime( 7498): Using default boot image
+01-01 02:56:06.407 I/AndroidRuntime( 7498): Leaving lock profiling enabled
+01-01 02:56:06.459 D/AndroidRuntime( 7498): Calling main entry com.android.commands.input.Input
+01-01 02:56:06.467 D/AndroidRuntime( 7498): Shutting down VM
+01-01 02:56:06.910 D/AndroidRuntime( 7511): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:06.911 I/AndroidRuntime( 7511): Using default boot image
+01-01 02:56:06.911 I/AndroidRuntime( 7511): Leaving lock profiling enabled
+01-01 02:56:06.957 D/AndroidRuntime( 7511): Calling main entry com.android.commands.input.Input
+01-01 02:56:06.997 D/AndroidRuntime( 7511): Shutting down VM
+01-01 02:56:07.446 D/AndroidRuntime( 7523): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:07.448 I/AndroidRuntime( 7523): Using default boot image
+01-01 02:56:07.448 I/AndroidRuntime( 7523): Leaving lock profiling enabled
+01-01 02:56:07.514 D/AndroidRuntime( 7523): Calling main entry com.android.commands.input.Input
+01-01 02:56:07.640 D/AndroidRuntime( 7523): Shutting down VM
+01-01 02:56:08.093 D/AndroidRuntime( 7536): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:08.094 I/AndroidRuntime( 7536): Using default boot image
+01-01 02:56:08.094 I/AndroidRuntime( 7536): Leaving lock profiling enabled
+01-01 02:56:08.138 D/AndroidRuntime( 7536): Calling main entry com.android.commands.input.Input
+01-01 02:56:08.141 D/AndroidRuntime( 7536): Shutting down VM
+01-01 02:56:09.629 D/AndroidRuntime( 7554): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:09.630 I/AndroidRuntime( 7554): Using default boot image
+01-01 02:56:09.630 I/AndroidRuntime( 7554): Leaving lock profiling enabled
+01-01 02:56:09.677 D/AndroidRuntime( 7554): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:56:10.698 D/AndroidRuntime( 7554): Shutting down VM
+01-01 02:56:11.152 D/AndroidRuntime( 7571): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:11.153 I/AndroidRuntime( 7571): Using default boot image
+01-01 02:56:11.153 I/AndroidRuntime( 7571): Leaving lock profiling enabled
+01-01 02:56:11.200 D/AndroidRuntime( 7571): Calling main entry com.android.commands.input.Input
+01-01 02:56:11.215 D/AndroidRuntime( 7571): Shutting down VM
+01-01 02:56:14.931 D/AndroidRuntime( 7596): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:14.932 I/AndroidRuntime( 7596): Using default boot image
+01-01 02:56:14.932 I/AndroidRuntime( 7596): Leaving lock profiling enabled
+01-01 02:56:14.979 D/AndroidRuntime( 7596): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:56:16.005 D/AndroidRuntime( 7596): Shutting down VM
+01-01 02:56:16.458 D/AndroidRuntime( 7610): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:16.459 I/AndroidRuntime( 7610): Using default boot image
+01-01 02:56:16.459 I/AndroidRuntime( 7610): Leaving lock profiling enabled
+01-01 02:56:16.503 D/AndroidRuntime( 7610): Calling main entry com.android.commands.input.Input
+01-01 02:56:16.506 D/AndroidRuntime( 7610): Shutting down VM
+01-01 02:56:16.822 I/OMXClient( 4880): IOmx service obtained
+01-01 02:56:16.822 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:56:16.823 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:56:16.823 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:56:16.823 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:56:16.823 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:56:16.823 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:56:16.823 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:56:16.823 E/OMXNodeInstance(  438): getConfig(0xed601820:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:56:16.823 E/OMXNodeInstance(  438): getConfig(0xed601820:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:56:16.836 I/DisplayManagerService(  494): Display device added: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 720 x 1520, modeId 5, defaultModeId 5, supportedModes [{id=5, width=720, height=1520, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:56:16.911 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:56:16.954 D/NotificationService(  494): 0|app.halostudio|9|null|10167: granting content://settings/system/notification_sound
+01-01 02:56:16.954 D/NotificationService(  494): 0|app.halostudio|9|null|10167: granting content://settings/system/notification_sound
+01-01 02:56:16.964 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|9|null|10167
+01-01 02:56:16.964 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|9|null|10167
+01-01 02:56:16.972 I/AudioService.RecordingActivityMonitor(  494): rec update riid:71 uid:10167 session:57 src:REMOTE_SUBMIX pack:app.halostudio
+01-01 02:56:23.762 D/AndroidRuntime( 7684): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:23.764 I/AndroidRuntime( 7684): Using default boot image
+01-01 02:56:23.764 I/AndroidRuntime( 7684): Leaving lock profiling enabled
+01-01 02:56:23.811 D/AndroidRuntime( 7684): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:56:24.830 D/AndroidRuntime( 7684): Shutting down VM
+01-01 02:56:25.307 D/AndroidRuntime( 7726): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:25.308 I/AndroidRuntime( 7726): Using default boot image
+01-01 02:56:25.308 I/AndroidRuntime( 7726): Leaving lock profiling enabled
+01-01 02:56:25.351 D/AndroidRuntime( 7726): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:56:26.363 D/AndroidRuntime( 7726): Shutting down VM
+01-01 02:56:26.886 D/AndroidRuntime( 7793): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:26.888 I/AndroidRuntime( 7793): Using default boot image
+01-01 02:56:26.888 I/AndroidRuntime( 7793): Leaving lock profiling enabled
+01-01 02:56:26.972 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{b37a0f u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0xbd1847e
+01-01 02:56:26.987 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{b37a0f u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0xbd1847e
+01-01 02:56:27.045 I/OMXClient( 4880): IOmx service obtained
+01-01 02:56:27.045 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:56:27.053 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:56:27.053 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:56:27.053 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:56:27.053 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:56:27.053 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:56:27.053 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:56:27.053 E/OMXNodeInstance(  438): getConfig(0xed6001d0:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:56:27.053 E/OMXNodeInstance(  438): getConfig(0xed6001d0:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:56:27.150 I/DisplayManagerService(  494): Display device changed: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 1520 x 720, modeId 6, defaultModeId 6, supportedModes [{id=6, width=1520, height=720, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:56:27.194 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:56:27.533 D/AndroidRuntime( 7793): Calling main entry com.android.commands.input.Input
+01-01 02:56:27.747 D/AndroidRuntime( 7793): Shutting down VM
+01-01 02:56:28.212 D/AndroidRuntime( 7832): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:28.213 I/AndroidRuntime( 7832): Using default boot image
+01-01 02:56:28.213 I/AndroidRuntime( 7832): Leaving lock profiling enabled
+01-01 02:56:28.266 D/AndroidRuntime( 7832): Calling main entry com.android.commands.input.Input
+01-01 02:56:28.477 D/AndroidRuntime( 7832): Shutting down VM
+01-01 02:56:28.924 D/AndroidRuntime( 7851): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:28.925 I/AndroidRuntime( 7851): Using default boot image
+01-01 02:56:28.926 I/AndroidRuntime( 7851): Leaving lock profiling enabled
+01-01 02:56:28.969 D/AndroidRuntime( 7851): Calling main entry com.android.commands.input.Input
+01-01 02:56:29.177 D/AndroidRuntime( 7851): Shutting down VM
+01-01 02:56:29.627 D/AndroidRuntime( 7864): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:29.629 I/AndroidRuntime( 7864): Using default boot image
+01-01 02:56:29.629 I/AndroidRuntime( 7864): Leaving lock profiling enabled
+01-01 02:56:29.675 D/AndroidRuntime( 7864): Calling main entry com.android.commands.input.Input
+01-01 02:56:29.879 D/AndroidRuntime( 7864): Shutting down VM
+01-01 02:56:30.345 D/AndroidRuntime( 7889): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:30.347 I/AndroidRuntime( 7889): Using default boot image
+01-01 02:56:30.347 I/AndroidRuntime( 7889): Leaving lock profiling enabled
+01-01 02:56:30.392 D/AndroidRuntime( 7889): Calling main entry com.android.commands.input.Input
+01-01 02:56:30.594 D/AndroidRuntime( 7889): Shutting down VM
+01-01 02:56:31.042 D/AndroidRuntime( 7904): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:31.043 I/AndroidRuntime( 7904): Using default boot image
+01-01 02:56:31.043 I/AndroidRuntime( 7904): Leaving lock profiling enabled
+01-01 02:56:31.087 D/AndroidRuntime( 7904): Calling main entry com.android.commands.input.Input
+01-01 02:56:31.294 D/AndroidRuntime( 7904): Shutting down VM
+01-01 02:56:31.743 D/AndroidRuntime( 7917): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:31.745 I/AndroidRuntime( 7917): Using default boot image
+01-01 02:56:31.745 I/AndroidRuntime( 7917): Leaving lock profiling enabled
+01-01 02:56:31.790 D/AndroidRuntime( 7917): Calling main entry com.android.commands.input.Input
+01-01 02:56:31.888 I/Camera2ClientBase(  417): Closed Camera 1. Client was: app.halostudio (PID 4880, UID 10167)
+01-01 02:56:31.994 D/AndroidRuntime( 7917): Shutting down VM
+01-01 02:56:32.444 D/AndroidRuntime( 7931): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:32.445 I/AndroidRuntime( 7931): Using default boot image
+01-01 02:56:32.445 I/AndroidRuntime( 7931): Leaving lock profiling enabled
+01-01 02:56:32.491 D/AndroidRuntime( 7931): Calling main entry com.android.commands.input.Input
+01-01 02:56:32.694 D/AndroidRuntime( 7931): Shutting down VM
+01-01 02:56:33.142 D/AndroidRuntime( 7944): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:33.143 I/AndroidRuntime( 7944): Using default boot image
+01-01 02:56:33.143 I/AndroidRuntime( 7944): Leaving lock profiling enabled
+01-01 02:56:33.187 D/AndroidRuntime( 7944): Calling main entry com.android.commands.input.Input
+01-01 02:56:33.394 D/AndroidRuntime( 7944): Shutting down VM
+01-01 02:56:33.842 D/AndroidRuntime( 7957): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:33.843 I/AndroidRuntime( 7957): Using default boot image
+01-01 02:56:33.843 I/AndroidRuntime( 7957): Leaving lock profiling enabled
+01-01 02:56:33.890 D/AndroidRuntime( 7957): Calling main entry com.android.commands.input.Input
+01-01 02:56:34.094 D/AndroidRuntime( 7957): Shutting down VM
+01-01 02:56:34.542 D/AndroidRuntime( 7970): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:34.543 I/AndroidRuntime( 7970): Using default boot image
+01-01 02:56:34.543 I/AndroidRuntime( 7970): Leaving lock profiling enabled
+01-01 02:56:34.587 D/AndroidRuntime( 7970): Calling main entry com.android.commands.input.Input
+01-01 02:56:34.794 D/AndroidRuntime( 7970): Shutting down VM
+01-01 02:56:35.243 D/AndroidRuntime( 7983): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:35.244 I/AndroidRuntime( 7983): Using default boot image
+01-01 02:56:35.244 I/AndroidRuntime( 7983): Leaving lock profiling enabled
+01-01 02:56:35.290 D/AndroidRuntime( 7983): Calling main entry com.android.commands.input.Input
+01-01 02:56:35.494 D/AndroidRuntime( 7983): Shutting down VM
+01-01 02:56:35.945 D/AndroidRuntime( 7996): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:35.946 I/AndroidRuntime( 7996): Using default boot image
+01-01 02:56:35.946 I/AndroidRuntime( 7996): Leaving lock profiling enabled
+01-01 02:56:35.992 D/AndroidRuntime( 7996): Calling main entry com.android.commands.input.Input
+01-01 02:56:36.194 D/AndroidRuntime( 7996): Shutting down VM
+01-01 02:56:36.643 D/AndroidRuntime( 8009): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:36.644 I/AndroidRuntime( 8009): Using default boot image
+01-01 02:56:36.644 I/AndroidRuntime( 8009): Leaving lock profiling enabled
+01-01 02:56:36.690 D/AndroidRuntime( 8009): Calling main entry com.android.commands.input.Input
+01-01 02:56:36.894 D/AndroidRuntime( 8009): Shutting down VM
+01-01 02:56:37.343 D/AndroidRuntime( 8022): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:37.344 I/AndroidRuntime( 8022): Using default boot image
+01-01 02:56:37.344 I/AndroidRuntime( 8022): Leaving lock profiling enabled
+01-01 02:56:37.390 D/AndroidRuntime( 8022): Calling main entry com.android.commands.input.Input
+01-01 02:56:37.594 D/AndroidRuntime( 8022): Shutting down VM
+01-01 02:56:38.043 D/AndroidRuntime( 8035): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:38.044 I/AndroidRuntime( 8035): Using default boot image
+01-01 02:56:38.044 I/AndroidRuntime( 8035): Leaving lock profiling enabled
+01-01 02:56:38.089 D/AndroidRuntime( 8035): Calling main entry com.android.commands.input.Input
+01-01 02:56:38.294 D/AndroidRuntime( 8035): Shutting down VM
+01-01 02:56:38.743 D/AndroidRuntime( 8053): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:38.744 I/AndroidRuntime( 8053): Using default boot image
+01-01 02:56:38.744 I/AndroidRuntime( 8053): Leaving lock profiling enabled
+01-01 02:56:38.791 D/AndroidRuntime( 8053): Calling main entry com.android.commands.input.Input
+01-01 02:56:38.994 D/AndroidRuntime( 8053): Shutting down VM
+01-01 02:56:39.444 D/AndroidRuntime( 8066): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:39.445 I/AndroidRuntime( 8066): Using default boot image
+01-01 02:56:39.445 I/AndroidRuntime( 8066): Leaving lock profiling enabled
+01-01 02:56:39.489 D/AndroidRuntime( 8066): Calling main entry com.android.commands.input.Input
+01-01 02:56:39.695 D/AndroidRuntime( 8066): Shutting down VM
+01-01 02:56:40.150 D/AndroidRuntime( 8079): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:40.151 I/AndroidRuntime( 8079): Using default boot image
+01-01 02:56:40.151 I/AndroidRuntime( 8079): Leaving lock profiling enabled
+01-01 02:56:40.197 D/AndroidRuntime( 8079): Calling main entry com.android.commands.input.Input
+01-01 02:56:40.411 D/AndroidRuntime( 8079): Shutting down VM
+01-01 02:56:40.860 D/AndroidRuntime( 8092): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:40.861 I/AndroidRuntime( 8092): Using default boot image
+01-01 02:56:40.861 I/AndroidRuntime( 8092): Leaving lock profiling enabled
+01-01 02:56:40.910 D/AndroidRuntime( 8092): Calling main entry com.android.commands.input.Input
+01-01 02:56:41.111 D/AndroidRuntime( 8092): Shutting down VM
+01-01 02:56:41.560 D/AndroidRuntime( 8105): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:41.561 I/AndroidRuntime( 8105): Using default boot image
+01-01 02:56:41.561 I/AndroidRuntime( 8105): Leaving lock profiling enabled
+01-01 02:56:41.608 D/AndroidRuntime( 8105): Calling main entry com.android.commands.input.Input
+01-01 02:56:41.811 D/AndroidRuntime( 8105): Shutting down VM
+01-01 02:56:42.261 D/AndroidRuntime( 8118): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:42.262 I/AndroidRuntime( 8118): Using default boot image
+01-01 02:56:42.262 I/AndroidRuntime( 8118): Leaving lock profiling enabled
+01-01 02:56:42.308 D/AndroidRuntime( 8118): Calling main entry com.android.commands.input.Input
+01-01 02:56:42.511 D/AndroidRuntime( 8118): Shutting down VM
+01-01 02:56:42.962 D/AndroidRuntime( 8131): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:42.963 I/AndroidRuntime( 8131): Using default boot image
+01-01 02:56:42.963 I/AndroidRuntime( 8131): Leaving lock profiling enabled
+01-01 02:56:43.011 D/AndroidRuntime( 8131): Calling main entry com.android.commands.input.Input
+01-01 02:56:43.228 D/AndroidRuntime( 8131): Shutting down VM
+01-01 02:56:43.685 D/AndroidRuntime( 8145): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:43.686 I/AndroidRuntime( 8145): Using default boot image
+01-01 02:56:43.686 I/AndroidRuntime( 8145): Leaving lock profiling enabled
+01-01 02:56:43.734 D/AndroidRuntime( 8145): Calling main entry com.android.commands.input.Input
+01-01 02:56:43.944 D/AndroidRuntime( 8145): Shutting down VM
+01-01 02:56:44.394 D/AndroidRuntime( 8158): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:44.395 I/AndroidRuntime( 8158): Using default boot image
+01-01 02:56:44.395 I/AndroidRuntime( 8158): Leaving lock profiling enabled
+01-01 02:56:44.441 D/AndroidRuntime( 8158): Calling main entry com.android.commands.input.Input
+01-01 02:56:44.644 D/AndroidRuntime( 8158): Shutting down VM
+01-01 02:56:45.093 D/AndroidRuntime( 8171): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:45.095 I/AndroidRuntime( 8171): Using default boot image
+01-01 02:56:45.095 I/AndroidRuntime( 8171): Leaving lock profiling enabled
+01-01 02:56:45.142 D/AndroidRuntime( 8171): Calling main entry com.android.commands.input.Input
+01-01 02:56:45.344 D/AndroidRuntime( 8171): Shutting down VM
+01-01 02:56:45.793 D/AndroidRuntime( 8184): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:45.794 I/AndroidRuntime( 8184): Using default boot image
+01-01 02:56:45.794 I/AndroidRuntime( 8184): Leaving lock profiling enabled
+01-01 02:56:45.839 D/AndroidRuntime( 8184): Calling main entry com.android.commands.input.Input
+01-01 02:56:46.044 D/AndroidRuntime( 8184): Shutting down VM
+01-01 02:56:46.492 D/AndroidRuntime( 8197): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:46.494 I/AndroidRuntime( 8197): Using default boot image
+01-01 02:56:46.494 I/AndroidRuntime( 8197): Leaving lock profiling enabled
+01-01 02:56:46.539 D/AndroidRuntime( 8197): Calling main entry com.android.commands.input.Input
+01-01 02:56:46.744 D/AndroidRuntime( 8197): Shutting down VM
+01-01 02:56:47.192 D/AndroidRuntime( 8210): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:47.194 I/AndroidRuntime( 8210): Using default boot image
+01-01 02:56:47.194 I/AndroidRuntime( 8210): Leaving lock profiling enabled
+01-01 02:56:47.241 D/AndroidRuntime( 8210): Calling main entry com.android.commands.input.Input
+01-01 02:56:47.444 D/AndroidRuntime( 8210): Shutting down VM
+01-01 02:56:47.892 D/AndroidRuntime( 8223): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:47.893 I/AndroidRuntime( 8223): Using default boot image
+01-01 02:56:47.893 I/AndroidRuntime( 8223): Leaving lock profiling enabled
+01-01 02:56:47.938 D/AndroidRuntime( 8223): Calling main entry com.android.commands.input.Input
+01-01 02:56:48.144 D/AndroidRuntime( 8223): Shutting down VM
+01-01 02:56:48.593 D/AndroidRuntime( 8236): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:48.594 I/AndroidRuntime( 8236): Using default boot image
+01-01 02:56:48.594 I/AndroidRuntime( 8236): Leaving lock profiling enabled
+01-01 02:56:48.639 D/AndroidRuntime( 8236): Calling main entry com.android.commands.input.Input
+01-01 02:56:48.844 D/AndroidRuntime( 8236): Shutting down VM
+01-01 02:56:49.292 D/AndroidRuntime( 8249): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:49.293 I/AndroidRuntime( 8249): Using default boot image
+01-01 02:56:49.293 I/AndroidRuntime( 8249): Leaving lock profiling enabled
+01-01 02:56:49.340 D/AndroidRuntime( 8249): Calling main entry com.android.commands.input.Input
+01-01 02:56:49.544 D/AndroidRuntime( 8249): Shutting down VM
+01-01 02:56:49.992 D/AndroidRuntime( 8262): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:49.993 I/AndroidRuntime( 8262): Using default boot image
+01-01 02:56:49.993 I/AndroidRuntime( 8262): Leaving lock profiling enabled
+01-01 02:56:50.037 D/AndroidRuntime( 8262): Calling main entry com.android.commands.input.Input
+01-01 02:56:50.244 D/AndroidRuntime( 8262): Shutting down VM
+01-01 02:56:50.696 D/AndroidRuntime( 8277): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:50.697 I/AndroidRuntime( 8277): Using default boot image
+01-01 02:56:50.697 I/AndroidRuntime( 8277): Leaving lock profiling enabled
+01-01 02:56:50.742 D/AndroidRuntime( 8277): Calling main entry com.android.commands.input.Input
+01-01 02:56:50.945 D/AndroidRuntime( 8277): Shutting down VM
+01-01 02:56:51.397 D/AndroidRuntime( 8290): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:51.398 I/AndroidRuntime( 8290): Using default boot image
+01-01 02:56:51.398 I/AndroidRuntime( 8290): Leaving lock profiling enabled
+01-01 02:56:51.447 D/AndroidRuntime( 8290): Calling main entry com.android.commands.input.Input
+01-01 02:56:51.661 D/AndroidRuntime( 8290): Shutting down VM
+01-01 02:56:52.111 D/AndroidRuntime( 8303): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:52.112 I/AndroidRuntime( 8303): Using default boot image
+01-01 02:56:52.112 I/AndroidRuntime( 8303): Leaving lock profiling enabled
+01-01 02:56:52.159 D/AndroidRuntime( 8303): Calling main entry com.android.commands.input.Input
+01-01 02:56:52.361 D/AndroidRuntime( 8303): Shutting down VM
+01-01 02:56:52.811 D/AndroidRuntime( 8316): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:52.812 I/AndroidRuntime( 8316): Using default boot image
+01-01 02:56:52.812 I/AndroidRuntime( 8316): Leaving lock profiling enabled
+01-01 02:56:52.859 D/AndroidRuntime( 8316): Calling main entry com.android.commands.input.Input
+01-01 02:56:53.061 D/AndroidRuntime( 8316): Shutting down VM
+01-01 02:56:53.514 D/AndroidRuntime( 8329): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:53.515 I/AndroidRuntime( 8329): Using default boot image
+01-01 02:56:53.515 I/AndroidRuntime( 8329): Leaving lock profiling enabled
+01-01 02:56:53.564 D/AndroidRuntime( 8329): Calling main entry com.android.commands.input.Input
+01-01 02:56:53.777 D/AndroidRuntime( 8329): Shutting down VM
+01-01 02:56:54.228 D/AndroidRuntime( 8342): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:54.229 I/AndroidRuntime( 8342): Using default boot image
+01-01 02:56:54.229 I/AndroidRuntime( 8342): Leaving lock profiling enabled
+01-01 02:56:54.276 D/AndroidRuntime( 8342): Calling main entry com.android.commands.input.Input
+01-01 02:56:54.478 D/AndroidRuntime( 8342): Shutting down VM
+01-01 02:56:54.927 D/AndroidRuntime( 8355): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:54.928 I/AndroidRuntime( 8355): Using default boot image
+01-01 02:56:54.928 I/AndroidRuntime( 8355): Leaving lock profiling enabled
+01-01 02:56:54.973 D/AndroidRuntime( 8355): Calling main entry com.android.commands.input.Input
+01-01 02:56:55.178 D/AndroidRuntime( 8355): Shutting down VM
+01-01 02:56:55.640 D/AndroidRuntime( 8368): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:55.641 I/AndroidRuntime( 8368): Using default boot image
+01-01 02:56:55.641 I/AndroidRuntime( 8368): Leaving lock profiling enabled
+01-01 02:56:55.690 D/AndroidRuntime( 8368): Calling main entry com.android.commands.input.Input
+01-01 02:56:55.895 D/AndroidRuntime( 8368): Shutting down VM
+01-01 02:56:56.344 D/AndroidRuntime( 8381): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:56.345 I/AndroidRuntime( 8381): Using default boot image
+01-01 02:56:56.345 I/AndroidRuntime( 8381): Leaving lock profiling enabled
+01-01 02:56:56.390 D/AndroidRuntime( 8381): Calling main entry com.android.commands.input.Input
+01-01 02:56:56.594 D/AndroidRuntime( 8381): Shutting down VM
+01-01 02:56:57.043 D/AndroidRuntime( 8394): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:57.044 I/AndroidRuntime( 8394): Using default boot image
+01-01 02:56:57.044 I/AndroidRuntime( 8394): Leaving lock profiling enabled
+01-01 02:56:57.089 D/AndroidRuntime( 8394): Calling main entry com.android.commands.input.Input
+01-01 02:56:57.295 D/AndroidRuntime( 8394): Shutting down VM
+01-01 02:56:57.744 D/AndroidRuntime( 8407): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:57.745 I/AndroidRuntime( 8407): Using default boot image
+01-01 02:56:57.746 I/AndroidRuntime( 8407): Leaving lock profiling enabled
+01-01 02:56:57.791 D/AndroidRuntime( 8407): Calling main entry com.android.commands.input.Input
+01-01 02:56:57.994 D/AndroidRuntime( 8407): Shutting down VM
+01-01 02:56:58.443 D/AndroidRuntime( 8420): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:58.444 I/AndroidRuntime( 8420): Using default boot image
+01-01 02:56:58.444 I/AndroidRuntime( 8420): Leaving lock profiling enabled
+01-01 02:56:58.489 D/AndroidRuntime( 8420): Calling main entry com.android.commands.input.Input
+01-01 02:56:58.694 D/AndroidRuntime( 8420): Shutting down VM
+01-01 02:56:59.142 D/AndroidRuntime( 8433): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:59.144 I/AndroidRuntime( 8433): Using default boot image
+01-01 02:56:59.144 I/AndroidRuntime( 8433): Leaving lock profiling enabled
+01-01 02:56:59.189 D/AndroidRuntime( 8433): Calling main entry com.android.commands.input.Input
+01-01 02:56:59.394 D/AndroidRuntime( 8433): Shutting down VM
+01-01 02:56:59.846 D/AndroidRuntime( 8446): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:56:59.847 I/AndroidRuntime( 8446): Using default boot image
+01-01 02:56:59.848 I/AndroidRuntime( 8446): Leaving lock profiling enabled
+01-01 02:56:59.895 D/AndroidRuntime( 8446): Calling main entry com.android.commands.input.Input
+01-01 02:57:00.114 D/AndroidRuntime( 8446): Shutting down VM
+01-01 02:57:00.570 D/AndroidRuntime( 8472): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:00.571 I/AndroidRuntime( 8472): Using default boot image
+01-01 02:57:00.571 I/AndroidRuntime( 8472): Leaving lock profiling enabled
+01-01 02:57:00.618 D/AndroidRuntime( 8472): Calling main entry com.android.commands.input.Input
+01-01 02:57:00.828 D/AndroidRuntime( 8472): Shutting down VM
+01-01 02:57:01.277 D/AndroidRuntime( 8485): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:01.278 I/AndroidRuntime( 8485): Using default boot image
+01-01 02:57:01.278 I/AndroidRuntime( 8485): Leaving lock profiling enabled
+01-01 02:57:01.325 D/AndroidRuntime( 8485): Calling main entry com.android.commands.input.Input
+01-01 02:57:01.528 D/AndroidRuntime( 8485): Shutting down VM
+01-01 02:57:01.977 D/AndroidRuntime( 8498): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:01.978 I/AndroidRuntime( 8498): Using default boot image
+01-01 02:57:01.978 I/AndroidRuntime( 8498): Leaving lock profiling enabled
+01-01 02:57:02.024 D/AndroidRuntime( 8498): Calling main entry com.android.commands.input.Input
+01-01 02:57:02.228 D/AndroidRuntime( 8498): Shutting down VM
+01-01 02:57:02.679 D/AndroidRuntime( 8511): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:02.681 I/AndroidRuntime( 8511): Using default boot image
+01-01 02:57:02.681 I/AndroidRuntime( 8511): Leaving lock profiling enabled
+01-01 02:57:02.728 D/AndroidRuntime( 8511): Calling main entry com.android.commands.input.Input
+01-01 02:57:02.944 D/AndroidRuntime( 8511): Shutting down VM
+01-01 02:57:03.394 D/AndroidRuntime( 8524): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:03.395 I/AndroidRuntime( 8524): Using default boot image
+01-01 02:57:03.395 I/AndroidRuntime( 8524): Leaving lock profiling enabled
+01-01 02:57:03.441 D/AndroidRuntime( 8524): Calling main entry com.android.commands.input.Input
+01-01 02:57:03.644 D/AndroidRuntime( 8524): Shutting down VM
+01-01 02:57:04.092 D/AndroidRuntime( 8537): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:04.094 I/AndroidRuntime( 8537): Using default boot image
+01-01 02:57:04.094 I/AndroidRuntime( 8537): Leaving lock profiling enabled
+01-01 02:57:04.140 D/AndroidRuntime( 8537): Calling main entry com.android.commands.input.Input
+01-01 02:57:04.344 D/AndroidRuntime( 8537): Shutting down VM
+01-01 02:57:04.793 D/AndroidRuntime( 8550): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:04.794 I/AndroidRuntime( 8550): Using default boot image
+01-01 02:57:04.794 I/AndroidRuntime( 8550): Leaving lock profiling enabled
+01-01 02:57:04.839 D/AndroidRuntime( 8550): Calling main entry com.android.commands.input.Input
+01-01 02:57:05.044 D/AndroidRuntime( 8550): Shutting down VM
+01-01 02:57:05.495 D/AndroidRuntime( 8563): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:05.497 I/AndroidRuntime( 8563): Using default boot image
+01-01 02:57:05.497 I/AndroidRuntime( 8563): Leaving lock profiling enabled
+01-01 02:57:05.544 D/AndroidRuntime( 8563): Calling main entry com.android.commands.input.Input
+01-01 02:57:05.744 D/AndroidRuntime( 8563): Shutting down VM
+01-01 02:57:06.194 D/AndroidRuntime( 8576): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:06.195 I/AndroidRuntime( 8576): Using default boot image
+01-01 02:57:06.195 I/AndroidRuntime( 8576): Leaving lock profiling enabled
+01-01 02:57:06.243 D/AndroidRuntime( 8576): Calling main entry com.android.commands.input.Input
+01-01 02:57:06.461 D/AndroidRuntime( 8576): Shutting down VM
+01-01 02:57:06.910 D/AndroidRuntime( 8589): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:06.911 I/AndroidRuntime( 8589): Using default boot image
+01-01 02:57:06.911 I/AndroidRuntime( 8589): Leaving lock profiling enabled
+01-01 02:57:06.958 D/AndroidRuntime( 8589): Calling main entry com.android.commands.input.Input
+01-01 02:57:07.160 D/AndroidRuntime( 8589): Shutting down VM
+01-01 02:57:07.610 D/AndroidRuntime( 8602): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:07.611 I/AndroidRuntime( 8602): Using default boot image
+01-01 02:57:07.611 I/AndroidRuntime( 8602): Leaving lock profiling enabled
+01-01 02:57:07.658 D/AndroidRuntime( 8602): Calling main entry com.android.commands.input.Input
+01-01 02:57:07.861 D/AndroidRuntime( 8602): Shutting down VM
+01-01 02:57:08.310 D/AndroidRuntime( 8615): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:08.311 I/AndroidRuntime( 8615): Using default boot image
+01-01 02:57:08.311 I/AndroidRuntime( 8615): Leaving lock profiling enabled
+01-01 02:57:08.357 D/AndroidRuntime( 8615): Calling main entry com.android.commands.input.Input
+01-01 02:57:08.561 D/AndroidRuntime( 8615): Shutting down VM
+01-01 02:57:09.011 D/AndroidRuntime( 8628): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:09.012 I/AndroidRuntime( 8628): Using default boot image
+01-01 02:57:09.012 I/AndroidRuntime( 8628): Leaving lock profiling enabled
+01-01 02:57:09.057 D/AndroidRuntime( 8628): Calling main entry com.android.commands.input.Input
+01-01 02:57:09.261 D/AndroidRuntime( 8628): Shutting down VM
+01-01 02:57:09.711 D/AndroidRuntime( 8641): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:09.712 I/AndroidRuntime( 8641): Using default boot image
+01-01 02:57:09.712 I/AndroidRuntime( 8641): Leaving lock profiling enabled
+01-01 02:57:09.757 D/AndroidRuntime( 8641): Calling main entry com.android.commands.input.Input
+01-01 02:57:09.961 D/AndroidRuntime( 8641): Shutting down VM
+01-01 02:57:10.411 D/AndroidRuntime( 8654): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:10.412 I/AndroidRuntime( 8654): Using default boot image
+01-01 02:57:10.412 I/AndroidRuntime( 8654): Leaving lock profiling enabled
+01-01 02:57:10.456 D/AndroidRuntime( 8654): Calling main entry com.android.commands.input.Input
+01-01 02:57:10.661 D/AndroidRuntime( 8654): Shutting down VM
+01-01 02:57:11.110 D/AndroidRuntime( 8669): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:11.111 I/AndroidRuntime( 8669): Using default boot image
+01-01 02:57:11.111 I/AndroidRuntime( 8669): Leaving lock profiling enabled
+01-01 02:57:11.157 D/AndroidRuntime( 8669): Calling main entry com.android.commands.input.Input
+01-01 02:57:11.361 D/AndroidRuntime( 8669): Shutting down VM
+01-01 02:57:11.808 D/AndroidRuntime( 8682): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:11.809 I/AndroidRuntime( 8682): Using default boot image
+01-01 02:57:11.809 I/AndroidRuntime( 8682): Leaving lock profiling enabled
+01-01 02:57:11.855 D/AndroidRuntime( 8682): Calling main entry com.android.commands.input.Input
+01-01 02:57:12.061 D/AndroidRuntime( 8682): Shutting down VM
+01-01 02:57:12.510 D/AndroidRuntime( 8695): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:12.511 I/AndroidRuntime( 8695): Using default boot image
+01-01 02:57:12.511 I/AndroidRuntime( 8695): Leaving lock profiling enabled
+01-01 02:57:12.555 D/AndroidRuntime( 8695): Calling main entry com.android.commands.input.Input
+01-01 02:57:12.761 D/AndroidRuntime( 8695): Shutting down VM
+01-01 02:57:13.210 D/AndroidRuntime( 8708): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:13.212 I/AndroidRuntime( 8708): Using default boot image
+01-01 02:57:13.212 I/AndroidRuntime( 8708): Leaving lock profiling enabled
+01-01 02:57:13.257 D/AndroidRuntime( 8708): Calling main entry com.android.commands.input.Input
+01-01 02:57:13.461 D/AndroidRuntime( 8708): Shutting down VM
+01-01 02:57:13.911 D/AndroidRuntime( 8721): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:13.912 I/AndroidRuntime( 8721): Using default boot image
+01-01 02:57:13.912 I/AndroidRuntime( 8721): Leaving lock profiling enabled
+01-01 02:57:13.957 D/AndroidRuntime( 8721): Calling main entry com.android.commands.input.Input
+01-01 02:57:14.161 D/AndroidRuntime( 8721): Shutting down VM
+01-01 02:57:14.613 D/AndroidRuntime( 8734): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:14.614 I/AndroidRuntime( 8734): Using default boot image
+01-01 02:57:14.614 I/AndroidRuntime( 8734): Leaving lock profiling enabled
+01-01 02:57:14.660 D/AndroidRuntime( 8734): Calling main entry com.android.commands.input.Input
+01-01 02:57:14.877 D/AndroidRuntime( 8734): Shutting down VM
+01-01 02:57:15.328 D/AndroidRuntime( 8747): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:15.330 I/AndroidRuntime( 8747): Using default boot image
+01-01 02:57:15.330 I/AndroidRuntime( 8747): Leaving lock profiling enabled
+01-01 02:57:15.379 D/AndroidRuntime( 8747): Calling main entry com.android.commands.input.Input
+01-01 02:57:15.594 D/AndroidRuntime( 8747): Shutting down VM
+01-01 02:57:16.045 D/AndroidRuntime( 8760): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:16.046 I/AndroidRuntime( 8760): Using default boot image
+01-01 02:57:16.046 I/AndroidRuntime( 8760): Leaving lock profiling enabled
+01-01 02:57:16.094 D/AndroidRuntime( 8760): Calling main entry com.android.commands.input.Input
+01-01 02:57:16.295 D/AndroidRuntime( 8760): Shutting down VM
+01-01 02:57:16.745 D/AndroidRuntime( 8773): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:16.746 I/AndroidRuntime( 8773): Using default boot image
+01-01 02:57:16.746 I/AndroidRuntime( 8773): Leaving lock profiling enabled
+01-01 02:57:16.792 D/AndroidRuntime( 8773): Calling main entry com.android.commands.input.Input
+01-01 02:57:16.994 D/AndroidRuntime( 8773): Shutting down VM
+01-01 02:57:17.450 D/AndroidRuntime( 8788): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:17.451 I/AndroidRuntime( 8788): Using default boot image
+01-01 02:57:17.451 I/AndroidRuntime( 8788): Leaving lock profiling enabled
+01-01 02:57:17.498 D/AndroidRuntime( 8788): Calling main entry com.android.commands.input.Input
+01-01 02:57:17.712 D/AndroidRuntime( 8788): Shutting down VM
+01-01 02:57:18.255 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{b37a0f u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0xbd1847e
+01-01 02:57:18.274 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{b37a0f u0 app.halostudio/app.halostudio.SendActivity}, surfaceController Surface(name=app.halostudio/app.halostudio.SendActivity)/@0xbd1847e
+01-01 02:57:18.497 I/OMXClient( 4880): IOmx service obtained
+01-01 02:57:18.498 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:57:18.500 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:57:18.500 I/ACodec  ( 4880): setupAVCEncoderParameters with [profile: Baseline] [level: Level41]
+01-01 02:57:18.500 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode color aspects. Ignoring.
+01-01 02:57:18.500 I/ACodec  ( 4880): [OMX.google.h264.encoder] cannot encode HDR static metadata. Ignoring.
+01-01 02:57:18.500 I/ACodec  ( 4880): setupVideoEncoder succeeded
+01-01 02:57:18.501 W/OMXUtils( 4880): do not know color format 0x7f000789 = 2130708361
+01-01 02:57:18.501 E/OMXNodeInstance(  438): getConfig(0xed601200:google.h264.encoder, ConfigLatency(0x6f800005)) ERROR: Undefined(0x80001001)
+01-01 02:57:18.501 E/OMXNodeInstance(  438): getConfig(0xed601200:google.h264.encoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+01-01 02:57:18.504 I/DisplayManagerService(  494): Display device changed: DisplayDeviceInfo{"HaloSend": uniqueId="virtual:app.halostudio,10167,HaloSend,0", 720 x 1520, modeId 7, defaultModeId 7, supportedModes [{id=7, width=720, height=1520, fps=60.0}], colorMode 0, supportedColorModes [0], HdrCapabilities null, allmSupported false, gameContentTypeSupported false, density 440, 440.0 x 440.0 dpi, appVsyncOff 0, presDeadline 16666666, touch NONE, rotation 0, type VIRTUAL, deviceProductInfo null, state ON, owner app.halostudio (uid 10167), FLAG_PRIVATE, FLAG_PRESENTATION}
+01-01 02:57:18.605 D/ACodec  ( 4880): dataspace changed to 0x10c10000 (R:2(Limited), P:1(BT709_5), M:1(BT709_5), T:3(SMPTE170M)) (R:2(Limited), S:1(BT709), T:3(SMPTE_170M))
+01-01 02:57:18.853 W/MirrorSender( 4880): connect
+01-01 02:57:18.853 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47811) from /10.0.2.16 (port 34296) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:57:18.853 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:57:18.853 W/MirrorSender( 4880): 	... 14 more
+01-01 02:57:20.855 W/MirrorSender( 4880): connect
+01-01 02:57:20.855 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47811) from /10.0.2.16 (port 34306) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:57:20.855 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:57:20.855 W/MirrorSender( 4880): 	... 14 more
+01-01 02:57:21.469 D/AndroidRuntime( 8871): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:21.471 I/AndroidRuntime( 8871): Using default boot image
+01-01 02:57:21.471 I/AndroidRuntime( 8871): Leaving lock profiling enabled
+01-01 02:57:21.531 D/AndroidRuntime( 8871): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:57:22.545 D/AndroidRuntime( 8871): Shutting down VM
+01-01 02:57:22.858 W/MirrorSender( 4880): connect
+01-01 02:57:22.858 W/MirrorSender( 4880): java.net.ConnectException: failed to connect to /10.0.2.2 (port 47811) from /10.0.2.16 (port 34318) after 5000ms: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:287)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connectErrno(IoBridge.java:192)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at libcore.io.IoBridge.connect(IoBridge.java:134)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.PlainSocketImpl.socketConnect(PlainSocketImpl.java:142)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.doConnect(AbstractPlainSocketImpl.java:390)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connectToAddress(AbstractPlainSocketImpl.java:230)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:212)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:436)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at java.net.Socket.connect(Socket.java:621)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender.connect(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:69)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at app.halostudio.capture.mirror.MirrorSender$$ExternalSyntheticLambda2.run(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:14)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at android.os.Handler.handleCallback(Handler.java:938)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at android.os.Looper.loop(Looper.java:223)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at android.os.HandlerThread.run(HandlerThread.java:67)
+01-01 02:57:22.858 W/MirrorSender( 4880): Caused by: android.system.ErrnoException: isConnected failed: ECONNREFUSED (Connection refused)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	at libcore.io.IoBridge.isConnected(IoBridge.java:274)
+01-01 02:57:22.858 W/MirrorSender( 4880): 	... 14 more
+01-01 02:57:22.994 D/AndroidRuntime( 8915): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:22.995 I/AndroidRuntime( 8915): Using default boot image
+01-01 02:57:22.995 I/AndroidRuntime( 8915): Leaving lock profiling enabled
+01-01 02:57:23.039 D/AndroidRuntime( 8915): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:57:24.132 D/AndroidRuntime( 8915): Shutting down VM
+01-01 02:57:24.578 D/AndroidRuntime( 8960): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:24.579 I/AndroidRuntime( 8960): Using default boot image
+01-01 02:57:24.579 I/AndroidRuntime( 8960): Leaving lock profiling enabled
+01-01 02:57:24.622 D/AndroidRuntime( 8960): Calling main entry com.android.commands.input.Input
+01-01 02:57:24.627 D/AndroidRuntime( 8960): Shutting down VM
+01-01 02:57:24.770 W/MessageQueue( 4880): 	at app.halostudio.capture.ScreenCaptureSource$projectionCallback$1.onStop(r8-map-id-fe45166ebedda614688247b9cc724c1ce53ff47758c5da700e0434b5d55fa952:18)
+01-01 02:57:26.589 D/AndroidRuntime( 8979): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:26.590 I/AndroidRuntime( 8979): Using default boot image
+01-01 02:57:26.590 I/AndroidRuntime( 8979): Leaving lock profiling enabled
+01-01 02:57:26.633 D/AndroidRuntime( 8979): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:57:27.648 D/AndroidRuntime( 8979): Shutting down VM
+01-01 02:57:28.096 D/AndroidRuntime( 8993): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:28.098 I/AndroidRuntime( 8993): Using default boot image
+01-01 02:57:28.098 I/AndroidRuntime( 8993): Leaving lock profiling enabled
+01-01 02:57:28.142 D/AndroidRuntime( 8993): Calling main entry com.android.commands.input.Input
+01-01 02:57:28.156 D/AndroidRuntime( 8993): Shutting down VM
+01-01 02:57:30.643 D/AndroidRuntime( 9010): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:30.644 I/AndroidRuntime( 9010): Using default boot image
+01-01 02:57:30.644 I/AndroidRuntime( 9010): Leaving lock profiling enabled
+01-01 02:57:30.688 D/AndroidRuntime( 9010): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:57:31.712 D/AndroidRuntime( 9010): Shutting down VM
+01-01 02:57:32.158 D/AndroidRuntime( 9024): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:32.159 I/AndroidRuntime( 9024): Using default boot image
+01-01 02:57:32.159 I/AndroidRuntime( 9024): Leaving lock profiling enabled
+01-01 02:57:32.203 D/AndroidRuntime( 9024): Calling main entry com.android.commands.input.Input
+01-01 02:57:32.215 D/AndroidRuntime( 9024): Shutting down VM
+01-01 02:57:32.226 I/CameraService(  417): CameraService::connect call (PID -1 "app.halostudio", camera ID 1) for HAL version default and Camera API version 2
+01-01 02:57:32.241 I/Camera2ClientBase(  417): Camera 1: Opened. Client: app.halostudio (PID 4880, UID 10167)
+01-01 02:57:32.270 E/SELinux (  162): avc:  denied  { find } for interface=android.hardware.thermal::IThermal sid=u:r:hal_camera_default:s0 pid=303 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:hal_thermal_hwservice:s0 tclass=hwservice_manager permissive=0
+01-01 02:57:32.240 W/HwBinder:303_2(  303): type=1400 audit(0.0:51): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:57:32.977 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:57:32.978 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:57:33.004 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|7|null|10167
+01-01 02:57:33.004 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|7|null|10167
+01-01 02:57:35.045 D/AndroidRuntime( 9051): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:57:35.056 I/AndroidRuntime( 9051): Using default boot image
+01-01 02:57:35.056 I/AndroidRuntime( 9051): Leaving lock profiling enabled
+01-01 02:57:35.214 D/AndroidRuntime( 9051): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:57:36.387 D/AndroidRuntime( 9051): Shutting down VM
+01-01 02:57:37.004 W/Binder:2749_7( 2749): type=1400 audit(0.0:52): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:57:37.004 W/Binder:2749_7( 2749): type=1400 audit(0.0:53): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:57:38.604 I/adbd    ( 1727): jdwp connection from 9073
+01-01 02:57:39.684 I/adbd    ( 1727): jdwp connection from 9111
+01-01 02:57:41.829 I/adbd    ( 1727): jdwp connection from 9174
+01-01 02:57:42.722 I/adbd    ( 1727): jdwp connection from 9208
+01-01 02:57:43.047 I/adbd    ( 1727): jdwp connection from 9240
+01-01 02:57:44.117 I/adbd    ( 1727): jdwp connection from 9320
+01-01 02:57:45.032 I/adbd    ( 1727): jdwp connection from 9363
+01-01 02:57:45.186 I/adbd    ( 1727): jdwp connection from 9394

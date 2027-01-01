@@ -1,0 +1,976 @@
+01-01 02:51:25.829 I/apexd   (    0): Found /system/apex/com.google.android.adbd.apex
+01-01 02:51:27.684 W/init    (  217): type=1400 audit(0.0:4): avc: denied { execute_no_trans } for path="/vendor/bin/toybox_vendor" dev="dm-3" ino=228 scontext=u:r:init:s0 tcontext=u:object_r:vendor_toolbox_exec:s0 tclass=file permissive=0 b/132695863
+01-01 02:51:27.840 W/init    (  219): type=1400 audit(0.0:5): avc: denied { execute_no_trans } for path="/vendor/bin/toybox_vendor" dev="dm-3" ino=228 scontext=u:r:init:s0 tcontext=u:object_r:vendor_toolbox_exec:s0 tclass=file permissive=0 b/132695863
+01-01 02:51:28.023 I/apexd   (    0): Found /system/apex/com.google.android.adbd.apex
+01-01 02:51:28.533 D/apexd   (    0): Creating mount point: /apex/com.android.adbd@300900700
+01-01 02:51:28.559 D/apexd   (    0): /system/apex/com.google.android.adbd.apex: public key matches.
+01-01 02:51:28.562 I/apexd   (    0): Successfully mounted package /system/apex/com.google.android.adbd.apex on /apex/com.android.adbd@300900700
+01-01 02:51:28.565 D/apexd   (    0): Creating bind-mount for /apex/com.android.adbd for /apex/com.android.adbd@300900700
+01-01 02:51:28.565 D/apexd   (    0): Creating mountpoint /apex/com.android.adbd
+01-01 02:51:28.565 D/apexd   (    0): Bind-mounting /apex/com.android.adbd@300900700 to /apex/com.android.adbd
+01-01 02:51:28.565 D/apexd   (    0): Successfully activated /system/apex/com.google.android.adbd.apex package_name: com.android.adbd version: 300900700
+01-01 02:51:28.645 D/vold_prepare_subdirs(  269): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_module_data_file:s0 on path: /data/misc_de/0/apexdata/com.android.adbd
+01-01 02:51:28.783 I/init    (    0): Parsing file /apex/com.android.adbd/etc/init.rc...
+01-01 02:51:29.638 D/AndroidRuntime(  284): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+01-01 02:51:29.688 I/AndroidRuntime(  284): Using default boot image
+01-01 02:51:29.688 I/AndroidRuntime(  284): Leaving lock profiling enabled
+01-01 02:51:29.963 I/init    (    0): starting service 'adbd'...
+01-01 02:51:29.971 I/init    (    0): Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+01-01 02:51:29.784 D/AndroidRuntime(  285): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+01-01 02:51:29.828 I/adbd    (  397): Setup mdns on port= 5555
+01-01 02:51:29.829 I/adbd    (  397): adbd listening on tcp:5555
+01-01 02:51:29.829 I/adbd    (  397): adbd listening on vsock:5555
+01-01 02:51:29.834 I/adbd    (  397): Waiting for persist.adb.tls_server.enable=1
+01-01 02:51:29.837 I/AndroidRuntime(  285): Using default boot image
+01-01 02:51:29.837 I/AndroidRuntime(  285): Leaving lock profiling enabled
+01-01 02:51:30.107 I/init    (    0): Control message: Processed ctl.start for 'mdnsd' from pid: 397 (/apex/com.android.adbd/bin/adbd --root_seclabel=u:r:su:s0)
+01-01 02:51:30.243 I/adbd    (  397): host-13: read thread spawning
+01-01 02:51:30.243 I/adbd    (  397): host-13: already offline
+01-01 02:51:30.243 I/adbd    (  397): authentication not required
+01-01 02:51:30.246 I/adbd    (  397): host-13: write thread spawning
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): called createOMXPlugin for Goldfish
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): useAndroidGoldfishComponentInstance 73 found prop ro.kernel.qemu.hwcodec.vpxdec val 2
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): found and use kComponents[i].name OMX.android.goldfish.vp8.decoder
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): useAndroidGoldfishComponentInstance 73 found prop ro.kernel.qemu.hwcodec.vpxdec val 2
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): found and use kComponents[i].name OMX.android.goldfish.vp9.decoder
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): useAndroidGoldfishComponentInstance 73 found prop ro.kernel.qemu.hwcodec.avcdec val 2
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): found and use kComponents[i].name OMX.android.goldfish.h264.decoder
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): enumerate OMX.android.goldfish.vp8.decoder component
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): enumerate OMX.android.goldfish.vp9.decoder component
+01-01 02:51:30.272 D/GoldfishOMXPlugin(  438): enumerate OMX.android.goldfish.h264.decoder component
+01-01 02:51:30.273 I/SoftOMXPlugin(  438): createOMXPlugin
+01-01 02:51:30.273 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs.xml...
+01-01 02:51:30.273 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 85 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.273 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 88 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.273 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 91 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.273 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_audio.xml...
+01-01 02:51:30.274 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_telephony.xml...
+01-01 02:51:30.276 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_video.xml...
+01-01 02:51:30.276 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_performance.xml...
+01-01 02:51:30.276 D/MediaCodecsXmlParser(  438): Cannot find /data/misc/media/media_codecs_profiling_results.xml
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs.xml...
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 85 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 88 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): Ignoring unrecognized tag <MediaCodec> at line 91 of /vendor/etc/media_codecs.xml
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_audio.xml...
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_telephony.xml...
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_google_video.xml...
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): parsing /vendor/etc/media_codecs_performance.xml...
+01-01 02:51:30.278 D/MediaCodecsXmlParser(  438): Cannot find /data/misc/media/media_codecs_profiling_results.xml
+01-01 02:51:30.324 I/livelock(  474): ro.llk.ignorelist.parent=[kthreadd],2,0,adbd&[setsid]
+01-01 02:51:30.888 I/adbd    (  397): adbd mDNS service _adb._tcp registered: 1
+01-01 02:51:31.064 I/adbd    (  397): jdwp connection from 494
+01-01 02:51:31.685 D/CompatConfig(  494): No directory /apex/com.android.adbd/etc/compatconfig, skipping
+01-01 02:51:31.804 D/PackageManager(  494): Directories scanned as system partitions: [/system:0, /vendor:524288, /odm:4194304, /oem:262144, /product:1048576, /system_ext:2097152, /apex/com.android.neuralnetworks:8388608, /apex/com.android.i18n:8388608, /apex/com.android.telephony:8388608, /apex/com.android.media:8388608, /apex/com.android.extservices:8388608, /apex/com.android.resolv:8388608, /apex/com.android.cellbroadcast:8388608, /apex/com.android.vndk.v30:8388608, /apex/com.android.wifi:8388608, /apex/com.android.tzdata:8388608, /apex/com.android.sdkext:8388608, /apex/com.android.art:8388608, /apex/com.android.apex.cts.shim:8388608, /apex/com.android.conscrypt:8388608, /apex/com.android.media.swcodec:8388608, /apex/com.android.mediaprovider:8388608, /apex/com.android.adbd:8388608, /apex/com.android.runtime:8388608, /apex/com.android.os.statsd:8388608, /apex/com.android.tethering:8388608, /apex/com.android.ipsec:8388608, /apex/com.android.permission:8388608]
+01-01 02:51:31.978 I/PackageParser2(  494): Parse times for '/system/apex/com.google.android.adbd.apex': parse=163ms, update_cache=0 ms
+01-01 02:51:34.249 D/PackageManager(  494): No files in app dir /apex/com.android.adbd/priv-app
+01-01 02:51:34.249 D/PackageManager(  494): No files in app dir /apex/com.android.adbd/app
+01-01 02:51:35.944 W//system/bin/init(    1): type=1107 audit(0.0:6): uid=0 auid=4294967295 ses=4294967295 subj=u:r:init:s0 msg='avc: denied { set } for property=vendor.wlan.firmware.version pid=336 uid=1010 gid=1010 scontext=u:r:hal_wifi_default:s0 tcontext=u:object_r:vendor_default_prop:s0 tclass=property_service permissive=0' b/131598173
+01-01 02:51:35.956 W//system/bin/init(    1): type=1107 audit(0.0:7): uid=0 auid=4294967295 ses=4294967295 subj=u:r:init:s0 msg='avc: denied { set } for property=vendor.wlan.driver.version pid=336 uid=1010 gid=1010 scontext=u:r:hal_wifi_default:s0 tcontext=u:object_r:vendor_default_prop:s0 tclass=property_service permissive=0' b/131598173
+01-01 02:51:36.118 I/adbd    (  397): jdwp connection from 687
+01-01 02:51:36.126 D/MediaCodecList(  432): Allowing all OMX codecs
+01-01 02:51:36.129 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.129 I/OMXMaster(  438): makeComponentInstance(OMX.google.aac.decoder) in android.hardwar process
+01-01 02:51:36.142 I/adbd    (  397): jdwp connection from 707
+01-01 02:51:36.142 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.143 I/OMXMaster(  438): makeComponentInstance(OMX.google.amrnb.decoder) in android.hardwar process
+01-01 02:51:36.147 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.147 I/OMXMaster(  438): makeComponentInstance(OMX.google.amrwb.decoder) in android.hardwar process
+01-01 02:51:36.149 I/adbd    (  397): jdwp connection from 729
+01-01 02:51:36.153 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.153 I/OMXMaster(  438): makeComponentInstance(OMX.google.flac.decoder) in android.hardwar process
+01-01 02:51:36.165 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.165 I/OMXMaster(  438): makeComponentInstance(OMX.google.g711.alaw.decoder) in android.hardwar process
+01-01 02:51:36.166 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.166 I/OMXMaster(  438): makeComponentInstance(OMX.google.g711.mlaw.decoder) in android.hardwar process
+01-01 02:51:36.169 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.169 I/OMXMaster(  438): makeComponentInstance(OMX.google.gsm.decoder) in android.hardwar process
+01-01 02:51:36.173 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.173 I/OMXMaster(  438): makeComponentInstance(OMX.google.mp3.decoder) in android.hardwar process
+01-01 02:51:36.175 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.175 I/OMXMaster(  438): makeComponentInstance(OMX.google.opus.decoder) in android.hardwar process
+01-01 02:51:36.177 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.177 I/OMXMaster(  438): makeComponentInstance(OMX.google.raw.decoder) in android.hardwar process
+01-01 02:51:36.181 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.182 I/OMXMaster(  438): makeComponentInstance(OMX.google.vorbis.decoder) in android.hardwar process
+01-01 02:51:36.185 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.186 I/OMXMaster(  438): makeComponentInstance(OMX.google.aac.encoder) in android.hardwar process
+01-01 02:51:36.190 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.190 I/OMXMaster(  438): makeComponentInstance(OMX.google.amrnb.encoder) in android.hardwar process
+01-01 02:51:36.193 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.194 I/OMXMaster(  438): makeComponentInstance(OMX.google.amrwb.encoder) in android.hardwar process
+01-01 02:51:36.196 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.196 I/OMXMaster(  438): makeComponentInstance(OMX.google.flac.encoder) in android.hardwar process
+01-01 02:51:36.197 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.198 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:51:36.198 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:51:36.198 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:51:36.199 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:android.goldfish.h264.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.199 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.199 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:51:36.202 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.202 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.decoder) in android.hardwar process
+01-01 02:51:36.202 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.h264.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.202 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.202 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.h264.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.205 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.206 I/OMXMaster(  438): makeComponentInstance(OMX.google.h263.decoder) in android.hardwar process
+01-01 02:51:36.206 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.h263.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.206 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.206 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.h263.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.210 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.210 I/OMXMaster(  438): makeComponentInstance(OMX.google.hevc.decoder) in android.hardwar process
+01-01 02:51:36.211 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.hevc.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.211 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.211 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.hevc.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.213 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.217 I/OMXMaster(  438): makeComponentInstance(OMX.google.mpeg4.decoder) in android.hardwar process
+01-01 02:51:36.218 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.mpeg4.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.218 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.218 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.mpeg4.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.225 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.225 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.vp8.decoder) in android.hardwar process
+01-01 02:51:36.225 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.vp8.decoder'
+01-01 02:51:36.225 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'vpxdec'
+01-01 02:51:36.226 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:android.goldfish.vp8.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.226 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.226 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.vp8.decoder] component does not support metadata mode; using fallback
+01-01 02:51:36.228 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.228 I/OMXMaster(  438): makeComponentInstance(OMX.google.vp8.decoder) in android.hardwar process
+01-01 02:51:36.231 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.vp8.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.231 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.231 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.vp8.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.232 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.232 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.vp9.decoder) in android.hardwar process
+01-01 02:51:36.232 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.vp9.decoder'
+01-01 02:51:36.232 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'vpxdec'
+01-01 02:51:36.233 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:android.goldfish.vp9.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.233 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.233 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.vp9.decoder] component does not support metadata mode; using fallback
+01-01 02:51:36.235 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.235 I/OMXMaster(  438): makeComponentInstance(OMX.google.vp9.decoder) in android.hardwar process
+01-01 02:51:36.236 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.vp9.decoder, OMX.google.android.index.configureVideoTunnelMode) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.236 D/MediaCodecInfo(  432): detail feature-tunneled-playback wasn't present to remove
+01-01 02:51:36.236 E/OMXNodeInstance(  438): getExtensionIndex(0xed6010b0:google.vp9.decoder, OMX.google.android.index.enableAndroidNativeBuffers) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.237 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.237 I/OMXMaster(  438): makeComponentInstance(OMX.google.h264.encoder) in android.hardwar process
+01-01 02:51:36.238 W/OMXUtils(  432): do not know color format 0x7f000789 = 2130708361
+01-01 02:51:36.242 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.242 I/OMXMaster(  438): makeComponentInstance(OMX.google.h263.encoder) in android.hardwar process
+01-01 02:51:36.243 W/OMXUtils(  432): do not know color format 0x7f000789 = 2130708361
+01-01 02:51:36.243 E/OMXNodeInstance(  438): getConfig(0xed6010b0:google.h263.encoder, ConfigAndroidIntraRefresh(0x6f60000a)) ERROR: Undefined(0x80001001)
+01-01 02:51:36.243 E/OMXNodeInstance(  438): getParameter(0xed6010b0:google.h263.encoder, ParamVideoIntraRefresh(0x6000006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.243 D/MediaCodecInfo(  432): detail feature-frame-parsing wasn't present to remove
+01-01 02:51:36.261 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.261 I/OMXMaster(  438): makeComponentInstance(OMX.google.mpeg4.encoder) in android.hardwar process
+01-01 02:51:36.262 W/OMXUtils(  432): do not know color format 0x7f000789 = 2130708361
+01-01 02:51:36.262 E/OMXNodeInstance(  438): getConfig(0xed6010b0:google.mpeg4.encoder, ConfigAndroidIntraRefresh(0x6f60000a)) ERROR: Undefined(0x80001001)
+01-01 02:51:36.262 E/OMXNodeInstance(  438): getParameter(0xed6010b0:google.mpeg4.encoder, ParamVideoIntraRefresh(0x6000006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.262 D/MediaCodecInfo(  432): detail feature-frame-parsing wasn't present to remove
+01-01 02:51:36.262 I/OMXClient(  432): IOmx service obtained
+01-01 02:51:36.262 I/OMXMaster(  438): makeComponentInstance(OMX.google.vp8.encoder) in android.hardwar process
+01-01 02:51:36.263 W/OMXUtils(  432): do not know color format 0x7f000789 = 2130708361
+01-01 02:51:36.263 E/OMXNodeInstance(  438): getConfig(0xed6010b0:google.vp8.encoder, ConfigAndroidIntraRefresh(0x6f60000a)) ERROR: Undefined(0x80001001)
+01-01 02:51:36.263 E/OMXNodeInstance(  438): getParameter(0xed6010b0:google.vp8.encoder, ParamVideoIntraRefresh(0x6000006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:51:36.263 D/MediaCodecInfo(  432): detail feature-frame-parsing wasn't present to remove
+01-01 02:51:36.353 D/MediaCodecsXmlParser(  432): parsing /apex/com.android.media.swcodec/etc/media_codecs.xml...
+01-01 02:51:36.353 D/MediaCodecsXmlParser(  432): disabling c2.android.gsm.decoder
+01-01 02:51:36.353 D/MediaCodecsXmlParser(  432): disabling c2.android.mpeg2.decoder
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): Cannot find 
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): Cannot find 
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): parsing /vendor/etc/media_codecs.xml...
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): Ignoring unrecognized tag <MediaCodec> at line 85 of /vendor/etc/media_codecs.xml
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): Ignoring unrecognized tag <MediaCodec> at line 88 of /vendor/etc/media_codecs.xml
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): Ignoring unrecognized tag <MediaCodec> at line 91 of /vendor/etc/media_codecs.xml
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): parsing /vendor/etc/media_codecs_google_audio.xml...
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): parsing /vendor/etc/media_codecs_google_telephony.xml...
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): parsing /vendor/etc/media_codecs_google_video.xml...
+01-01 02:51:36.354 D/MediaCodecsXmlParser(  432): parsing /vendor/etc/media_codecs_performance.xml...
+01-01 02:51:36.379 I/adbd    (  397): jdwp connection from 851
+01-01 02:51:36.389 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.391 I/adbd    (  397): jdwp connection from 845
+01-01 02:51:36.397 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.399 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:36.409 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.409 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:36.409 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.409 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.409 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:36.409 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.409 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.409 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.409 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.409 D/CCodecConfig(  494): }
+01-01 02:51:36.409 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.409 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:36.409 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:36.409 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:36.409 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:36.409 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:36.410 D/CCodecConfig(  494): c2 config diff is   c2::u32 raw.channel-count.value = 2
+01-01 02:51:36.410 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t channel-count = 2
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:36.410 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.410 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t channel-count = 2
+01-01 02:51:36.410 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.410 D/CCodec  (  494):   int32_t channel-mask = 3
+01-01 02:51:36.410 D/CCodec  (  494): }
+01-01 02:51:36.411 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+01-01 02:51:36.412 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created output block pool with allocatorID 16 => poolID 17 - OK
+01-01 02:51:36.412 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Configured output block pool ids 17 => OK
+01-01 02:51:36.661 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121ced000-0x121cedfff], got write-back
+01-01 02:51:36.667 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121c2b000-0x121c2bfff], got write-back
+01-01 02:51:36.673 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121ced000-0x121cedfff], got write-back
+01-01 02:51:36.680 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121c2b000-0x121c2bfff], got write-back
+01-01 02:51:36.691 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121ced000-0x121cedfff], got write-back
+01-01 02:51:36.476 I/AndroidRuntime(  845): VM exiting with result code 0, cleanup skipped.
+01-01 02:51:36.697 W/x86/PAT (    0): NDK MediaCodec_:713 map pfn RAM range req write-combining for [mem 0x121c2b000-0x121c2bfff], got write-back
+01-01 02:51:36.478 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:36.478 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:36.478 I/AndroidRuntime(  851): VM exiting with result code 0, cleanup skipped.
+01-01 02:51:36.495 D/CCodec  (  707): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.495 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.496 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.496 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:36.498 I/CCodec  (  707): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.498 D/CCodecConfig(  707): read media type: audio/vorbis
+01-01 02:51:36.499 I/CCodecConfig(  707): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.499 D/CCodecConfig(  707): c2 config diff is Dict {
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 input.delay.value = 0
+01-01 02:51:36.499 D/CCodecConfig(  707):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.499 D/CCodecConfig(  707):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.499 D/CCodecConfig(  707): }
+01-01 02:51:36.499 D/CCodec  (  707): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.499 D/CCodecConfig(  707): no c2 equivalents for durationUs
+01-01 02:51:36.499 D/CCodecConfig(  707): no c2 equivalents for track-id
+01-01 02:51:36.499 D/CCodecConfig(  707): no c2 equivalents for csd-1
+01-01 02:51:36.499 D/CCodecConfig(  707): no c2 equivalents for channel-mask
+01-01 02:51:36.499 D/CCodecConfig(  707): no c2 equivalents for flags
+01-01 02:51:36.499 D/CCodecConfig(  707): c2 config diff is   c2::u32 raw.channel-count.value = 2
+01-01 02:51:36.499 D/CCodecConfig(  707):   c2::u32 raw.sample-rate.value = 44100
+01-01 02:51:36.499 D/CCodec  (  707): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t max-input-size = 32768
+01-01 02:51:36.499 D/CCodec  (  707):   string mime = "audio/vorbis"
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t sample-rate = 44100
+01-01 02:51:36.499 D/CCodec  (  707): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:36.499 D/CCodec  (  707):   string mime = "audio/raw"
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t sample-rate = 44100
+01-01 02:51:36.499 D/CCodec  (  707):   int32_t channel-mask = 3
+01-01 02:51:36.499 D/CCodec  (  707): }
+01-01 02:51:36.501 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.501 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:36.501 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.501 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.501 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:36.501 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.501 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.501 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.501 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.501 D/CCodecConfig(  494): }
+01-01 02:51:36.501 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.501 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:36.501 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:36.501 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:36.501 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:36.501 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:36.502 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#575] Created input block pool with allocatorID 16 => poolID 17 - OK (0)
+01-01 02:51:36.502 I/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#575] Created output block pool with allocatorID 16 => poolID 18 - OK
+01-01 02:51:36.502 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#575] Configured output block pool ids 18 => OK
+01-01 02:51:36.503 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:36.503 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.503 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.503 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.503 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:36.503 D/CCodec  (  494): }
+01-01 02:51:36.503 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#840] Created input block pool with allocatorID 16 => poolID 18 - OK (0)
+01-01 02:51:36.504 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#840] Created output block pool with allocatorID 16 => poolID 19 - OK
+01-01 02:51:36.504 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#840] Configured output block pool ids 19 => OK
+01-01 02:51:36.518 I/adbd    (  397): jdwp connection from 931
+01-01 02:51:36.616 I/adbd    (  397): jdwp connection from 957
+01-01 02:51:36.774 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.792 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12179f000-0x12179ffff], got write-back
+01-01 02:51:36.798 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.802 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x1217df000-0x1217dffff], got write-back
+01-01 02:51:36.808 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:36.815 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x1217df000-0x1217dffff], got write-back
+01-01 02:51:36.821 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:36.832 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x1217df000-0x1217dffff], got write-back
+01-01 02:51:36.838 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x121ec3000-0x121ec3fff], got write-back
+01-01 02:51:36.838 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:36.841 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x123464000-0x123464fff], got write-back
+01-01 02:51:36.848 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x1217df000-0x1217dffff], got write-back
+01-01 02:51:36.854 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:36.862 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x123bac000-0x123bacfff], got write-back
+01-01 02:51:36.867 W/x86/PAT (    0): NDK MediaCodec_:923 map pfn RAM range req write-combining for [mem 0x1217df000-0x1217dffff], got write-back
+01-01 02:51:36.869 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.879 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.889 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.895 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12179f000-0x12179ffff], got write-back
+01-01 02:51:36.902 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.908 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12179f000-0x12179ffff], got write-back
+01-01 02:51:36.688 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#840] MediaCodec discarded an unknown buffer
+01-01 02:51:36.688 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#840] MediaCodec discarded an unknown buffer
+01-01 02:51:36.915 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.926 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.934 W/x86/PAT (    0): NDK MediaCodec_:918 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.714 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#575] MediaCodec discarded an unknown buffer
+01-01 02:51:36.719 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.719 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.719 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:36.720 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.720 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:36.720 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.720 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.720 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:36.720 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.720 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.720 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.720 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.720 D/CCodecConfig(  494): }
+01-01 02:51:36.721 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.721 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:36.721 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:36.721 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:36.721 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:36.721 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:36.721 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:36.721 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.721 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.721 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.721 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:36.721 D/CCodec  (  494): }
+01-01 02:51:36.722 D/CCodec  (  707): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.722 I/CCodec  (  707): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.722 D/CCodecConfig(  707): read media type: audio/vorbis
+01-01 02:51:36.723 I/CCodecConfig(  707): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.723 D/CCodecConfig(  707): c2 config diff is Dict {
+01-01 02:51:36.723 D/CCodecConfig(  707):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.723 D/CCodecConfig(  707):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.723 D/CCodecConfig(  707):   c2::u32 input.delay.value = 0
+01-01 02:51:36.723 D/CCodecConfig(  707):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.723 D/CCodecConfig(  707):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.723 D/CCodecConfig(  707):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.723 D/CCodecConfig(  707):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.723 D/CCodecConfig(  707): }
+01-01 02:51:36.723 D/CCodec  (  707): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.723 D/CCodecConfig(  707): no c2 equivalents for durationUs
+01-01 02:51:36.723 D/CCodecConfig(  707): no c2 equivalents for track-id
+01-01 02:51:36.723 D/CCodecConfig(  707): no c2 equivalents for csd-1
+01-01 02:51:36.723 D/CCodecConfig(  707): no c2 equivalents for channel-mask
+01-01 02:51:36.723 D/CCodecConfig(  707): no c2 equivalents for flags
+01-01 02:51:36.724 D/CCodecConfig(  707): c2 config diff is   c2::u32 raw.channel-count.value = 2
+01-01 02:51:36.724 D/CCodecConfig(  707):   c2::u32 raw.sample-rate.value = 44100
+01-01 02:51:36.724 D/CCodec  (  707): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t max-input-size = 32768
+01-01 02:51:36.724 D/CCodec  (  707):   string mime = "audio/vorbis"
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t sample-rate = 44100
+01-01 02:51:36.724 D/CCodec  (  707): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:36.724 D/CCodec  (  707):   string mime = "audio/raw"
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t sample-rate = 44100
+01-01 02:51:36.724 D/CCodec  (  707):   int32_t channel-mask = 3
+01-01 02:51:36.724 D/CCodec  (  707): }
+01-01 02:51:36.729 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#974] Created input block pool with allocatorID 16 => poolID 19 - OK (0)
+01-01 02:51:36.729 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#974] Created output block pool with allocatorID 16 => poolID 20 - OK
+01-01 02:51:36.729 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#974] Configured output block pool ids 20 => OK
+01-01 02:51:36.744 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Created input block pool with allocatorID 16 => poolID 18 - OK (0)
+01-01 02:51:36.744 I/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Created output block pool with allocatorID 16 => poolID 21 - OK
+01-01 02:51:36.744 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Configured output block pool ids 21 => OK
+01-01 02:51:36.849 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#974] MediaCodec discarded an unknown buffer
+01-01 02:51:36.988 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:36.994 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x120799000-0x120799fff], got write-back
+01-01 02:51:37.000 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.007 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.013 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:37.019 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x120799000-0x120799fff], got write-back
+01-01 02:51:37.026 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.033 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:37.036 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.051 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x12034e000-0x12034efff], got write-back
+01-01 02:51:37.055 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.061 W/x86/PAT (    0): NDK MediaCodec_:985 map pfn RAM range req write-combining for [mem 0x120799000-0x120799fff], got write-back
+01-01 02:51:37.067 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:37.074 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x122144000-0x122144fff], got write-back
+01-01 02:51:36.849 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#974] MediaCodec discarded an unknown buffer
+01-01 02:51:37.080 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.088 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.094 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:37.105 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.111 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:37.118 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.124 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:37.133 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:36.914 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:36.927 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:36.927 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:37.153 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.159 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:37.166 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x121eeb000-0x121eebfff], got write-back
+01-01 02:51:37.173 W/x86/PAT (    0): NDK MediaCodec_:993 map pfn RAM range req write-combining for [mem 0x1221bf000-0x1221bffff], got write-back
+01-01 02:51:36.955 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:36.955 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:36.955 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:36.955 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:36.955 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:36.955 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:36.955 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:36.955 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:36.955 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:36.955 D/CCodecConfig(  494): }
+01-01 02:51:36.955 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:36.955 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:36.955 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:36.955 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:36.955 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:36.955 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:36.955 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:36.955 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.955 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:36.955 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:36.955 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:36.955 D/CCodec  (  494): }
+01-01 02:51:36.957 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#179] Created input block pool with allocatorID 16 => poolID 20 - OK (0)
+01-01 02:51:36.957 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#179] Created output block pool with allocatorID 16 => poolID 22 - OK
+01-01 02:51:36.957 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#179] Configured output block pool ids 22 => OK
+01-01 02:51:36.970 I/adbd    (  397): jdwp connection from 1005
+01-01 02:51:37.218 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121bc5000-0x121bc5fff], got write-back
+01-01 02:51:37.223 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121ba1000-0x121ba1fff], got write-back
+01-01 02:51:37.229 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121bc5000-0x121bc5fff], got write-back
+01-01 02:51:36.997 D/CCodec  (  707): allocate(c2.android.vorbis.decoder)
+01-01 02:51:37.021 I/CCodec  (  707): Created component [c2.android.vorbis.decoder]
+01-01 02:51:37.021 D/CCodecConfig(  707): read media type: audio/vorbis
+01-01 02:51:37.022 I/CCodecConfig(  707): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:37.022 D/CCodecConfig(  707): c2 config diff is Dict {
+01-01 02:51:37.022 D/CCodecConfig(  707):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:37.022 D/CCodecConfig(  707):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:37.022 D/CCodecConfig(  707):   c2::u32 input.delay.value = 0
+01-01 02:51:37.022 D/CCodecConfig(  707):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:37.022 D/CCodecConfig(  707):   string output.media-type.value = "audio/raw"
+01-01 02:51:37.022 D/CCodecConfig(  707):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:37.022 D/CCodecConfig(  707):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:37.022 D/CCodecConfig(  707): }
+01-01 02:51:37.022 D/CCodec  (  707): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:37.022 D/CCodecConfig(  707): no c2 equivalents for durationUs
+01-01 02:51:37.022 D/CCodecConfig(  707): no c2 equivalents for track-id
+01-01 02:51:37.022 D/CCodecConfig(  707): no c2 equivalents for csd-1
+01-01 02:51:37.022 D/CCodecConfig(  707): no c2 equivalents for channel-mask
+01-01 02:51:37.022 D/CCodecConfig(  707): no c2 equivalents for flags
+01-01 02:51:37.023 D/CCodecConfig(  707): c2 config diff is   c2::u32 raw.channel-count.value = 2
+01-01 02:51:37.023 D/CCodec  (  707): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t max-input-size = 32768
+01-01 02:51:37.023 D/CCodec  (  707):   string mime = "audio/vorbis"
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t sample-rate = 48000
+01-01 02:51:37.023 D/CCodec  (  707): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t channel-count = 2
+01-01 02:51:37.023 D/CCodec  (  707):   string mime = "audio/raw"
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t sample-rate = 48000
+01-01 02:51:37.023 D/CCodec  (  707):   int32_t channel-mask = 3
+01-01 02:51:37.023 D/CCodec  (  707): }
+01-01 02:51:37.023 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Created input block pool with allocatorID 16 => poolID 19 - OK (0)
+01-01 02:51:37.023 I/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Created output block pool with allocatorID 16 => poolID 23 - OK
+01-01 02:51:37.023 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] Configured output block pool ids 23 => OK
+01-01 02:51:37.250 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121ba1000-0x121ba1fff], got write-back
+01-01 02:51:37.256 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121ced000-0x121cedfff], got write-back
+01-01 02:51:37.260 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121c6e000-0x121c6efff], got write-back
+01-01 02:51:37.039 I/adbd    (  397): jdwp connection from 1031
+01-01 02:51:37.041 I/adbd    (  397): jdwp connection from 1038
+01-01 02:51:37.277 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121bc5000-0x121bc5fff], got write-back
+01-01 02:51:37.284 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121ba1000-0x121ba1fff], got write-back
+01-01 02:51:37.287 W/x86/PAT (    0): NDK MediaCodec_:1001 map pfn RAM range req write-combining for [mem 0x121bc5000-0x121bc5fff], got write-back
+01-01 02:51:37.291 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.066 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#179] MediaCodec discarded an unknown buffer
+01-01 02:51:37.303 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.310 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.066 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#179] MediaCodec discarded an unknown buffer
+01-01 02:51:37.330 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x122144000-0x122144fff], got write-back
+01-01 02:51:37.333 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.120 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] MediaCodec discarded an unknown buffer
+01-01 02:51:37.120 D/CCodecBufferChannel(  707): [c2.android.vorbis.decoder#408] MediaCodec discarded an unknown buffer
+01-01 02:51:37.146 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:37.146 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:37.147 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:37.148 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:37.148 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:37.148 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:37.148 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:37.148 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:37.148 D/CCodecConfig(  494): }
+01-01 02:51:37.149 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:37.149 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:37.150 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:37.150 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:37.150 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.150 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t sample-rate = 48000
+01-01 02:51:37.150 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:37.150 D/CCodec  (  494): }
+01-01 02:51:37.157 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created input block pool with allocatorID 16 => poolID 21 - OK (0)
+01-01 02:51:37.158 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Created output block pool with allocatorID 16 => poolID 24 - OK
+01-01 02:51:37.158 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] Configured output block pool ids 24 => OK
+01-01 02:51:37.166 I/adbd    (  397): jdwp connection from 1093
+01-01 02:51:37.338 W/x86/PAT (    0): NDK MediaCodec_:1020 map pfn RAM range req write-combining for [mem 0x123b66000-0x123b66fff], got write-back
+01-01 02:51:37.411 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.417 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.424 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.434 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.441 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.448 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.455 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.462 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.471 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.477 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.483 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.509 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.532 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x1200a5000-0x1200a5fff], got write-back
+01-01 02:51:37.320 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:37.540 W/x86/PAT (    0): NDK MediaCodec_:1087 map pfn RAM range req write-combining for [mem 0x120cc3000-0x120cc3fff], got write-back
+01-01 02:51:37.320 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#917] MediaCodec discarded an unknown buffer
+01-01 02:51:37.337 D/CCodec  (  494): allocate(c2.android.vorbis.decoder)
+01-01 02:51:37.338 I/CCodec  (  494): Created component [c2.android.vorbis.decoder]
+01-01 02:51:37.338 D/CCodecConfig(  494): read media type: audio/vorbis
+01-01 02:51:37.338 I/CCodecConfig(  494): query failed after returning 7 values (BAD_INDEX)
+01-01 02:51:37.339 D/CCodecConfig(  494): c2 config diff is Dict {
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 coded.bitrate.value = 64000
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 input.buffers.max-size.value = 32768
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 input.delay.value = 0
+01-01 02:51:37.339 D/CCodecConfig(  494):   string input.media-type.value = "audio/vorbis"
+01-01 02:51:37.339 D/CCodecConfig(  494):   string output.media-type.value = "audio/raw"
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 raw.channel-count.value = 1
+01-01 02:51:37.339 D/CCodecConfig(  494):   c2::u32 raw.sample-rate.value = 48000
+01-01 02:51:37.339 D/CCodecConfig(  494): }
+01-01 02:51:37.339 D/CCodec  (  494): [c2.android.vorbis.decoder] buffers are bound to CCodec for this session
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for durationUs
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for track-id
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for csd-1
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for channel-mask
+01-01 02:51:37.339 D/CCodecConfig(  494): no c2 equivalents for flags
+01-01 02:51:37.339 D/CCodecConfig(  494): c2 config diff is   c2::u32 raw.sample-rate.value = 44100
+01-01 02:51:37.339 D/CCodec  (  494): setup formats input: AMessage(what = 0x00000000) = {
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t max-input-size = 32768
+01-01 02:51:37.339 D/CCodec  (  494):   string mime = "audio/vorbis"
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t sample-rate = 44100
+01-01 02:51:37.339 D/CCodec  (  494): } and output: AMessage(what = 0x00000000) = {
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-count = 1
+01-01 02:51:37.339 D/CCodec  (  494):   string mime = "audio/raw"
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t sample-rate = 44100
+01-01 02:51:37.339 D/CCodec  (  494):   int32_t channel-mask = 1
+01-01 02:51:37.339 D/CCodec  (  494): }
+01-01 02:51:37.340 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Created input block pool with allocatorID 16 => poolID 22 - OK (0)
+01-01 02:51:37.340 I/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Created output block pool with allocatorID 16 => poolID 25 - OK
+01-01 02:51:37.340 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] Configured output block pool ids 25 => OK
+01-01 02:51:37.365 I/adbd    (  397): jdwp connection from 1136
+01-01 02:51:37.388 I/adbd    (  397): jdwp connection from 1163
+01-01 02:51:37.649 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.658 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.664 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120f81000-0x120f81fff], got write-back
+01-01 02:51:37.677 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.688 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.699 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.703 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.725 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.728 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.738 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.753 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.764 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120832000-0x120832fff], got write-back
+01-01 02:51:37.767 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120f81000-0x120f81fff], got write-back
+01-01 02:51:37.771 W/x86/PAT (    0): NDK MediaCodec_:1143 map pfn RAM range req write-combining for [mem 0x120800000-0x120800fff], got write-back
+01-01 02:51:37.551 D/CCodecBufferChannel(  494): [c2.android.vorbis.decoder#482] MediaCodec discarded an unknown buffer
+01-01 02:51:38.031 I/adbd    (  397): jdwp connection from 1290
+01-01 02:51:38.446 I/adbd    (  397): jdwp connection from 1334
+01-01 02:51:39.199 I/adbd    (  397): jdwp connection from 1375
+01-01 02:51:39.322 I/adbd    (  397): jdwp connection from 1403
+01-01 02:51:39.439 I/adbd    (  397): jdwp connection from 1431
+01-01 02:51:39.477 I/adbd    (  397): adbd_auth: received a new framework connection
+01-01 02:51:39.498 I/adbd    (  397): adbd_auth: received new framework fd 34 (current = -1)
+01-01 02:51:39.630 I/adbd    (  397): jdwp connection from 1454
+01-01 02:51:39.721 D/vold_prepare_subdirs( 1497): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_module_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.adbd
+01-01 02:51:39.766 I/adbd    (  397): jdwp connection from 1478
+01-01 02:51:40.545 I/adbd    (  397): jdwp connection from 1520
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:8): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:9): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:10): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:40.951 D/AndroidRuntime( 1550): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 02:51:40.953 I/AndroidRuntime( 1550): Using default boot image
+01-01 02:51:40.953 I/AndroidRuntime( 1550): Leaving lock profiling enabled
+01-01 02:51:40.948 W/app_process( 1550): type=1400 audit(0.0:11): avc: denied { read } for name="u:object_r:device_config_runtime_native_boot_prop:s0" dev="tmpfs" ino=8278 scontext=u:r:shell:s0 tcontext=u:object_r:device_config_runtime_native_boot_prop:s0 tclass=file permissive=0
+01-01 02:51:41.265 I/adbd    (  397): jdwp connection from 1565
+01-01 02:51:41.453 D/AndroidRuntime( 1550): Calling main entry com.android.commands.input.Input
+01-01 02:51:41.554 D/AndroidRuntime( 1550): Shutting down VM
+01-01 02:51:41.706 I/adbd    (  397): jdwp connection from 1602
+01-01 02:51:42.699 I/adbd    (  397): jdwp connection from 1649
+01-01 02:51:42.701 I/adbd    (  397): jdwp connection from 1657
+01-01 02:51:42.857 I/adbd    (  397): jdwp connection from 1668
+01-01 02:51:42.989 I/adbd    (  397): adbd restarting as root
+01-01 02:51:43.371 I/init    (    0): Service 'adbd' (pid 397) exited with status 1
+01-01 02:51:43.383 I/init    (    0): Sending signal 9 to service 'adbd' (pid 397) process group...
+01-01 02:51:43.438 I/init    (    0): starting service 'adbd'...
+01-01 02:51:43.441 I/init    (    0): Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+01-01 02:51:43.623 I/adbd    ( 1727): Setup mdns on port= 5555
+01-01 02:51:43.623 I/adbd    ( 1727): adbd listening on tcp:5555
+01-01 02:51:43.623 I/adbd    ( 1727): adbd listening on vsock:5555
+01-01 02:51:43.633 I/adbd    ( 1727): adbd mDNS service _adb._tcp registered: 1
+01-01 02:51:43.634 I/adbd    ( 1727): Waiting for persist.adb.tls_server.enable=1
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: write thread spawning
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: read thread spawning
+01-01 02:51:43.654 I/adbd    ( 1727): host-13: already offline
+01-01 02:51:43.654 I/adbd    ( 1727): authentication not required
+01-01 02:51:43.806 I/adbd    ( 1727): jdwp connection from 1759
+01-01 02:51:43.854 I/adbd    ( 1727): jdwp connection from 1780
+01-01 02:51:44.035 I/adbd    ( 1727): jdwp connection from 1730
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1668
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 931
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1136
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1657
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1290
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1005
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 494
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1478
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 729
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 957
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1649
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1031
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 687
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 1163
+01-01 02:51:44.274 I/adbd    ( 1727): jdwp connection from 707
+01-01 02:51:44.310 I/adbd    ( 1727): jdwp connection from 1602
+01-01 02:51:44.326 I/adbd    ( 1727): jdwp connection from 1864
+01-01 02:51:44.327 I/adbd    ( 1727): jdwp connection from 1871
+01-01 02:51:44.351 I/adbd    ( 1727): jdwp connection from 1892
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1093
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1520
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1403
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1431
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1454
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1565
+01-01 02:51:44.354 I/adbd    ( 1727): jdwp connection from 1375
+01-01 02:51:44.358 I/adbd    ( 1727): jdwp connection from 1334
+01-01 02:51:44.358 I/adbd    ( 1727): jdwp connection from 1038
+01-01 02:51:44.381 I/adbd    ( 1727): jdwp connection from 1942
+01-01 02:51:44.543 I/adbd    ( 1727): jdwp connection from 1991
+01-01 02:51:44.548 I/adbd    ( 1727): jdwp connection from 1970
+01-01 02:51:44.557 I/adbd    ( 1727): jdwp connection from 2009
+01-01 02:51:45.020 I/adbd    ( 1727): adbd_auth: received a new framework connection
+01-01 02:51:45.020 I/adbd    ( 1727): adbd_auth: received new framework fd 18 (current = -1)
+01-01 02:51:45.266 I/adbd    ( 1727): jdwp connection from 2107
+01-01 02:51:46.871 I/adbd    ( 1727): jdwp connection from 2385
+01-01 02:51:47.160 I/adbd    ( 1727): jdwp connection from 2439
+01-01 02:51:47.455 I/adbd    ( 1727): jdwp connection from 2502
+01-01 02:51:47.560 I/adbd    ( 1727): jdwp connection from 2528
+01-01 02:51:48.033 I/adbd    ( 1727): jdwp connection from 2566
+01-01 02:51:49.345 I/adbd    ( 1727): jdwp connection from 2709
+01-01 02:51:49.754 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:49.758 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:49.814 I/PackageDexOptimizer(  494): Running dexopt (dexoptNeeded=1) on: /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk pkg=app.halostudio isa=x86_64 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir=/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/oat classLoaderContext=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]}
+01-01 02:51:49.815 V/installd(  422): DexInv: --- BEGIN '/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk' ---
+01-01 02:51:49.852 I/adbd    ( 1727): jdwp connection from 2749
+01-01 02:51:50.096 I/adbd    ( 1727): jdwp connection from 2807
+01-01 02:51:50.184 I/dex2oat32( 2747): /apex/com.android.art/bin/dex2oat32 --input-vdex-fd=-1 --output-vdex-fd=9 --updatable-bcp-packages-file=/system/etc/updatable-bcp-packages.txt --resolve-startup-const-strings=true --max-image-block-size=524288 --compiler-filter=speed-profile --classpath-dir=/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ== --class-loader-context=PCL[]{PCL[/system_ext/framework/androidx.window.sidecar.jar]} --generate-mini-debug-info --compact-dex-level=none --compilation-reason=install
+01-01 02:51:50.461 I/adbd    ( 1727): jdwp connection from 2862
+01-01 02:51:51.808 W/Binder:2749_2( 2749): type=1400 audit(0.0:12): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:51.808 W/Binder:2749_2( 2749): type=1400 audit(0.0:13): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:53.766 I/adbd    ( 1727): jdwp connection from 3092
+01-01 02:51:53.444 W/Binder:2749_4( 2749): type=1400 audit(0.0:14): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:53.444 W/Binder:2749_4( 2749): type=1400 audit(0.0:15): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:54.165 I/adbd    ( 1727): jdwp connection from 3130
+01-01 02:51:54.995 I/adbd    ( 1727): jdwp connection from 3190
+01-01 02:51:55.235 I/adbd    ( 1727): jdwp connection from 3226
+01-01 02:51:55.603 I/adbd    ( 1727): jdwp connection from 3273
+01-01 02:51:55.528 W/Binder:350_3(  350): type=1400 audit(0.0:16): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:51:55.661 I/adbd    ( 1727): jdwp connection from 3309
+01-01 02:51:56.136 W/Binder:2749_4( 2749): type=1400 audit(0.0:17): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.990 I/adbd    ( 1727): jdwp connection from 3538
+01-01 02:51:56.136 W/Binder:2749_4( 2749): type=1400 audit(0.0:18): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.592 W/Binder:2749_3( 2749): type=1400 audit(0.0:19): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:56.592 W/Binder:2749_3( 2749): type=1400 audit(0.0:20): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.672 I/adbd    ( 1727): jdwp connection from 3640
+01-01 02:51:57.476 W/Binder:350_3(  350): type=1400 audit(0.0:21): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:51:57.771 I/adbd    ( 1727): jdwp connection from 3664
+01-01 02:51:57.867 I/adbd    ( 1727): jdwp connection from 3690
+01-01 02:51:57.898 I/adbd    ( 1727): jdwp connection from 3711
+01-01 02:51:57.977 I/adbd    ( 1727): jdwp connection from 3732
+01-01 02:51:57.524 W/IntentService[D( 2749): type=1400 audit(0.0:22): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.048 I/adbd    ( 1727): jdwp connection from 3759
+01-01 02:51:57.524 W/IntentService[D( 2749): type=1400 audit(0.0:23): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.892 W/Binder:2749_5( 2749): type=1400 audit(0.0:24): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:57.892 W/Binder:2749_5( 2749): type=1400 audit(0.0:25): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.680 W/Binder:2749_4( 2749): type=1400 audit(0.0:26): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:58.684 W/Binder:2749_4( 2749): type=1400 audit(0.0:27): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:51:59.193 V/installd(  422): DexInv: --- END '/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk' (success) ---
+01-01 02:51:59.193 V/BackupManagerService(  494): [UserID:0] restoreAtInstall pkg=app.halostudio token=1 restoreSet=0
+01-01 02:51:59.324 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:59.324 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: op android:read_external_storage
+01-01 02:51:59.573 I/MediaProvider( 1970): Invalidating LocalCallingIdentity cache for package app.halostudio. Reason: package android.intent.action.PACKAGE_ADDED
+01-01 02:51:59.576 I/GsaVoiceInteractionSrv( 1649): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) }
+01-01 02:51:59.579 D/AvrcpMediaPlayerList(  687): Name of package changed: app.halostudio
+01-01 02:51:59.667 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.MainActivity} from uid 0
+01-01 02:51:59.820 I/ActivityManager(  494): Start proc 3863:app.halostudio/u0a167 for pre-top-activity {app.halostudio/app.halostudio.MainActivity}
+01-01 02:51:59.891 W/app.halostudio( 3863): Unexpected CPU variant for X86 using defaults: x86_64
+01-01 02:51:59.944 W/Binder:350_3(  350): type=1400 audit(0.0:28): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:00.096 I/adbd    ( 1727): jdwp connection from 3863
+01-01 02:52:00.470 V/WindowManager(  494): Orientation start waiting for draw, mDrawState=DRAW_PENDING in Window{607ab64 u0 Splash Screen app.halostudio}, surfaceController Surface(name=Splash Screen app.halostudio)/@0x8c0820
+01-01 02:52:00.548 I/app.halostudio( 3863): The ClassLoaderContext is a special shared library.
+01-01 02:52:01.247 I/CameraService(  417): CameraService::connect call (PID -1 "app.halostudio", camera ID 1) for HAL version default and Camera API version 2
+01-01 02:52:01.248 I/Camera2ClientBase(  417): Camera 1: Opened. Client: app.halostudio (PID 3863, UID 10167)
+01-01 02:52:01.300 E/SELinux (  162): avc:  denied  { find } for interface=android.hardware.thermal::IThermal sid=u:r:hal_camera_default:s0 pid=303 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:hal_thermal_hwservice:s0 tclass=hwservice_manager permissive=0
+01-01 02:52:01.650 W/linker  ( 3863): Warning: "/data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/lib/arm64/libc++_shared.so" unused DT entry: unknown processor-specific (type 0x70000001 arg 0x0) (ignoring)
+01-01 02:52:01.016 W/Binder:2749_6( 2749): type=1400 audit(0.0:29): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:03.555 I/adbd    ( 1727): jdwp connection from 3960
+01-01 02:52:01.016 W/Binder:2749_6( 2749): type=1400 audit(0.0:30): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:01.248 W/HwBinder:303_1(  303): type=1400 audit(0.0:31): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:04.314 I/ChromeSync( 1375): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+01-01 02:52:04.314 I/FontsPackageChangeOp( 1375): Package app.halostudio has no metadata
+01-01 02:52:04.335 I/ChromeSync( 1375): [Persistence,AffiliationManager] One of affiliation or grouping data for android://eK9V3rydD6NAlLykNq1NrxjwxCn7wuJG1zWJ9Wj8gwqgqfdC2moDYYrEJb0-ocahjqCxqoL9dt1LPXOobCOBCA==@app.halostudio/ was not found. Marking affiliation data as stale...
+01-01 02:52:04.393 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:04.393 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:04.450 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|7|null|10167
+01-01 02:52:04.451 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|7|null|10167
+01-01 02:52:04.536 W/GCM     ( 1136): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-01 02:52:04.536 W/GCM     ( 1136): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentOperationService (has extras) }
+01-01 02:52:05.348 I/DecoderSelector( 3863): hevc decoder not whitelisted: OMX.google.hevc.decoder
+01-01 02:52:05.348 I/VideoRenderer( 3863): decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-01 02:52:04.992 W/Binder:2749_6( 2749): type=1400 audit(0.0:32): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:04.992 W/Binder:2749_6( 2749): type=1400 audit(0.0:33): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:07.046 D/ProfileInstaller( 3863): Installing profile for app.halostudio
+01-01 02:52:07.660 W/Binder:2749_6( 2749): type=1400 audit(0.0:34): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:07.664 W/Binder:2749_6( 2749): type=1400 audit(0.0:35): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:08.873 W/system_server(  494): Failed to determine oat file name for dex location /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk: Dalvik cache directory does not exist
+01-01 02:52:09.047 D/ArtManagerInternalImpl(  494): /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-01 02:52:09.160 I/ActivityTaskManager(  494): Displayed app.halostudio/.MainActivity: +4s519ms
+01-01 02:52:11.742 I/adbd    ( 1727): jdwp connection from 4127
+01-01 02:52:14.596 I/adbd    ( 1727): jdwp connection from 4172
+01-01 02:52:15.908 I/adbd    ( 1727): jdwp connection from 4265
+01-01 02:52:16.173 I/adbd    ( 1727): jdwp connection from 4310
+01-01 02:52:16.702 I/adbd    ( 1727): jdwp connection from 4349
+01-01 02:52:17.396 I/adbd    ( 1727): jdwp connection from 4400
+01-01 02:52:18.566 I/adbd    ( 1727): jdwp connection from 4491
+01-01 02:52:18.642 I/adbd    ( 1727): jdwp connection from 4550
+01-01 02:52:18.655 D/AndroidRuntime( 4482): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:18.657 I/AndroidRuntime( 4482): Using default boot image
+01-01 02:52:18.657 I/AndroidRuntime( 4482): Leaving lock profiling enabled
+01-01 02:52:19.147 I/adbd    ( 1727): jdwp connection from 4588
+01-01 02:52:19.229 I/adbd    ( 1727): jdwp connection from 4620
+01-01 02:52:19.250 D/AndroidRuntime( 4482): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:19.381 I/adbd    ( 1727): jdwp connection from 4645
+01-01 02:52:19.443 I/adbd    ( 1727): jdwp connection from 4667
+01-01 02:52:20.350 I/adbd    ( 1727): jdwp connection from 4705
+01-01 02:52:20.389 D/AndroidRuntime( 4482): Shutting down VM
+01-01 02:52:20.909 I/adbd    ( 1727): jdwp connection from 4740
+01-01 02:52:21.068 I/ActivityManager(  494): Force stopping app.halostudio appid=10167 user=0: from pid 4764
+01-01 02:52:21.069 I/ActivityManager(  494): Killing 3863:app.halostudio/u0a167 (adj 0): stop app.halostudio due to from pid 4764
+01-01 02:52:21.071 W/ActivityTaskManager(  494): Force removing ActivityRecord{981201e u0 app.halostudio/.MainActivity t9 f}}: app died, no saved state
+01-01 02:52:21.100 W/HwBinder:303_1(  303): type=1400 audit(0.0:36): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:21.629 I/adbd    ( 1727): jdwp connection from 4779
+01-01 02:52:21.760 I/Camera2ClientBase(  417): Closed Camera 1. Client was: app.halostudio (PID 3863, UID 10167)
+01-01 02:52:22.017 I/adbd    ( 1727): jdwp connection from 4818
+01-01 02:52:22.203 I/ActivityTaskManager(  494): START u0 {flg=0x10000000 cmp=app.halostudio/.MainActivity} from uid 0
+01-01 02:52:22.292 W/app.halostudio( 4880): Unexpected CPU variant for X86 using defaults: x86_64
+01-01 02:52:22.298 I/ActivityManager(  494): Start proc 4880:app.halostudio/u0a167 for pre-top-activity {app.halostudio/app.halostudio.MainActivity}
+01-01 02:52:22.435 I/adbd    ( 1727): jdwp connection from 4880
+01-01 02:52:22.458 I/app.halostudio( 4880): The ClassLoaderContext is a special shared library.
+01-01 02:52:22.698 I/CameraService(  417): CameraService::connect call (PID -1 "app.halostudio", camera ID 1) for HAL version default and Camera API version 2
+01-01 02:52:22.700 I/Camera2ClientBase(  417): Camera 1: Opened. Client: app.halostudio (PID 4880, UID 10167)
+01-01 02:52:22.728 E/SELinux (  162): avc:  denied  { find } for interface=android.hardware.thermal::IThermal sid=u:r:hal_camera_default:s0 pid=303 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:hal_thermal_hwservice:s0 tclass=hwservice_manager permissive=0
+01-01 02:52:22.696 W/HwBinder:303_3(  303): type=1400 audit(0.0:37): avc: denied { read } for name="u:object_r:default_prop:s0" dev="tmpfs" ino=8270 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file permissive=0
+01-01 02:52:23.810 I/adbd    ( 1727): jdwp connection from 4990
+01-01 02:52:25.409 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:25.409 D/NotificationService(  494): 0|app.halostudio|7|null|10167: granting content://settings/system/notification_sound
+01-01 02:52:25.420 D/InterruptionStateProvider(  707): No bubble up: not allowed to bubble: 0|app.halostudio|7|null|10167
+01-01 02:52:25.420 D/InterruptionStateProvider(  707): No heads up: unimportant notification: 0|app.halostudio|7|null|10167
+01-01 02:52:26.003 W/system_server(  494): Failed to determine oat file name for dex location /data/app/~~5ne6MzNK28fHafNqPSFKfw==/app.halostudio-NM2F3RFOHLuRhaHywKfuKQ==/base.apk: Dalvik cache directory does not exist
+01-01 02:52:26.003 D/ArtManagerInternalImpl(  494): /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-01 02:52:26.004 I/ActivityTaskManager(  494): Displayed app.halostudio/.MainActivity: +2s900ms
+01-01 02:52:26.422 I/adbd    ( 1727): jdwp connection from 5108
+01-01 02:52:26.482 I/adbd    ( 1727): jdwp connection from 5125
+01-01 02:52:28.054 I/iorapd  (  423): Perfetto TraceBuffer saved to file: /data/misc/iorapd/app.halostudio/10/app.halostudio.MainActivity/raw_traces/1798771947448340158.perfetto_trace.pb
+01-01 02:52:27.500 W/Binder:350_1(  350): type=1400 audit(0.0:38): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:28.414 D/ProfileInstaller( 4880): Skipping profile installation for app.halostudio
+01-01 02:52:29.079 I/adbd    ( 1727): jdwp connection from 5246
+01-01 02:52:29.140 W/Binder:350_1(  350): type=1400 audit(0.0:39): avc: denied { search } for name="322" dev="proc" ino=11342 scontext=u:r:surfaceflinger:s0 tcontext=u:r:hal_graphics_composer_default:s0 tclass=dir permissive=0
+01-01 02:52:29.740 W/Binder:2749_4( 2749): type=1400 audit(0.0:40): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:29.740 W/Binder:2749_4( 2749): type=1400 audit(0.0:41): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.524 W/IntentService[D( 2749): type=1400 audit(0.0:42): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.552 W/IntentService[D( 2749): type=1400 audit(0.0:43): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:30.918 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+01-01 02:52:30.930 W/BroadcastQueue(  494): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:app.halostudio flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+01-01 02:52:31.169 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.170 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.170 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.170 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.171 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997121
+01-01 02:52:31.172 E/OMXNodeInstance(  438): setConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f800006)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.172 E/ACodec  ( 4880): decoder can not set low-latency to 1 (err -1010)
+01-01 02:52:31.172 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] configureCodec returning error -1010
+01-01 02:52:31.172 E/ACodec  ( 4880): signalError(omxError 0x80001001, internalError -1010)
+01-01 02:52:31.172 E/MediaCodec( 4880): Codec reported err 0xfffffc0e, actionCode 0, while in state 3
+01-01 02:52:31.172 E/MediaCodec( 4880): configure failed with err 0xfffffc0e, resetting...
+01-01 02:52:31.203 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.206 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.206 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.206 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.248 I/MirrorReceiver( 4880): no low latency decoding: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-01 02:52:31.257 I/OMXClient( 4880): IOmx service obtained
+01-01 02:52:31.265 I/OMXMaster(  438): makeComponentInstance(OMX.android.goldfish.h264.decoder) in android.hardwar process
+01-01 02:52:31.265 I/GoldfishOMXPlugin(  438): makeComponentInstance 'OMX.android.goldfish.h264.decoder'
+01-01 02:52:31.265 I/GoldfishOMXPlugin(  438): Using goldfish codec for 'avcdec'
+01-01 02:52:31.293 I/MediaCodec( 4880): [OMX.android.goldfish.h264.decoder] setting surface generation to 4997122
+01-01 02:52:31.293 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:52:31.293 E/ACodec  ( 4880): [OMX.android.goldfish.h264.decoder] setPortMode on output to DynamicANWBuffer failed w/ err -1010
+01-01 02:52:31.293 E/OMXNodeInstance(  438): getParameter(0xed6010b0:android.goldfish.h264.decoder, ??(0x6f600011)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.294 W/OMXNodeInstance(  438): [0xed6010b0:android.goldfish.h264.decoder] component does not support metadata mode; using fallback
+01-01 02:52:31.294 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:52:31.295 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: UnsupportedIndex(0x8000101a)
+01-01 02:52:31.297 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:52:31.326 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.355 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.357 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.360 W/android.hardware.graphics.allocator@3.0-service(  317): gralloc_alloc: Requested OMX_COLOR_FormatYUV420Planar, given YCbCr_420_888, taking experimental path. usage=1000900
+01-01 02:52:31.464 D/GoldfishVideoDecoderOMXComponent(  438): Color Aspects preference: 1 
+01-01 02:52:31.465 E/OMXNodeInstance(  438): getConfig(0xed6010b0:android.goldfish.h264.decoder, ??(0x7f000003)) ERROR: UnsupportedSetting(0x80001019)
+01-01 02:52:31.116 W/Binder:2749_5( 2749): type=1400 audit(0.0:44): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:31.116 W/Binder:2749_5( 2749): type=1400 audit(0.0:45): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:52:34.074 I/adbd    ( 1727): jdwp connection from 5322
+01-01 02:52:34.950 I/adbd    ( 1727): jdwp connection from 5363
+01-01 02:52:35.425 I/adbd    ( 1727): jdwp connection from 5400
+01-01 02:52:35.733 I/adbd    ( 1727): jdwp connection from 5431
+01-01 02:52:37.599 I/adbd    ( 1727): jdwp connection from 5490
+01-01 02:52:44.731 I/adbd    ( 1727): jdwp connection from 5570
+01-01 02:52:45.603 I/adbd    ( 1727): jdwp connection from 5657
+01-01 02:52:46.223 D/AndroidRuntime( 5689): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:46.225 I/AndroidRuntime( 5689): Using default boot image
+01-01 02:52:46.225 I/AndroidRuntime( 5689): Leaving lock profiling enabled
+01-01 02:52:47.153 D/AndroidRuntime( 5689): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:48.639 D/AndroidRuntime( 5689): Shutting down VM
+01-01 02:52:55.397 D/AndroidRuntime( 5900): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:55.402 I/AndroidRuntime( 5900): Using default boot image
+01-01 02:52:55.402 I/AndroidRuntime( 5900): Leaving lock profiling enabled
+01-01 02:52:55.608 D/AndroidRuntime( 5900): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:52:56.836 D/AndroidRuntime( 5900): Shutting down VM
+01-01 02:52:58.045 D/AndroidRuntime( 5920): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:52:58.113 I/AndroidRuntime( 5920): Using default boot image
+01-01 02:52:58.113 I/AndroidRuntime( 5920): Leaving lock profiling enabled
+01-01 02:52:58.547 D/AndroidRuntime( 5920): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:00.064 D/AndroidRuntime( 5920): Shutting down VM
+01-01 02:53:00.864 D/AndroidRuntime( 5934): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:00.869 I/AndroidRuntime( 5934): Using default boot image
+01-01 02:53:00.869 I/AndroidRuntime( 5934): Leaving lock profiling enabled
+01-01 02:53:01.322 D/AndroidRuntime( 5934): Calling main entry com.android.commands.input.Input
+01-01 02:53:01.424 D/AndroidRuntime( 5934): Shutting down VM
+01-01 02:53:08.838 D/AndroidRuntime( 5960): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:08.839 I/AndroidRuntime( 5960): Using default boot image
+01-01 02:53:08.839 I/AndroidRuntime( 5960): Leaving lock profiling enabled
+01-01 02:53:09.146 D/AndroidRuntime( 5960): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:10.623 D/AndroidRuntime( 5960): Shutting down VM
+01-01 02:53:11.168 D/AndroidRuntime( 5980): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:11.169 I/AndroidRuntime( 5980): Using default boot image
+01-01 02:53:11.169 I/AndroidRuntime( 5980): Leaving lock profiling enabled
+01-01 02:53:11.383 D/AndroidRuntime( 5980): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:12.687 I/app.halostudio( 4880): Background concurrent copying GC freed 55117(1914KB) AllocSpace objects, 91(2428KB) LOS objects, 49% free, 3730KB/7461KB, paused 12us total 113.216ms
+01-01 02:53:13.009 D/AndroidRuntime( 5980): Shutting down VM
+01-01 02:53:13.770 D/AndroidRuntime( 5997): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:13.867 I/AndroidRuntime( 5997): Using default boot image
+01-01 02:53:13.867 I/AndroidRuntime( 5997): Leaving lock profiling enabled
+01-01 02:53:14.047 D/AndroidRuntime( 5997): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:15.292 D/AndroidRuntime( 5997): Shutting down VM
+01-01 02:53:16.546 D/AndroidRuntime( 6013): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:16.551 I/AndroidRuntime( 6013): Using default boot image
+01-01 02:53:16.551 I/AndroidRuntime( 6013): Leaving lock profiling enabled
+01-01 02:53:16.863 D/AndroidRuntime( 6013): Calling main entry com.android.commands.input.Input
+01-01 02:53:16.876 D/AndroidRuntime( 6013): Shutting down VM
+01-01 02:53:19.073 D/AndroidRuntime( 6028): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:19.074 I/AndroidRuntime( 6028): Using default boot image
+01-01 02:53:19.074 I/AndroidRuntime( 6028): Leaving lock profiling enabled
+01-01 02:53:19.216 D/AndroidRuntime( 6028): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:19.247 I/adbd    ( 1727): jdwp connection from 6040
+01-01 02:53:21.091 D/AndroidRuntime( 6028): Shutting down VM
+01-01 02:53:22.145 D/AndroidRuntime( 6104): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:22.147 I/AndroidRuntime( 6104): Using default boot image
+01-01 02:53:22.147 I/AndroidRuntime( 6104): Leaving lock profiling enabled
+01-01 02:53:22.685 D/AndroidRuntime( 6104): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:24.388 D/AndroidRuntime( 6104): Shutting down VM
+01-01 02:53:25.275 D/AndroidRuntime( 6136): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:25.286 I/AndroidRuntime( 6136): Using default boot image
+01-01 02:53:25.286 I/AndroidRuntime( 6136): Leaving lock profiling enabled
+01-01 02:53:25.656 D/AndroidRuntime( 6136): Calling main entry com.android.commands.input.Input
+01-01 02:53:25.780 D/AndroidRuntime( 6136): Shutting down VM
+01-01 02:53:31.880 W/Binder:2749_6( 2749): type=1400 audit(0.0:46): avc: denied { read } for name="u:object_r:system_adbd_prop:s0" dev="tmpfs" ino=8369 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:system_adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:53:31.884 W/Binder:2749_6( 2749): type=1400 audit(0.0:47): avc: denied { read } for name="u:object_r:adbd_prop:s0" dev="tmpfs" ino=8229 scontext=u:r:gmscore_app:s0:c512,c768 tcontext=u:object_r:adbd_prop:s0 tclass=file permissive=0 app=com.google.android.gms
+01-01 02:53:32.793 D/AndroidRuntime( 6172): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:32.803 I/AndroidRuntime( 6172): Using default boot image
+01-01 02:53:32.803 I/AndroidRuntime( 6172): Leaving lock profiling enabled
+01-01 02:53:33.590 D/AndroidRuntime( 6172): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:35.360 D/AndroidRuntime( 6172): Shutting down VM
+01-01 02:53:36.597 D/AndroidRuntime( 6191): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:36.598 I/AndroidRuntime( 6191): Using default boot image
+01-01 02:53:36.598 I/AndroidRuntime( 6191): Leaving lock profiling enabled
+01-01 02:53:36.710 D/AndroidRuntime( 6191): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:37.891 D/AndroidRuntime( 6191): Shutting down VM
+01-01 02:53:38.708 D/AndroidRuntime( 6207): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:38.713 I/AndroidRuntime( 6207): Using default boot image
+01-01 02:53:38.713 I/AndroidRuntime( 6207): Leaving lock profiling enabled
+01-01 02:53:39.145 D/AndroidRuntime( 6207): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:40.792 D/AndroidRuntime( 6207): Shutting down VM
+01-01 02:53:41.633 D/AndroidRuntime( 6226): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:41.635 I/AndroidRuntime( 6226): Using default boot image
+01-01 02:53:41.635 I/AndroidRuntime( 6226): Leaving lock profiling enabled
+01-01 02:53:42.278 D/AndroidRuntime( 6226): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:43.453 D/AndroidRuntime( 6226): Shutting down VM
+01-01 02:53:44.236 D/AndroidRuntime( 6242): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:44.238 I/AndroidRuntime( 6242): Using default boot image
+01-01 02:53:44.238 I/AndroidRuntime( 6242): Leaving lock profiling enabled
+01-01 02:53:44.840 D/AndroidRuntime( 6242): Calling main entry com.android.commands.input.Input
+01-01 02:53:45.038 D/AndroidRuntime( 6242): Shutting down VM
+01-01 02:53:49.012 I/app.halostudio( 4880): Background concurrent copying GC freed 36943(1303KB) AllocSpace objects, 83(2272KB) LOS objects, 49% free, 3839KB/7679KB, paused 16us total 205.287ms
+01-01 02:53:50.503 D/AndroidRuntime( 6272): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:50.505 I/AndroidRuntime( 6272): Using default boot image
+01-01 02:53:50.505 I/AndroidRuntime( 6272): Leaving lock profiling enabled
+01-01 02:53:50.874 D/AndroidRuntime( 6272): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:52.104 D/AndroidRuntime( 6272): Shutting down VM
+01-01 02:53:52.842 D/AndroidRuntime( 6288): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 02:53:52.849 I/AndroidRuntime( 6288): Using default boot image
+01-01 02:53:52.849 I/AndroidRuntime( 6288): Leaving lock profiling enabled
+01-01 02:53:53.274 D/AndroidRuntime( 6288): Calling main entry com.android.commands.uiautomator.Launcher
+01-01 02:53:54.825 D/AndroidRuntime( 6288): Shutting down VM

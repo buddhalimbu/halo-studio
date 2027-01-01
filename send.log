@@ -1,0 +1,8 @@
+   0.0 hello Google sdk_gphone_x86_64
+   0.1 info sound=on
+   0.2 info sound=on
+   0.2 config 720 x 1520
+   9.0 info sound=silent
+   9.9 config 1520 x 720
+  25.0 frames 116 (4.6 a second), full pictures 2, sound 24.9 s
+  25.0 kbit/s each 5 s: [374, 367, 605]
