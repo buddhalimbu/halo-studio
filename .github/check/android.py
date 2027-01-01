@@ -56,7 +56,9 @@ b = find("Speaker mode")
 if b: sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(3)
 shot("speaker-mode"); say(); alive("speaker mode")
 if not find("Speaker mode is on"): fails.append("speaker mode didn't turn on")
-if b: sh(f"input tap 980 {(b[1] + b[3]) // 2}"); time.sleep(3)
+b = find("Speaker mode", 1) and [x for t, c, x in nodes() if t.strip() == "Speaker mode"]  # the row moves when the message above grows
+if b: sh(f"input tap 980 {(b[-1][1] + b[-1][3]) // 2}"); time.sleep(3)
+shot("speaker-off"); say()
 if not find("Game sound is arriving"): fails.append("sound didn't come back after speaker mode")
 logs("audio")
 for t in ("Layer", "Go live", "Chat", "Layouts"):
@@ -94,6 +96,7 @@ send(47811, 60, "slow", "slow")
 # back to the studio: everything has to start again
 [(sh("input keyevent KEYCODE_BACK"), time.sleep(2)) for _ in range(3) if not find("Go live")]; time.sleep(8); logs("again"); p = phone(20); shot("studio-again"); say(); alive("studio again")
 if "StudioService" not in sh(f"dumpsys activity services {PKG}"): fails.append("studio didn't start again")
+sh("input swipe 200 910 900 910 200"); time.sleep(2); tap("Sources", must=False); time.sleep(3); shot("sources-again"); say()
 if not find("Connected"): fails.append("no picture after sending")
 p.kill(); p.wait(); time.sleep(3)
 open("out/logcat.txt", "w").write("\n".join(adb("logcat", "-d", "-v", "time").splitlines()[-6000:]))
