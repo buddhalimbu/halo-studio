@@ -101,16 +101,6 @@ jobs:
           name: ${{ steps.apk.outputs.name }}
           path: ${{ steps.apk.outputs.name }}
 
-      - name: Publish to Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" "${{ steps.apk.outputs.name }}" \
-            --target "${{ github.sha }}" \
-            --title "Sajilo Live ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})" \
-            --notes "Optimised APK, signed with the same fixed key as earlier builds so it installs over them. Built from commit ${{ github.sha }}. Install on Android by opening the APK; allow installs from this source if asked. Not yet tested on a phone."
-
   # Installs the APK on a virtual Android phone, plays the other phone's part and takes pictures.
   check:
     needs: build
