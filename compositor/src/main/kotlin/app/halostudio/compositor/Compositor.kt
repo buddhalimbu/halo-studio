@@ -15,7 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import app.halostudio.core.FitMode
-import app.halostudio.core.FramePicker
+import app.halostudio.core.FrameClock
 import app.halostudio.core.FrameSink
 import app.halostudio.core.NRect
 import app.halostudio.core.Layer
@@ -36,7 +36,6 @@ import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.FutureTask
@@ -93,6 +92,7 @@ class Compositor {
     private var tickBaseNs = 0L
     private var tickIndex = 0L
     private var tickFps = 0
+    private val clock = FrameClock()
     private var previewEvery = 1
     private var ticks = 0
     private var late = 0
@@ -241,6 +241,7 @@ class Compositor {
                 tickIndex = behind
             }
             val ptsNs = tickBaseNs + tickIndex * periodNs
+            clock.periodNs = periodNs; clock.lastNs = ptsNs
             try {
                 renderFrame(ptsNs)
             } catch (e: Exception) {
@@ -268,7 +269,7 @@ class Compositor {
         // latch the newest frame of every live source once per tick
         // (even with no output attached, so producers such as MediaCodec never stall)
         egl.makeCurrent()
-        sinks.values.forEach { it.latch(ptsNs) }
+        sinks.values.forEach { it.latch() }
         updateRings()
         val own = scene ?: return
         val f = format
@@ -826,49 +827,22 @@ class Compositor {
             if (bufferWidth > 0 && bufferHeight > 0) st.setDefaultBufferSize(bufferWidth, bufferHeight)
         }
 
-        /** When the pictures that are on their way are to be shown, oldest first; only from sources that say so. */
-        private val dues = ConcurrentLinkedQueue<Long>()
-        private val picker = FramePicker()
-        private var shownDue = 0L
-        override fun paced(dueNs: Long) { dues.add(dueNs) }
+        override val clock get() = this@Compositor.clock
 
-        /** Takes the pictures that belong to the frame drawn for [tickNs], so the texture shows the right one. */
-        fun latch(tickNs: Long) {
-            if (pending > 0 && dues.isNotEmpty()) return latchPaced(tickNs)
-            if (shownDue != 0L && pending == 0) { picker.shown(shownDue, tickNs); return }
+        /** Consumes queued buffers so the texture shows the newest one. */
+        fun latch() {
             var n = pending.coerceAtMost(4)
             pending = 0
-            while (n-- > 0) if (!take()) return
-            shownDue = 0L
-        }
-
-        private fun take(): Boolean {
-            try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return false }
-            st.getTransformMatrix(matrix)
-            frameId++
-            hasFrame = true
-            return true
-        }
-
-        private fun latchPaced(tickNs: Long) {
-            while (pending > 0) {
-                val due = dues.peek() ?: break
-                // never leave so many waiting that the decoder has nothing left to draw into
-                if (pending < 4 && !picker.ready(due, tickNs)) break
-                pending--
-                if (!take()) { dues.poll(); return }
-                // the picture says itself when it was due; if one got lost on the way, its time goes too
-                val own = st.timestamp
-                if (dues.any { it == own }) while (dues.peek() != own) dues.poll()
-                shownDue = dues.poll() ?: due
-                picker.taken(shownDue)
+            while (n-- > 0) {
+                try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return }
+                st.getTransformMatrix(matrix)
+                frameId++
+                hasFrame = true
             }
-            while (dues.size > 64) dues.poll()
-            if (shownDue != 0L) picker.shown(shownDue, tickNs)
         }
 
         // keeps the last known size: Fit and Fill then never fall back to stretching while a source reconnects
-        override fun clearFrame() { hasFrame = false; trim = null; seen = null; dues.clear(); shownDue = 0L }
+        override fun clearFrame() { hasFrame = false; trim = null; seen = null }
 
         fun rollFps(now: Long) {
             fps = arrived * 1000f / (now - windowStart).coerceAtLeast(1)

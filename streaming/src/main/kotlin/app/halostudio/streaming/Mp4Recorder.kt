@@ -61,7 +61,10 @@ class Mp4Recorder private constructor(private val muxer: MediaMuxer) {
         runCatching { if (audioTrack < 0 && !started) audioTrack = muxer.addTrack(f); maybeStart() }
     }
 
-    private fun maybeStart() { if (!started && videoTrack >= 0 && audioTrack >= 0) { muxer.start(); started = true } }
+    /** Called once the file can take pictures; they have to begin with a key frame. */
+    @Volatile var onReady: (() -> Unit)? = null
+
+    private fun maybeStart() { if (!started && videoTrack >= 0 && audioTrack >= 0) { muxer.start(); started = true; onReady?.invoke() } }
 
     fun writeVideo(buf: ByteBuffer, info: MediaCodec.BufferInfo) = synchronized(lock) {
         if (!started || released) return@synchronized

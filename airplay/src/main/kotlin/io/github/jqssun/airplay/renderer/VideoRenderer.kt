@@ -6,7 +6,9 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.util.Log
 import android.view.Surface
+import app.halostudio.core.FrameClock
 import app.halostudio.core.FramePacer
+import app.halostudio.core.FramePicker
 import io.github.jqssun.airplay.renderer.DecoderSelector.Companion.videoCaps
 
 class VideoRenderer(ctx: Context) {
@@ -21,8 +23,8 @@ class VideoRenderer(ctx: Context) {
     /** The decoder stopped working on its own thread; the next picture starts it again. */
     @Volatile private var broken = false
     private val pacer = FramePacer()
-    /** Told when a picture is to be shown, just before it is handed over. */
-    @Volatile var onPaced: ((Long) -> Unit)? = null
+    /** When the studio draws; null = show every picture at once. */
+    @Volatile var clock: FrameClock? = null
     private var displaySurface: Surface? = null
     private var currentH265 = false
     private var videoWidth = 0
@@ -270,21 +272,31 @@ class VideoRenderer(ctx: Context) {
     }
 
     /**
-     * Hands every picture over the moment it is decoded, with the time it is to be shown. (It used to
-     * happen when the next picture came in, so each one waited for the one after it.)
+     * Takes every picture from the decoder the moment it is ready, and hands it to the studio just before
+     * the drawing it belongs to. (It used to happen when the next picture came in, so each one waited for
+     * the one after it, and several that came together were thrown away but for the last.)
      */
     private fun drainOutput(c: MediaCodec) {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
         val info = MediaCodec.BufferInfo()
+        val picker = FramePicker { id, _, show -> c.releaseOutputBuffer(id, show); if (show) shownFrames++ }
+        var done = 0L   // the drawing that already has its picture
         try {
             while (codec === c) {
-                val idx = c.dequeueOutputBuffer(info, 20_000)
-                if (idx < 0) continue
-                _recordOutputFrameTime()
-                val dueNs = pacer.due(info.presentationTimeUs * 1000L, System.nanoTime())
-                onPaced?.invoke(dueNs)
-                c.releaseOutputBuffer(idx, dueNs)
-                shownFrames++
+                val now = System.nanoTime()
+                val ticks = clock
+                val tick = ticks?.next(maxOf(done, now - 2_000_000L), now) ?: 0L
+                val lead = if (ticks == null) 0L else minOf(8_000_000L, ticks.periodNs / 2)
+                if (tick == 0L) picker.flush()
+                val waitUs = if (tick == 0L) 20_000L else ((tick - lead - now) / 1000L).coerceIn(0L, 20_000L)
+                if (picker.full && waitUs > 0) { Thread.sleep(waitUs / 1000, (waitUs % 1000 * 1000).toInt()) }
+                val idx = if (picker.full) -1 else c.dequeueOutputBuffer(info, waitUs)
+                if (idx >= 0) {
+                    _recordOutputFrameTime()
+                    val at = System.nanoTime()
+                    picker.add(idx, pacer.due(info.presentationTimeUs * 1000L, at + lead))
+                }
+                if (tick != 0L && System.nanoTime() >= tick - lead) { picker.pick(tick); done = tick }
             }
         } catch (e: Exception) {
             if (codec === c) { Log.w(TAG, "decoder output", e); broken = true }

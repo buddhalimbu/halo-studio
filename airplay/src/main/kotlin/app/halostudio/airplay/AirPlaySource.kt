@@ -44,7 +44,7 @@ class AirPlaySource(private val receiver: AirPlayReceiver) : VideoSource {
     override fun bind(sink: FrameSink) {
         this.sink = sink
         receiver.state.value.takeIf { it.width > 0 }?.let { sink.setContentSize(it.width, it.height) }
-        receiver.onPaced = sink::paced
+        receiver.clock = sink.clock
         receiver.setOutputSurface(sink.surface)
         receiver.start()
         main.removeCallbacks(ticker); main.post(ticker)

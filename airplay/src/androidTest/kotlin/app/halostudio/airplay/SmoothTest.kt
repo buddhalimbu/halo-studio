@@ -43,9 +43,9 @@ class SmoothTest {
     private fun play(src: Int, c: Compositor, soft: Boolean, late: (Int, Random) -> Double) {
         val sink = c.sinkFor(SourceIds.GAME)
         val v = VideoRenderer(ins.targetContext)
-        v.onPaced = sink::paced
+        v.clock = sink.clock
         v.softwareOnly = soft
-        v.selectDecoders(1920, 1080, src, null)
+        v.selectDecoders(640, 304, src, null)
         v.setSurface(sink.surface)
         v.setResolution(640, 304); sink.setContentSize(640, 304)
         v.startSession()
@@ -64,7 +64,7 @@ class SmoothTest {
     private val calm = { _: Int, r: Random -> r.nextDouble() * 3 }
     private val bursts = { i: Int, r: Random -> (2 - i % 3) * 16.0 + r.nextDouble() * 3 }
 
-    private fun numbers(name: String, src: Int, out: Int, soft: Boolean = true, late: (Int, Random) -> Double): Double {
+    private fun numbers(name: String, src: Int, out: Int, soft: Boolean = false, late: (Int, Random) -> Double): Double {
         val seen = Collections.synchronizedList(ArrayList<Pair<Long, Int>>())
         val t = HandlerThread("reader").apply { start() }
         val r = ImageReader.newInstance(1280, 720, PixelFormat.RGBA_8888, 4)
@@ -95,7 +95,7 @@ class SmoothTest {
 
     @Test fun evenPictures() {
         val a = numbers("calm", 30, 30, late = calm); val b = numbers("bursts", 30, 30, late = bursts); val c = numbers("bursts", 60, 30, late = bursts)
-        numbers("virtual", 30, 30, false, calm)
+        numbers("software", 30, 30, true, calm)
         numbers("bursts", 60, 60, late = bursts)   // only for the log: the virtual phone has no graphics chip
         assertTrue("$a $b $c", a < 12 && b < 12 && c < 12)
     }
@@ -108,7 +108,7 @@ class SmoothTest {
         c.setEncoderSurface(s); c.start()
         val pcm = ShortArray(882); var on = true
         val sound = Thread { while (on) { e.onPcm(pcm, 441, System.nanoTime() / 1000); Thread.sleep(10) } }.apply { start() }
-        play(30, c, true, bursts)
+        play(30, c, false, bursts)
         on = false; sound.join()
         c.setEncoderSurface(null); e.stop(); e.release(); c.stop(); c.release()
         Log.i("SMOOTH", "recorded ${f.length()} bytes")

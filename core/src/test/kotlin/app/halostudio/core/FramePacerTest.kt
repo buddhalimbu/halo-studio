@@ -9,20 +9,21 @@ class FramePacerTest {
 
     /** Share of drawn frames whose picture didn't move on by the usual step, after the first 3 s. */
     private fun uneven(srcFps: Double, outFps: Int, paced: Boolean, late: (Int, Random) -> Long): Double {
-        val rnd = Random(7); val pacer = FramePacer(); val picker = FramePicker()
+        val rnd = Random(7); val pacer = FramePacer(); var got = -1
+        val picker = FramePicker { id, _, show -> if (show) got = id }
         val n = (srcFps * 60).toInt()
         var before = 0L
         val arrive = LongArray(n) { i -> val t = (i * 1e9 / srcFps).toLong() + 20 * ms + late(i, rnd); before = maxOf(before, t); before }
-        val due = LongArray(n) { i -> if (paced) pacer.due((i * 1e9 / srcFps).toLong() + 777_000 * ms, arrive[i]) else 0L }
         var next = 0; var shownAt = -1; var bad = 0; var all = 0
         val step = (srcFps / outFps).let { Math.round(it).toInt() }.coerceAtLeast(1)
+        val lead = minOf(8 * ms, 500_000_000L / outFps)
         for (k in 0 until outFps * 58) {
             val tick = k * 1_000_000_000L / outFps
             val was = shownAt
             if (!paced) while (next < n && arrive[next] <= tick) shownAt = next++
             else {
-                while (next < n && arrive[next] <= tick && picker.ready(due[next], tick)) { picker.taken(due[next]); shownAt = next++ }
-                if (shownAt >= 0) picker.shown(due[shownAt], tick)
+                while (next < n && !picker.full && arrive[next] <= tick - lead) { picker.add(next, pacer.due((next * 1e9 / srcFps).toLong() + 777_000 * ms, arrive[next] + lead)); next++ }
+                picker.pick(tick); shownAt = got
             }
             if (k > outFps * 3) { all++; if (shownAt - was != step) bad++ }
         }

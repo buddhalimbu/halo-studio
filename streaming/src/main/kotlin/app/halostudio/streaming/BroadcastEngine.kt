@@ -73,6 +73,7 @@ class BroadcastEngine {
                 recordPath != null -> Mp4Recorder(recordPath)
                 else -> null
             }
+            recorder?.onReady = { video?.requestKeyFrame() }
             val v = VideoEncoder(s.width, s.height, s.fps, s.videoBitrate, videoSink)
             v.start()
             video = v

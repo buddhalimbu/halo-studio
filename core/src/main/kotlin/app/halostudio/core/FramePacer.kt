@@ -47,31 +47,58 @@ class FramePacer {
     }
 }
 
+/** When the studio draws: at [lastNs] and every [periodNs] after it. Written by the drawing thread. */
+class FrameClock {
+    @Volatile var lastNs = 0L
+    @Volatile var periodNs = 33_333_333L
+
+    /** The first drawing moment after [afterNs]. 0 when nothing is drawn at the moment. */
+    fun next(afterNs: Long, nowNs: Long): Long {
+        val last = lastNs; val period = periodNs
+        if (last == 0L || nowNs - last > 500_000_000L) return 0L
+        return if (afterNs < last) last else last + ((afterNs - last) / period + 1) * period
+    }
+}
+
 /**
  * Chooses, for every picture the studio draws, which of the sender's pictures belongs to it.
  * Two clocks never run exactly alike, so without care a picture is now and then shown twice and the
  * next one left out. This keeps the studio's moment in the middle between two pictures.
+ *
+ * The pictures wait inside the decoder until their turn. Waiting in the texture's own queue doesn't work:
+ * before Android 10 a picture that waits there is thrown away when the next one comes.
  */
-class FramePicker {
+class FramePicker(private val hand: (id: Int, dueNs: Long, show: Boolean) -> Unit) {
+    private val ids = ArrayDeque<Int>()
+    private val dues = ArrayDeque<Long>()
     private var shift = 0L
     private var period = 16_666_667L
-    private var last = 0L
+    private var newest = 0L
+    private var shown = 0L
+    /** Enough are waiting: leave further ones in the decoder, which then simply pauses for a moment. */
+    val full get() = ids.size >= MOST
 
-    /** True when the picture that is due at [dueNs] belongs to the frame drawn for [tickNs], or to an earlier one. */
-    fun ready(dueNs: Long, tickNs: Long) = dueNs <= tickNs + shift || dueNs > tickNs + 300_000_000L
-
-    /** The picture that is due at [dueNs] was taken, also when a later one follows at once. */
-    fun taken(dueNs: Long) {
-        val step = dueNs - last
+    fun add(id: Int, dueNs: Long) {
+        val step = dueNs - newest
         if (step in 5_000_000L..60_000_000L) period += (step - period) / 16
-        last = dueNs
+        newest = dueNs
+        ids.addLast(id); dues.addLast(dueNs)
     }
 
-    /** [dueNs] is the newest picture on show at [tickNs]. */
-    fun shown(dueNs: Long, tickNs: Long) {
-        val age = tickNs + shift - dueNs
+    /** Hands over the picture for the drawing at [tickNs]; earlier ones are not needed any more. */
+    fun pick(tickNs: Long) {
+        var n = 0
+        while (n < dues.size && (dues[n] <= tickNs + shift || dues[n] > tickNs + 300_000_000L)) n++
+        for (k in 0 until n) { val due = dues.removeFirst(); if (k == n - 1) shown = due; hand(ids.removeFirst(), due, k == n - 1) }
+        if (shown == 0L) return
+        val age = tickNs + shift - shown
         if (age < -period || age > period * 2) return   // nothing new comes at the moment
         shift -= ((age - period / 2) / 32).coerceIn(-100_000L, 100_000L)
         if (shift > period / 2) shift -= period else if (shift < -period / 2) shift += period
     }
+
+    /** Nothing is being drawn: hand over everything, so the decoder can go on. */
+    fun flush() { while (ids.isNotEmpty()) hand(ids.removeFirst(), dues.removeFirst(), ids.isEmpty()) }
+
+    private companion object { const val MOST = 5 }
 }

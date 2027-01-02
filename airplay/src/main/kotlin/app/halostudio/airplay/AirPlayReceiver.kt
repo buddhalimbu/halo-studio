@@ -104,10 +104,10 @@ class AirPlayReceiver(
         if (surface != null) video.setSurface(surface) else if (old != null) video.clearSurface(old)
     }
 
-    /** Called on the decoder's thread with the moment the next picture is to be shown. */
-    var onPaced: ((Long) -> Unit)?
-        get() = video.onPaced
-        set(v) { video.onPaced = v }
+    /** When the studio draws, so each picture arrives just in time for it. */
+    var clock: app.halostudio.core.FrameClock?
+        get() = video.clock
+        set(v) { video.clock = v }
 
     /** Mixer side: interleaved stereo 44.1 kHz. Returns frames of real audio. */
     fun readAudio(dst: ShortArray, frames: Int): Int = handleLock.read {
