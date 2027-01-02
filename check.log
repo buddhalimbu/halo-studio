@@ -1,0 +1,132 @@
+Tasks: 250 total,   1 running, 249 sleeping,   0 stopped,   0 zombie
+  Mem:  4024012K total,  3703944K used,   320068K free,  54095872 buffers
+ Swap:  3018004K total,         0 used,  3018004K free,  2535792K cached
+200%cpu   0%user   0%nice   0%sys 200%idle   0%iow   0%irq   0%sirq   0%host
+   PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+  5453 shell        20   0  10G 4.4M 3.6M R  0.0   0.1   0:00.00 top -b -n 1 -m 8
+  5372 u0_a152      20   0  12G 104M  68M S  0.0   2.6   0:00.02 com.google.android.apps.wallpaper
+  5240 u0_a138      20   0  13G 173M 124M S  0.0   4.4   0:00.42 com.google.android.apps.youtube.music
+  5191 u0_a117      20   0  12G 106M  70M S  0.0   2.7   0:00.02 com.google.android.setupwizard
+  4948 u0_a119      20   0  12G 102M  67M S  0.0   2.6   0:00.11 com.google.android.configupdater
+  4722 u0_a134      20   0  13G 171M 122M S  0.0   4.3   0:00.22 com.google.android.apps.maps
+  4434 u0_a142      20   0 2.0G 131M  99M S  0.0   3.3   0:00.21 com.google.android.videos
+  4114 u0_a133      20   0  12G 127M  88M S  0.0   3.2   0:00.11 com.google.android.gm
+
+Performing Streamed Install
+Success
+
+e were 2 failures:
+1) evenPictures(app.halostudio.airplay.SmoothTest)
+java.lang.AssertionError: 0.0 0.0 100.0
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at app.halostudio.airplay.SmoothTest.evenPictures(SmoothTest.kt:100)
+2) recordsToAFile(app.halostudio.airplay.SmoothTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at app.halostudio.airplay.SmoothTest.recordsToAFile(SmoothTest.kt:115)
+
+FAILURES!!!
+Tests run: 2,  Failures: 2
+
+
+
+--------- beginning of main
+--------- beginning of system
+--------- beginning of kernel
+01-02 14:06:30.424  5519  5519 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:06:30.426  5519  5519 I AndroidRuntime: Using default boot image
+01-02 14:06:30.426  5519  5519 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:06:30.467  5519  5519 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+01-02 14:06:30.893  5532  5552 I VideoRenderer: decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-02 14:06:31.008  5532  5552 W VideoRenderer: configure try 0 failed: {max-height=304, vdec-lowlatency=1, allow-frame-drop=0, mime=video/avc, priority=0, color-standard=1, color-transfer=3, max-width=640, low-latency=1, width=640, color-range=2, frame-rate=30, max-input-size=1048576, height=304}
+01-02 14:06:31.008  5532  5552 W VideoRenderer: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-02 14:06:31.028  5532  5552 I VideoRenderer: Video codec started: video/avc 640x304 (H.264 (OMX.android.goldfish.h264.decoder))
+01-02 14:06:31.963  5532  5552 I SMOOTH  :   at 30: arriving 17.9, drawn Stats(renderFps=27.833002, lateTicks=3, droppedFrames=3), decoder in 30 out 22
+01-02 14:06:33.961  5532  5552 I SMOOTH  :   at 90: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=3), decoder in 90 out 82
+01-02 14:06:35.960  5532  5552 I SMOOTH  :   at 150: arriving 30.0, drawn Stats(renderFps=29.980658, lateTicks=0, droppedFrames=3), decoder in 150 out 142
+01-02 14:06:37.963  5532  5552 I SMOOTH  :   at 210: arriving 30.0, drawn Stats(renderFps=30.03876, lateTicks=0, droppedFrames=3), decoder in 210 out 202
+01-02 14:06:39.962  5532  5552 I SMOOTH  :   at 270: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=3), decoder in 270 out 262
+01-02 14:06:41.962  5532  5552 I SMOOTH  :   at 330: arriving 30.1, drawn Stats(renderFps=30.067896, lateTicks=0, droppedFrames=3), decoder in 330 out 322
+01-02 14:06:43.963  5532  5552 I SMOOTH  :   at 390: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=3), decoder in 390 out 382
+01-02 14:06:46.260  5532  5552 I SMOOTH  : decoder H.264 (OMX.android.goldfish.h264.decoder), lost at the input 0, came out 450
+01-02 14:06:46.286  5532  5552 I SMOOTH  : all 461: 220 221 222 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253 254 255 256 257 258 259 260 261 262 263 264 265 266 267 268 269 270 271 272 273 274 275 276 277 278 279
+01-02 14:06:46.286  5532  5552 I SMOOTH  : calm    30 -> 30: 350 frames, uneven 0.0%, steps {1=349}, drawing 30.0 fps, skipped 3
+01-02 14:06:46.374  5532  5552 I VideoRenderer: decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-02 14:06:46.518  5532  5552 W VideoRenderer: configure try 0 failed: {max-height=304, vdec-lowlatency=1, allow-frame-drop=0, mime=video/avc, priority=0, color-standard=1, color-transfer=3, max-width=640, low-latency=1, width=640, color-range=2, frame-rate=30, max-input-size=1048576, height=304}
+01-02 14:06:46.518  5532  5552 W VideoRenderer: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-02 14:06:46.525  5532  5552 I VideoRenderer: Video codec started: video/avc 640x304 (H.264 (OMX.android.goldfish.h264.decoder))
+01-02 14:06:47.444  5532  5552 I SMOOTH  :   at 30: arriving 18.9, drawn Stats(renderFps=28.85572, lateTicks=2, droppedFrames=2), decoder in 30 out 23
+01-02 14:06:49.442  5532  5552 I SMOOTH  :   at 90: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 90 out 83
+01-02 14:06:51.442  5532  5552 I SMOOTH  :   at 150: arriving 30.0, drawn Stats(renderFps=29.980658, lateTicks=0, droppedFrames=2), decoder in 150 out 143
+01-02 14:06:53.444  5532  5552 I SMOOTH  :   at 210: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 210 out 203
+01-02 14:06:55.444  5532  5552 I SMOOTH  :   at 270: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 270 out 263
+01-02 14:06:57.444  5532  5552 I SMOOTH  :   at 330: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 330 out 323
+01-02 14:06:59.444  5532  5552 I SMOOTH  :   at 390: arriving 29.9, drawn Stats(renderFps=29.94012, lateTicks=0, droppedFrames=2), decoder in 390 out 383
+01-02 14:07:01.742  5532  5552 I SMOOTH  : decoder H.264 (OMX.android.goldfish.h264.decoder), lost at the input 0, came out 450
+01-02 14:07:01.763  5532  5552 I SMOOTH  : all 461: 221 222 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253 254 255 256 257 258 259 260 261 262 263 264 265 266 267 268 269 270 271 272 273 274 275 276 277 278 279 280
+01-02 14:07:01.764  5532  5552 I SMOOTH  : bursts  30 -> 30: 349 frames, uneven 0.0%, steps {1=348}, drawing 30.0 fps, skipped 2
+01-02 14:07:01.841  5532  5552 I VideoRenderer: decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-02 14:07:01.980  5532  5552 W VideoRenderer: configure try 0 failed: {max-height=304, vdec-lowlatency=1, allow-frame-drop=0, mime=video/avc, priority=0, color-standard=1, color-transfer=3, max-width=640, low-latency=1, width=640, color-range=2, frame-rate=60, max-input-size=1048576, height=304}
+01-02 14:07:01.980  5532  5552 W VideoRenderer: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-02 14:07:01.993  5532  5552 I VideoRenderer: Video codec started: video/avc 640x304 (H.264 (OMX.android.goldfish.h264.decoder))
+01-02 14:07:03.846  5532  5552 I SMOOTH  :   at 60: arriving 30.0, drawn Stats(renderFps=29.97003, lateTicks=0, droppedFrames=2), decoder in 60 out 51
+01-02 14:07:07.846  5532  5552 I SMOOTH  :   at 180: arriving 30.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 180 out 171
+01-02 14:07:11.912  5532  5552 I SMOOTH  :   at 300: arriving 29.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 300 out 291
+01-02 14:07:16.046  5532  5552 I SMOOTH  :   at 420: arriving 29.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 420 out 411
+01-02 14:07:20.179  5532  5552 I SMOOTH  :   at 540: arriving 29.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 540 out 531
+01-02 14:07:24.312  5532  5552 I SMOOTH  :   at 660: arriving 29.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 660 out 651
+01-02 14:07:28.479  5532  5552 I SMOOTH  :   at 780: arriving 29.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=2), decoder in 780 out 771
+01-02 14:07:32.912  5532  5552 I SMOOTH  : decoder H.264 (OMX.android.goldfish.h264.decoder), lost at the input 0, came out 900
+01-02 14:07:32.938  5532  5552 I SMOOTH  : all 933: 449 450 451 452 453 454 454 455 456 457 458 459 460 461 462 463 464 465 466 467 468 469 470 471 472 473 474 475 476 477 478 479 480 481 482 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498 499 500 501 502 503 504 505 506
+01-02 14:07:32.938  5532  5552 I SMOOTH  : bursts  60 -> 30: 823 frames, uneven 100.0%, steps {0=23, 1=799}, drawing 30.0 fps, skipped 2
+01-02 14:07:33.005  5532  5552 I VideoRenderer: decoders: avc=null hevc=null
+01-02 14:07:33.108  5532  5552 W VideoRenderer: Codec error, resetting
+01-02 14:07:33.108  5532  5552 W VideoRenderer: java.lang.IllegalStateException: no decoder selected for video/avc
+01-02 14:07:34.075  5532  5552 I SMOOTH  :   at 30: arriving 0.0, drawn Stats(renderFps=30.96903, lateTicks=0, droppedFrames=0), decoder in 30 out 0
+01-02 14:07:36.073  5532  5552 I SMOOTH  :   at 90: arriving 0.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=0), decoder in 90 out 0
+01-02 14:07:38.072  5532  5552 I SMOOTH  :   at 150: arriving 0.0, drawn Stats(renderFps=30.00968, lateTicks=0, droppedFrames=0), decoder in 150 out 0
+01-02 14:07:40.075  5532  5552 I SMOOTH  :   at 210: arriving 0.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=0), decoder in 210 out 0
+01-02 14:07:42.075  5532  5552 I SMOOTH  :   at 270: arriving 0.0, drawn Stats(renderFps=29.97003, lateTicks=0, droppedFrames=0), decoder in 270 out 0
+01-02 14:07:44.074  5532  5552 I SMOOTH  :   at 330: arriving 0.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=0), decoder in 330 out 0
+01-02 14:07:46.075  5532  5552 I SMOOTH  :   at 390: arriving 0.0, drawn Stats(renderFps=30.0, lateTicks=0, droppedFrames=0), decoder in 390 out 0
+01-02 14:07:48.373  5532  5552 I SMOOTH  : decoder , lost at the input 0, came out 0
+01-02 14:07:48.376  5532  5552 I SMOOTH  : all 463: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+01-02 14:07:48.377  5532  5552 I SMOOTH  : software 30 -> 30: 0 frames, uneven 0.0%, steps {}, drawing 30.0 fps, skipped 0
+01-02 14:07:48.435  5532  5552 I VideoRenderer: decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-02 14:07:48.574  5532  5552 W VideoRenderer: configure try 0 failed: {max-height=304, vdec-lowlatency=1, allow-frame-drop=0, mime=video/avc, priority=0, color-standard=1, color-transfer=3, max-width=640, low-latency=1, width=640, color-range=2, frame-rate=60, max-input-size=1048576, height=304}
+01-02 14:07:48.574  5532  5552 W VideoRenderer: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-02 14:07:48.584  5532  5552 I VideoRenderer: Video codec started: video/avc 640x304 (H.264 (OMX.android.goldfish.h264.decoder))
+01-02 14:07:49.641  5532  5552 I SMOOTH  :   at 60: arriving 33.8, drawn Stats(renderFps=50.74627, lateTicks=10, droppedFrames=10), decoder in 60 out 51
+01-02 14:07:51.641  5532  5552 I SMOOTH  :   at 180: arriving 59.9, drawn Stats(renderFps=59.94006, lateTicks=0, droppedFrames=10), decoder in 180 out 171
+01-02 14:07:53.641  5532  5552 I SMOOTH  :   at 300: arriving 59.9, drawn Stats(renderFps=59.94006, lateTicks=0, droppedFrames=10), decoder in 300 out 291
+01-02 14:07:55.641  5532  5552 I SMOOTH  :   at 420: arriving 60.1, drawn Stats(renderFps=60.098522, lateTicks=0, droppedFrames=10), decoder in 420 out 411
+01-02 14:07:57.641  5532  5552 I SMOOTH  :   at 540: arriving 60.0, drawn Stats(renderFps=60.0, lateTicks=0, droppedFrames=10), decoder in 540 out 531
+01-02 14:07:59.642  5532  5552 I SMOOTH  :   at 660: arriving 59.9, drawn Stats(renderFps=59.921413, lateTicks=0, droppedFrames=10), decoder in 660 out 651
+01-02 14:08:01.641  5532  5552 I SMOOTH  :   at 780: arriving 60.0, drawn Stats(renderFps=60.03937, lateTicks=0, droppedFrames=10), decoder in 780 out 771
+01-02 14:08:03.941  5532  5552 I SMOOTH  : decoder H.264 (OMX.android.goldfish.h264.decoder), lost at the input 0, came out 900
+01-02 14:08:03.964  5532  5552 I SMOOTH  : all 924: 447 448 449 450 451 452 453 454 455 456 457 458 459 460 461 462 463 464 465 466 467 468 469 470 471 472 473 474 475 476 477 478 479 480 481 482 483 484 485 486 487 488 489 490 491 492 493 494 495 496 497 498 499 500 501 502 503 504 505 506
+01-02 14:08:03.964  5532  5552 I SMOOTH  : bursts  60 -> 60: 715 frames, uneven 0.3%, steps {0=1, 1=712, 2=1}, drawing 60.0 fps, skipped 10
+01-02 14:08:04.076  5532  5552 I VideoRenderer: decoders: avc=OMX.android.goldfish.h264.decoder hevc=null
+01-02 14:08:04.236  5532  5552 W VideoRenderer: configure try 0 failed: {max-height=304, vdec-lowlatency=1, allow-frame-drop=0, mime=video/avc, priority=0, color-standard=1, color-transfer=3, max-width=640, low-latency=1, width=640, color-range=2, frame-rate=30, max-input-size=1048576, height=304}
+01-02 14:08:04.236  5532  5552 W VideoRenderer: android.media.MediaCodec$CodecException: Error 0xfffffc0e
+01-02 14:08:04.264  5532  5552 I VideoRenderer: Video codec started: video/avc 640x304 (H.264 (OMX.android.goldfish.h264.decoder))
+01-02 14:08:05.447  5532  5552 I SMOOTH  :   at 30: arriving 6.2, drawn Stats(renderFps=16.553066, lateTicks=13, droppedFrames=13), decoder in 30 out 21
+01-02 14:08:07.621  5532  5552 I SMOOTH  :   at 90: arriving 23.6, drawn Stats(renderFps=23.552502, lateTicks=7, droppedFrames=26), decoder in 90 out 81
+01-02 14:08:09.750  5532  5552 I SMOOTH  :   at 150: arriving 24.4, drawn Stats(renderFps=24.366472, lateTicks=6, droppedFrames=39), decoder in 150 out 141
+01-02 14:08:11.825  5532  5552 I SMOOTH  :   at 210: arriving 23.5, drawn Stats(renderFps=23.483366, lateTicks=6, droppedFrames=51), decoder in 210 out 201
+01-02 14:08:13.834  5532  5552 I SMOOTH  :   at 270: arriving 24.8, drawn Stats(renderFps=24.801588, lateTicks=6, droppedFrames=63), decoder in 270 out 261
+01-02 14:08:15.898  5532  5552 I SMOOTH  :   at 330: arriving 24.0, drawn Stats(renderFps=23.976025, lateTicks=6, droppedFrames=74), decoder in 330 out 321
+01-02 14:08:17.944  5532  5552 I SMOOTH  :   at 390: arriving 24.2, drawn Stats(renderFps=24.17795, lateTicks=7, droppedFrames=88), decoder in 390 out 381
+01-02 14:08:20.240  5532  5552 I SMOOTH  : decoder H.264 (OMX.android.goldfish.h264.decoder), lost at the input 0, came out 449
+01-02 14:08:20.293  5532  5552 I Mp4Recorder: 0 pictures, 0 sounds, 0 failed; started true, key frame false
+01-02 14:08:20.299  5532  5552 I SMOOTH  : recorded 3232 bytes
+01-02 14:08:20.309  5519  5519 I AndroidRuntime: VM exiting with result code 0.
+CompletedProcess(args='ls -la out; ffprobe -hide_banner out/smooth.mp4', returncode=0, stdout='total 4044\ndrwxr-xr-x  3 runner runner    4096 Jan  2 14:08 .\ndrwxr-xr-x 16 runner runner    4096 Jan  2 14:03 ..\n-rw-r--r--  1 runner runner   15024 Jan  2 14:08 check.log\n-rw-r--r--  1 runner runner 4104720 Jan  2 14:03 phone.h264\ndrwxr-xr-x  2 runner runner    4096 Jan  2 14:03 screens\n-rw-r--r--  1 runner runner    3232 Jan  2 14:08 smooth.mp4\n', stderr="[mov,mp4,m4a,3gp,3g2,mj2 @ 0x56317c990000] Could not find codec parameters for stream 0 (Audio: none, 0 channels): unknown codec\nConsider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options\n[mov,mp4,m4a,3gp,3g2,mj2 @ 0x56317c990000] Could not find codec parameters for stream 1 (Video: none, none): unknown codec\nConsider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options\nInput #0, mov,mp4,m4a,3gp,3g2,mj2, from 'out/smooth.mp4':\n  Metadata:\n    major_brand     : mp42\n    minor_version   : 0\n    compatible_brands: isommp42\n    creation_time   : 2027-01-02T14:08:20.000000Z\n    com.android.version: 11\n  Duration: N/A, bitrate: N/A\n  Stream #0:0[0x1](eng): Audio: none, 0 channels (default)\n    Metadata:\n      creation_time   : 2027-01-02T14:08:20.000000Z\n      handler_name    : SoundHandle\n  Stream #0:1[0x2](eng): Video: none, none, 90k tbr, 90k tbn (default)\n    Metadata:\n      creation_time   : 2027-01-02T14:08:20.000000Z\n      handler_name    : VideoHandle\nUnsupported codec with id 0 for input stream 0\nUnsupported codec with id 0 for input stream 1\n")
+[out#0/rawvideo @ 0x56414470f540] Output file does not contain any stream
+Error opening output file -.
+Error opening output files: Invalid argument
+Command 'ffmpeg -v error -i out/smooth.mp4 -vf format=gray -f rawvideo -' returned non-zero exit status 234.
+PROBLEMS: ['the smoothness test failed', 'no recorded file']
