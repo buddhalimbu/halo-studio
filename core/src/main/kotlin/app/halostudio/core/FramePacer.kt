@@ -16,11 +16,15 @@ class FramePacer {
 
     fun reset() { offset = NONE }
 
-    /** When the picture with sender time [ptsNs], decoded at [nowNs], is to be shown. */
-    fun due(ptsNs: Long, nowNs: Long): Long {
+    /**
+     * When the picture with sender time [ptsNs], decoded at [nowNs], is to be shown. [held] = it had to stay in
+     * the decoder for lack of room, so [nowNs] says nothing about the Wi-Fi.
+     */
+    fun due(ptsNs: Long, nowNs: Long, held: Boolean = false): Long {
         if (offset == NONE) return restart(ptsNs, nowNs)
         val early = ptsNs + offset - nowNs            // time left until it is due; negative = already late
         if (early < -250_000_000L || early > 400_000_000L) return restart(ptsNs, nowNs)
+        if (held) return ptsNs + offset
         most = maxOf(most, early)
         if (early < 0) offset += minOf(-early, 8_000_000L, (MAX_WAIT - most).coerceAtLeast(0L))
         least = minOf(least, ptsNs + offset - nowNs)
@@ -78,12 +82,18 @@ class FramePicker(private val hand: (id: Int, dueNs: Long, show: Boolean) -> Uni
     /** Enough are waiting: leave further ones in the decoder, which then simply pauses for a moment. */
     val full get() = ids.size >= MOST
 
-    fun add(id: Int, dueNs: Long) {
+    /** [tickNs], [everyNs]: one of the coming drawings and the time between two. */
+    fun add(id: Int, dueNs: Long, tickNs: Long, everyNs: Long) {
         val step = dueNs - newest
         if (step in 5_000_000L..60_000_000L) period += (step - period) / 16
         newest = dueNs
+        // a 60 fps game in a 30 fps recording: of two pictures for the same drawing the first is never seen, so it
+        // goes back at once and the decoder keeps its room
+        if (dues.isNotEmpty() && turn(dues.last(), tickNs, everyNs) == turn(dueNs, tickNs, everyNs)) hand(ids.removeLast(), dues.removeLast(), false)
         ids.addLast(id); dues.addLast(dueNs)
     }
+
+    private fun turn(dueNs: Long, tickNs: Long, everyNs: Long) = Math.floorDiv(dueNs - shift - tickNs - 1, everyNs)
 
     /** Hands over the picture for the drawing at [tickNs]; earlier ones are not needed any more. */
     fun pick(tickNs: Long) {

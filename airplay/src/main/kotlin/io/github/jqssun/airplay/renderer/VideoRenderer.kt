@@ -280,6 +280,7 @@ class VideoRenderer(ctx: Context) {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
         val info = MediaCodec.BufferInfo()
         val picker = FramePicker { id, _, show -> c.releaseOutputBuffer(id, show); if (show) shownFrames++ }
+        var held = false
         var done = 0L   // the drawing that already has its picture
         try {
             while (codec === c) {
@@ -289,12 +290,14 @@ class VideoRenderer(ctx: Context) {
                 val lead = if (ticks == null) 0L else minOf(8_000_000L, ticks.periodNs / 2)
                 if (tick == 0L) picker.flush()
                 val waitUs = if (tick == 0L) 20_000L else ((tick - lead - now) / 1000L).coerceIn(0L, 20_000L)
-                if (picker.full && waitUs > 0) { Thread.sleep(waitUs / 1000, (waitUs % 1000 * 1000).toInt()) }
-                val idx = if (picker.full) -1 else c.dequeueOutputBuffer(info, waitUs)
+                val full = picker.full
+                if (full && waitUs > 0) Thread.sleep(waitUs / 1000, (waitUs % 1000 * 1000).toInt())
+                val idx = if (full) -1 else c.dequeueOutputBuffer(info, waitUs)
+                if (full) held = true else if (idx < 0) held = false   // nothing left from before: times are true again
                 if (idx >= 0) {
                     _recordOutputFrameTime()
                     val at = System.nanoTime()
-                    picker.add(idx, pacer.due(info.presentationTimeUs * 1000L, at + lead))
+                    picker.add(idx, pacer.due(info.presentationTimeUs * 1000L, at + lead, held), tick, ticks?.periodNs ?: 16_666_667L)
                 }
                 if (tick != 0L && System.nanoTime() >= tick - lead) { picker.pick(tick); done = tick }
             }

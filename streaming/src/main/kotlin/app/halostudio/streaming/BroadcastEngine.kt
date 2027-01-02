@@ -44,6 +44,7 @@ class BroadcastEngine {
     private val monitorThread = HandlerThread("BroadcastMonitor").apply { start() }
     private val monitor = Handler(monitorThread.looper)
 
+    private var encoded = 0; private var keys = 0
     val isRunning get() = video != null
     /** Set while stopping: encoded samples that still arrive are dropped. */
     @Volatile private var stopping = false
@@ -100,6 +101,8 @@ class BroadcastEngine {
         // encoders first, so no sample reaches a closed connection or recorder
         val v = video; video = null
         runCatching { v?.stop() }
+        if (v != null) android.util.Log.i("Broadcast", "$encoded pictures encoded, $keys key frames")
+        encoded = 0; keys = 0
         val a = audio; audio = null
         runCatching { a?.stop() }
         outputs.forEach { o -> runCatching { o.disconnect() } }
@@ -131,6 +134,7 @@ class BroadcastEngine {
             recorder?.addVideoFormat(format)
         }
         override fun onSample(buffer: ByteBuffer, info: MediaCodec.BufferInfo) {
+            encoded++; if (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) keys++
             if (stopping || !rebase(info)) return
             recorder?.writeVideo(buffer, info)
             for (o in outputs) runCatching { o.sendVideo(buffer.duplicate(), info) }

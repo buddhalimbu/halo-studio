@@ -95,7 +95,6 @@ class SmoothTest {
 
     @Test fun evenPictures() {
         val a = numbers("calm", 30, 30, late = calm); val b = numbers("bursts", 30, 30, late = bursts); val c = numbers("bursts", 60, 30, late = bursts)
-        numbers("software", 30, 30, true, calm)
         numbers("bursts", 60, 60, late = bursts)   // only for the log: the virtual phone has no graphics chip
         assertTrue("$a $b $c", a < 12 && b < 12 && c < 12)
     }
