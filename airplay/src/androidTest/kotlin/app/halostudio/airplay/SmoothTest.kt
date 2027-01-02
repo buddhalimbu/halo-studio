@@ -40,30 +40,31 @@ class SmoothTest {
 
     private fun scene(bars: Boolean) = Scene("t", "t", Orientation.LANDSCAPE, listOf(Layer("g", "g", LayerKind.VIDEO, SourceIds.GAME, NRect.FULL, fit = FitMode.FIT, blurBars = bars)))
 
-    private fun play(src: Int, c: Compositor, late: (Int, Random) -> Double) {
+    private fun play(src: Int, c: Compositor, soft: Boolean, late: (Int, Random) -> Double) {
         val sink = c.sinkFor(SourceIds.GAME)
         val v = VideoRenderer(ins.targetContext)
         v.onPaced = sink::paced
+        v.softwareOnly = soft
         v.selectDecoders(1920, 1080, src, null)
         v.setSurface(sink.surface)
         v.setResolution(640, 304); sink.setContentSize(640, 304)
         v.startSession()
         val rnd = Random(3); val t0 = System.nanoTime() + 100_000_000L; var before = 0L
         clip(src).forEachIndexed { i, d ->
-            if (i % (src * 2) == src) Log.i("SMOOTH", "  at $i: arriving %.1f, drawn %s, decoder out %d".format(sink.fps, c.stats.value, v.frameCount))
+            if (i % (src * 2) == src) Log.i("SMOOTH", "  at $i: arriving %.1f, drawn %s, decoder in %d out %d".format(sink.fps, c.stats.value, v.frameCount, v.shownFrames))
             val at = maxOf(before, t0 + (i * 1e9 / src + late(i, rnd) * 1e6).toLong()); before = at
             while (true) { val w = at - System.nanoTime(); if (w <= 0) break; Thread.sleep(w / 1_000_000, (w % 1_000_000).toInt()) }
             v.feedFrame(d, 5_000_000_000L + (i * 1e9 / src).toLong(), false)
         }
         Thread.sleep(300)
-        Log.i("SMOOTH", "decoder ${v.codecName}, lost at the input ${v.droppedFrames}")
+        Log.i("SMOOTH", "decoder ${v.codecName}, lost at the input ${v.droppedFrames}, came out ${v.shownFrames}")
         v.clearSurface(sink.surface); v.release()
     }
 
     private val calm = { _: Int, r: Random -> r.nextDouble() * 3 }
     private val bursts = { i: Int, r: Random -> (2 - i % 3) * 16.0 + r.nextDouble() * 3 }
 
-    private fun numbers(name: String, src: Int, out: Int, late: (Int, Random) -> Double): Double {
+    private fun numbers(name: String, src: Int, out: Int, soft: Boolean = true, late: (Int, Random) -> Double): Double {
         val seen = Collections.synchronizedList(ArrayList<Pair<Long, Int>>())
         val t = HandlerThread("reader").apply { start() }
         val r = ImageReader.newInstance(1280, 720, PixelFormat.RGBA_8888, 4)
@@ -79,7 +80,7 @@ class SmoothTest {
         val c = Compositor()
         c.setFormat(OutputFormat(Orientation.LANDSCAPE, Resolution.HD_720, out)); c.scene = scene(false)
         c.setEncoderSurface(r.surface); c.start()
-        play(src, c, late)
+        play(src, c, soft, late)
         val stats = c.stats.value
         c.setEncoderSurface(null); c.stop(); c.release(); r.close(); t.quitSafely()
         val l = seen.toList().drop(out * 3).filter { it.second in 1 until src * 15 - 20 }
@@ -93,8 +94,9 @@ class SmoothTest {
     }
 
     @Test fun evenPictures() {
-        val a = numbers("calm", 30, 30, calm); val b = numbers("bursts", 30, 30, bursts); val c = numbers("bursts", 60, 30, bursts)
-        numbers("bursts", 60, 60, bursts)   // only for the log: the virtual phone has no graphics chip
+        val a = numbers("calm", 30, 30, late = calm); val b = numbers("bursts", 30, 30, late = bursts); val c = numbers("bursts", 60, 30, late = bursts)
+        numbers("virtual", 30, 30, false, calm)
+        numbers("bursts", 60, 60, late = bursts)   // only for the log: the virtual phone has no graphics chip
         assertTrue("$a $b $c", a < 12 && b < 12 && c < 12)
     }
 
@@ -106,7 +108,7 @@ class SmoothTest {
         c.setEncoderSurface(s); c.start()
         val pcm = ShortArray(882); var on = true
         val sound = Thread { while (on) { e.onPcm(pcm, 441, System.nanoTime() / 1000); Thread.sleep(10) } }.apply { start() }
-        play(30, c, bursts)
+        play(30, c, true, bursts)
         on = false; sound.join()
         c.setEncoderSurface(null); e.stop(); e.release(); c.stop(); c.release()
         Log.i("SMOOTH", "recorded ${f.length()} bytes")

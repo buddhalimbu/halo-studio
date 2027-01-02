@@ -3,6 +3,7 @@ package app.halostudio.streaming
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.util.Log
 import java.io.FileDescriptor
 import java.nio.ByteBuffer
 import java.util.concurrent.LinkedBlockingQueue
@@ -28,6 +29,7 @@ class Mp4Recorder private constructor(private val muxer: MediaMuxer) {
     private class Sample(val video: Boolean, val data: ByteBuffer, val info: MediaCodec.BufferInfo)
     private val queue = LinkedBlockingQueue<Sample>()
     private val waiting = AtomicLong()
+    private var pictures = 0; private var sounds = 0; private var failed = 0   // the writer thread's
     private val writer = Thread({ write() }, "Mp4Writer").apply { start() }
 
     private fun write() {
@@ -35,6 +37,7 @@ class Mp4Recorder private constructor(private val muxer: MediaMuxer) {
             val s = runCatching { queue.take() }.getOrNull() ?: continue
             if (s === end) return
             runCatching { muxer.writeSampleData(if (s.video) videoTrack else audioTrack, s.data, s.info) }
+                .onSuccess { if (s.video) pictures++ else sounds++ }.onFailure { if (failed++ == 0) Log.w("Mp4Recorder", "write", it) }
             waiting.addAndGet(-s.data.capacity().toLong())
         }
     }
@@ -75,6 +78,7 @@ class Mp4Recorder private constructor(private val muxer: MediaMuxer) {
         released = true
         queue.put(end)
         runCatching { writer.join(15_000) }   // everything recorded is written before the file is closed
+        Log.i("Mp4Recorder", "$pictures pictures, $sounds sounds, $failed failed; started $started, key frame $sawKeyframe")
         if (started) runCatching { muxer.stop() }
         runCatching { muxer.release() }
         started = false

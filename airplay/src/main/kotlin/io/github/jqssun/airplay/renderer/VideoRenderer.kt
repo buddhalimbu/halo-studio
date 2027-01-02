@@ -35,6 +35,9 @@ class VideoRenderer(ctx: Context) {
     @Volatile var frameCount = 0L; private set
     @Volatile var codecName = ""; private set
     @Volatile var droppedFrames = 0L; private set
+    @Volatile var shownFrames = 0L; private set
+    /** For tests: the software decoder, which every virtual phone has. */
+    var softwareOnly = false
     @Volatile var framePacingJitterUs = 0L; private set
 
     var enforceSdr = true
@@ -71,7 +74,7 @@ class VideoRenderer(ctx: Context) {
     }
 
     fun selectDecoders(w: Int, h: Int, fps: Int, h265: Boolean?): Boolean = synchronized(lock) {
-        avcDecoder = selector.avc()
+        avcDecoder = if (softwareOnly) selector.software(DecoderSelector.AVC, w, h) else selector.avc()
         hevcDecoder = if (h265 != false) selector.hevc(avcDecoder, w, h, fps, force = h265 == true) else null
         maxFps = fps
         Log.i(TAG, "decoders: avc=${avcDecoder?.name} hevc=${hevcDecoder?.name}")
@@ -94,7 +97,7 @@ class VideoRenderer(ctx: Context) {
 
     private fun _resetStats() {
         fps = 0; bitrateBps = 0; frameCount = 0; codecName = ""
-        droppedFrames = 0; framePacingJitterUs = 0
+        droppedFrames = 0; framePacingJitterUs = 0; shownFrames = 0
         _framesThisSec = 0; _bytesThisSec = 0
     }
 
@@ -281,6 +284,7 @@ class VideoRenderer(ctx: Context) {
                 val dueNs = pacer.due(info.presentationTimeUs * 1000L, System.nanoTime())
                 onPaced?.invoke(dueNs)
                 c.releaseOutputBuffer(idx, dueNs)
+                shownFrames++
             }
         } catch (e: Exception) {
             if (codec === c) { Log.w(TAG, "decoder output", e); broken = true }

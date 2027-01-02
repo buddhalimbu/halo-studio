@@ -6,7 +6,7 @@ def smooth():
     if not apk: return ["no smoothness test"]
     print(adb("install", "-g", "-t", apk[0])); adb("logcat", "-c")
     r = adb("shell", "am instrument -w app.halostudio.airplay.test/androidx.test.runner.AndroidJUnitRunner"); print(r[-600:])
-    log = adb("logcat", "-d", "-s", "SMOOTH:*", "VideoRenderer:*", "Compositor:*", "AndroidRuntime:*"); print("\n".join(l for l in log.splitlines() if "\tat " not in l)[-14000:])
+    log = adb("logcat", "-d", "-s", "SMOOTH:*", "VideoRenderer:*", "Compositor:*", "Mp4Recorder:*", "AndroidRuntime:*"); print("\n".join(l for l in log.splitlines() if "\tat " not in l)[-14000:])
     bad = [] if "OK (" in r else ["the smoothness test failed"]
     adb("root"); adb("wait-for-device"); adb("pull", "/data/data/app.halostudio.airplay.test/files/smooth.mp4", "out/smooth.mp4")
     print(subprocess.run("ls -la out; ffprobe -hide_banner out/smooth.mp4", shell=True, capture_output=True, text=True))
