@@ -54,6 +54,11 @@ interface FrameSink {
     fun setContentSize(width: Int, height: Int, bufferWidth: Int = width, bufferHeight: Int = height)
     /** A 4:3 camera picture of which layouts use the 16:9 middle; only a full facecam shows more. */
     fun setWide(wide: Boolean) {}
+    /**
+     * The next picture handed to [surface] is to be shown at [dueNs] (System.nanoTime), and carries that
+     * as its timestamp. Sources that never call this have each picture shown as soon as it is there.
+     */
+    fun paced(dueNs: Long) {}
     /** Frames that reached the compositor in the last second. */
     val fps: Float
     /** Stops drawing the last frame (source disconnected). */

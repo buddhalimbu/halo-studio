@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import app.halostudio.core.FitMode
+import app.halostudio.core.FramePicker
 import app.halostudio.core.FrameSink
 import app.halostudio.core.NRect
 import app.halostudio.core.Layer
@@ -35,6 +36,7 @@ import app.halostudio.core.FrameStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.FutureTask
@@ -266,7 +268,7 @@ class Compositor {
         // latch the newest frame of every live source once per tick
         // (even with no output attached, so producers such as MediaCodec never stall)
         egl.makeCurrent()
-        sinks.values.forEach { it.latch() }
+        sinks.values.forEach { it.latch(ptsNs) }
         updateRings()
         val own = scene ?: return
         val f = format
@@ -275,7 +277,7 @@ class Compositor {
         if (encoderSurface != EGL14.EGL_NO_SURFACE) {
             egl.makeCurrent(encoderSurface)
             GLES30.glViewport(0, 0, f.width, f.height)
-            drawScene(s, f.width, f.height)
+            drawScene(s, f.width, f.height, intArrayOf(0, 0, f.width, f.height))
             egl.setPresentationTime(encoderSurface, ptsNs)
             egl.swap(encoderSurface)
         }
@@ -290,9 +292,32 @@ class Compositor {
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             val vp = Geometry.fitViewport(f.width, f.height, previewW, previewH)
             GLES30.glViewport(vp[0], vp[1], vp[2], vp[3])
-            drawScene(s, f.width, f.height)
+            drawScene(s, f.width, f.height, vp)
             egl.swap(previewSurface)
         }
+    }
+
+    private var view = IntArray(4)   // where the canvas is being drawn: x, y, width, height from the bottom left
+
+    /**
+     * Draws only the part of [box] that [pic] leaves free, as up to four strips. The blur there is by far the
+     * dearest thing on the canvas, and behind the picture nobody sees it. [over] = how far it reaches under the picture.
+     */
+    private fun around(box: DrawPlan, pic: DrawPlan, over: Float, w: Int, h: Int, draw: () -> Unit) {
+        val kx = view[2] / w.toFloat(); val ky = view[3] / h.toFloat()
+        val l = max(0f, box.x0); val t = max(0f, box.y0); val r = min(w.toFloat(), box.x1); val b = min(h.toFloat(), box.y1)
+        val il = min(pic.x0 + over, r); val ir = max(pic.x1 - over, l); val top = min(pic.y0 + over, b); val bottom = max(pic.y1 - over, t)
+        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+        for (k in 0..3) {
+            val x0 = if (k == 1) max(ir, il) else l; val x1 = if (k == 0) il else r
+            val y0 = if (k == 3) max(bottom, top) else if (k == 2) t else top; val y1 = if (k == 2) top else if (k == 3) b else bottom
+            val sx0 = kotlin.math.floor(view[0] + (if (k >= 2) l else x0) * kx).toInt(); val sx1 = kotlin.math.ceil(view[0] + (if (k >= 2) r else x1) * kx).toInt()
+            val sy0 = kotlin.math.floor(view[1] + view[3] - y1 * ky).toInt(); val sy1 = kotlin.math.ceil(view[1] + view[3] - y0 * ky).toInt()
+            if (sx1 <= sx0 || sy1 <= sy0 || (if (k >= 2) y1 - y0 else x1 - x0) < 0.5f) continue
+            GLES30.glScissor(sx0, sy0, sx1 - sx0, sy1 - sy0)
+            draw()
+        }
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
     /** The user's scene, or the same one with a big facecam. */
@@ -313,11 +338,11 @@ class Compositor {
         return FullFace.bar(v.scene, show.bar(now).also { bar = it })
     }
 
-    private fun drawScene(s: Scene, w: Int, h: Int) {
+    private fun drawScene(s: Scene, w: Int, h: Int, vp: IntArray) {
+        view = vp
         val bg = s.background
         GLES30.glClearColor(((bg shr 16) and 0xFF) / 255f, ((bg shr 8) and 0xFF) / 255f, (bg and 0xFF) / 255f, 1f)
         // clear only the viewport area (scissor) so preview letterbox bars stay dark grey
-        val vp = IntArray(4); GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, vp, 0)
         GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
         GLES30.glScissor(vp[0], vp[1], vp[2], vp[3])
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
@@ -344,7 +369,7 @@ class Compositor {
                         // facecam hidden or camera off: show the chosen photo in the same box and shape
                         val photo = images[SourceIds.FACECAM_PHOTO] ?: continue
                         val asPhoto = layer.copy(crop = NRect.FULL, zoom = 1f, panX = 0f, panY = 0f, rotation = 0,
-                            mirror = false, filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false)
+                            mirror = false, autoTrim = false)
                         drawPicture(asPhoto, bitmapProgram, photo.texture, identity, photo.width, photo.height, w, h, scale, null)
                         drawLook(asPhoto, photo.width, photo.height, w, h, scale)
                     }
@@ -353,12 +378,12 @@ class Compositor {
                     if (!layer.visible) continue
                     val moving = if (layer.sourceId == SourceIds.BANNER) sinks[SourceIds.BANNER_MOVING] else null
                     if (moving != null && moving.hasFrame) {
-                        drawPicture(layer.copy(filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false),
+                        drawPicture(layer.copy(autoTrim = false),
                             oesProgram, moving.texture, moving.matrix, moving.contentW, moving.contentH, w, h, scale, null)
                         continue
                     }
                     val img = images[layer.sourceId] ?: continue
-                    drawPicture(layer.copy(filter = app.halostudio.core.VideoFilter.NONE, autoTrim = false),
+                    drawPicture(layer.copy(autoTrim = false),
                         bitmapProgram, img.texture, identity, img.width, img.height, w, h, scale, null)
                 }
                 LayerKind.TEXT -> {
@@ -392,14 +417,12 @@ class Compositor {
         val prog = program ?: return
         var l = layer
         if (trim != null && l.autoTrim && l.rotation == 0) l = l.copy(crop = within(trim, l.crop))
-        val wide = l.sourceId == SourceIds.FACECAM && sinks[SourceIds.FACECAM]?.wide == true
-        val step = if (wide) 1f / 830f else 1f / max(1, min(srcW, srcH)).toFloat()   // skin smoothing as strong as with a 720p picture
         val border = l.borderWidth * scale
         val cut = cloth?.takeIf { live && it.on && l.sourceId == SourceIds.FACECAM }
         if (cut != null) {
             // nothing of the box is left to see: no corners, no border and no blurred bars
             val plan = Geometry.plan(l, srcW, srcH, w, h)
-            prog.draw(texture, matrix, plan, l.rotation, w, h, 0f, 0f, 0, l.opacity, l.filter, step = step, flipY = flipY ?: program === oesProgram,
+            prog.draw(texture, matrix, plan, l.rotation, w, h, 0f, 0f, 0, l.opacity, flipY = flipY ?: program === oesProgram,
                 cloth = cut, linePx = (min(plan.width, plan.height) * 0.014f).coerceIn(4f * scale, 14f * scale))
             return
         }
@@ -407,26 +430,30 @@ class Compositor {
         if (soft > 0f && l.id in softIds) {
             val plan = Geometry.plan(if (l.fit == FitMode.FIT && l.blurBars) l.copy(fit = FitMode.FILL) else l, srcW, srcH, w, h)
             if (soft < 1f) prog.draw(texture, matrix, Geometry.plan(l, srcW, srcH, w, h), l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
-                l.filter, step = step, flipY = flipY ?: program === oesProgram)
+                flipY = flipY ?: program === oesProgram)
             prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), 0f, 0, l.opacity * soft,
-                l.filter, blur = 0.045f, dim = 0.45f, step = step, flipY = flipY ?: program === oesProgram)
+                blur = 0.045f, dim = 0.45f, flipY = flipY ?: program === oesProgram)
             return
         }
         if (l.fit == FitMode.FIT && l.blurBars && srcW > 0 && srcH > 0) {
             val box = Geometry.plan(l.copy(fit = FitMode.FILL), srcW, srcH, w, h)
             val pic = Geometry.plan(l, srcW, srcH, w, h)
             if (pic.width < box.width - 1f || pic.height < box.height - 1f) {
-                prog.draw(texture, matrix, box, l.rotation, w, h, radius(l, box, scale), border, l.borderColor, l.opacity,
-                    l.filter, blur = 0.06f, dim = 0.4f, step = step, flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
                 val inner = if (l.shape == Shape.RECTANGLE) 0f else min(radius(l, box, scale), min(pic.width, pic.height) / 2f)
-                prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity, l.filter, step = step,
+                val bars = {
+                    prog.draw(texture, matrix, box, l.rotation, w, h, radius(l, box, scale), border, l.borderColor, l.opacity,
+                        blur = 0.06f, dim = 0.4f, flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
+                }
+                // a live picture hides what is behind it; a still one may be see-through
+                if (live && l.opacity >= 1f && wipe == 0f && fold == 0f) around(box, pic, inner + 1f, w, h, bars) else bars()
+                prog.draw(texture, matrix, pic, l.rotation, w, h, inner, 0f, 0, l.opacity,
                     flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
                 return
             }
         }
         val plan = Geometry.plan(l, srcW, srcH, w, h)
         prog.draw(texture, matrix, plan, l.rotation, w, h, radius(l, plan, scale), border, l.borderColor, l.opacity,
-            l.filter, step = step, flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
+            flipY = flipY ?: program === oesProgram, wipe = wipe, fold = fold, foldTop = foldTop)
     }
 
     /** [inner] is a crop inside the picture; [outer] the part of the picture that is not black bars. */
@@ -799,20 +826,49 @@ class Compositor {
             if (bufferWidth > 0 && bufferHeight > 0) st.setDefaultBufferSize(bufferWidth, bufferHeight)
         }
 
-        /** Consumes queued buffers so the texture shows the newest one. */
-        fun latch() {
+        /** When the pictures that are on their way are to be shown, oldest first; only from sources that say so. */
+        private val dues = ConcurrentLinkedQueue<Long>()
+        private val picker = FramePicker()
+        private var shownDue = 0L
+        override fun paced(dueNs: Long) { dues.add(dueNs) }
+
+        /** Takes the pictures that belong to the frame drawn for [tickNs], so the texture shows the right one. */
+        fun latch(tickNs: Long) {
+            if (pending > 0 && dues.isNotEmpty()) return latchPaced(tickNs)
+            if (shownDue != 0L && pending == 0) { picker.shown(shownDue, tickNs); return }
             var n = pending.coerceAtMost(4)
             pending = 0
-            while (n-- > 0) {
-                try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return }
-                st.getTransformMatrix(matrix)
-                frameId++
-                hasFrame = true
+            while (n-- > 0) if (!take()) return
+            shownDue = 0L
+        }
+
+        private fun take(): Boolean {
+            try { st.updateTexImage() } catch (e: Exception) { Log.w(TAG, "updateTexImage", e); return false }
+            st.getTransformMatrix(matrix)
+            frameId++
+            hasFrame = true
+            return true
+        }
+
+        private fun latchPaced(tickNs: Long) {
+            while (pending > 0) {
+                val due = dues.peek() ?: break
+                // never leave so many waiting that the decoder has nothing left to draw into
+                if (pending < 4 && !picker.ready(due, tickNs)) break
+                pending--
+                if (!take()) { dues.poll(); return }
+                // the picture says itself when it was due; if one got lost on the way, its time goes too
+                val own = st.timestamp
+                if (dues.any { it == own }) while (dues.peek() != own) dues.poll()
+                shownDue = dues.poll() ?: due
+                picker.taken(shownDue)
             }
+            while (dues.size > 64) dues.poll()
+            if (shownDue != 0L) picker.shown(shownDue, tickNs)
         }
 
         // keeps the last known size: Fit and Fill then never fall back to stretching while a source reconnects
-        override fun clearFrame() { hasFrame = false; trim = null; seen = null }
+        override fun clearFrame() { hasFrame = false; trim = null; seen = null; dues.clear(); shownDue = 0L }
 
         fun rollFps(now: Long) {
             fps = arrived * 1000f / (now - windowStart).coerceAtLeast(1)

@@ -14,6 +14,7 @@ android {
     defaultConfig {
         // AirPlay needs Android 8.0 (the app merges it with overrideLibrary and turns it off below that)
         minSdk = maxOf(26, (findProperty("halo.minSdk") as String?)?.toInt() ?: 26)
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=c++_shared"
@@ -63,4 +64,9 @@ tasks.configureEach {
 dependencies {
     api(project(":core"))
     implementation(libs.oboe)
+    androidTestImplementation(project(":compositor"))
+    androidTestImplementation(project(":streaming"))
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation(libs.kotlinx.coroutines)
 }

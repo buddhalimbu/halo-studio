@@ -36,15 +36,15 @@ class AirPlaySource(private val receiver: AirPlayReceiver) : VideoSource {
 
     init {
         receiver.onVideoSize = { w, h ->
-            // buffers and the upright picture are the same size here; then re-attach so the blit viewport follows
+            // buffers and the upright picture are the same size here
             sink?.setContentSize(w, h)
-            receiver.refreshOutputSurface()
         }
     }
 
     override fun bind(sink: FrameSink) {
         this.sink = sink
         receiver.state.value.takeIf { it.width > 0 }?.let { sink.setContentSize(it.width, it.height) }
+        receiver.onPaced = sink::paced
         receiver.setOutputSurface(sink.surface)
         receiver.start()
         main.removeCallbacks(ticker); main.post(ticker)

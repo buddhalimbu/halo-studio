@@ -62,7 +62,10 @@ class VideoEncoder(
         inputSurface = codec.createInputSurface()
         codec.start()
         running = true
-        thread = Thread({ drain(codec, sink) { running } }, "VideoEncoder").also { it.start() }
+        thread = Thread({
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY)
+            drain(codec, sink) { running }
+        }, "VideoEncoder").also { it.start() }
     }
 
     /** Live bitrate change, used when the connection is congested. */

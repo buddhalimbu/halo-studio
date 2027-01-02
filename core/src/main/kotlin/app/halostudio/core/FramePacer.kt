@@ -1,0 +1,77 @@
+package app.halostudio.core
+
+/**
+ * Turns the sender's own picture times into times on this phone's clock. Pictures that arrive in
+ * Wi-Fi bursts then still come out evenly. The waiting time is as short as the Wi-Fi allows: it
+ * grows when pictures come late and shrinks slowly when they all come early.
+ */
+class FramePacer {
+    private var offset = NONE
+    private var windowStart = 0L
+    private var least = Long.MAX_VALUE
+    private var most = Long.MIN_VALUE
+
+    /** How long the quickest pictures wait at the moment, for the log. */
+    var waitNs = 0L; private set
+
+    fun reset() { offset = NONE }
+
+    /** When the picture with sender time [ptsNs], decoded at [nowNs], is to be shown. */
+    fun due(ptsNs: Long, nowNs: Long): Long {
+        if (offset == NONE) return restart(ptsNs, nowNs)
+        val early = ptsNs + offset - nowNs            // time left until it is due; negative = already late
+        if (early < -250_000_000L || early > 400_000_000L) return restart(ptsNs, nowNs)
+        most = maxOf(most, early)
+        if (early < 0) offset += minOf(-early, 8_000_000L, (MAX_WAIT - most).coerceAtLeast(0L))
+        least = minOf(least, ptsNs + offset - nowNs)
+        if (nowNs - windowStart > 2_000_000_000L) {
+            if (least > SPARE) offset -= minOf((least - SPARE) / 4, 2_000_000L)
+            waitNs = most
+            least = Long.MAX_VALUE; most = Long.MIN_VALUE; windowStart = nowNs
+        }
+        return ptsNs + offset
+    }
+
+    private fun restart(ptsNs: Long, nowNs: Long): Long {
+        offset = nowNs - ptsNs + FIRST_WAIT
+        least = Long.MAX_VALUE; most = FIRST_WAIT; windowStart = nowNs
+        return ptsNs + offset
+    }
+
+    private companion object {
+        const val NONE = Long.MIN_VALUE
+        const val FIRST_WAIT = 30_000_000L
+        /** More would need more pictures in the decoder's hands than some phones have. */
+        const val MAX_WAIT = 50_000_000L
+        const val SPARE = 5_000_000L
+    }
+}
+
+/**
+ * Chooses, for every picture the studio draws, which of the sender's pictures belongs to it.
+ * Two clocks never run exactly alike, so without care a picture is now and then shown twice and the
+ * next one left out. This keeps the studio's moment in the middle between two pictures.
+ */
+class FramePicker {
+    private var shift = 0L
+    private var period = 16_666_667L
+    private var last = 0L
+
+    /** True when the picture that is due at [dueNs] belongs to the frame drawn for [tickNs], or to an earlier one. */
+    fun ready(dueNs: Long, tickNs: Long) = dueNs <= tickNs + shift || dueNs > tickNs + 300_000_000L
+
+    /** The picture that is due at [dueNs] was taken, also when a later one follows at once. */
+    fun taken(dueNs: Long) {
+        val step = dueNs - last
+        if (step in 5_000_000L..60_000_000L) period += (step - period) / 16
+        last = dueNs
+    }
+
+    /** [dueNs] is the newest picture on show at [tickNs]. */
+    fun shown(dueNs: Long, tickNs: Long) {
+        val age = tickNs + shift - dueNs
+        if (age < -period || age > period * 2) return   // nothing new comes at the moment
+        shift -= ((age - period / 2) / 32).coerceIn(-100_000L, 100_000L)
+        if (shift > period / 2) shift -= period else if (shift < -period / 2) shift += period
+    }
+}

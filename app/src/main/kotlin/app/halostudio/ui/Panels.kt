@@ -52,7 +52,6 @@ import app.halostudio.core.Presets
 import app.halostudio.core.Resolution
 import app.halostudio.core.Shape
 import app.halostudio.core.SourceIds
-import app.halostudio.core.VideoFilter
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -283,7 +282,6 @@ private fun LayerControls(l: Layer, studio: Studio, onRemoved: () -> Unit) {
         if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) {
             FrameControls(l, studio, { shape -> set { it.copy(shape = shape) } }, { box -> set { it.copy(box = box) } }) { f -> set { it.copy(frame = f) } }
         }
-        if (l.kind == LayerKind.VIDEO && l.sourceId == SourceIds.FACECAM) FilterControls(l) { f -> set { it.copy(filter = f) } }
         if (l.kind == LayerKind.VIDEO || l.kind == LayerKind.IMAGE) {
             SliderRow("Zoom", l.zoom, 1f..8f) { v -> set { it.copy(zoom = v) } }
             SliderRow("Move picture left/right", l.panX, -1f..1f) { v -> set { it.copy(panX = v) } }
@@ -410,20 +408,6 @@ private fun ColourRow(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 private val frameColors = listOf("Cyan" to 0xFF25D9FF.toInt()) + borderColors
-
-@Composable
-private fun FilterControls(l: Layer, onChange: (VideoFilter) -> Unit) {
-    val f = l.filter
-    Label("Facecam filters")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        VideoFilter.presets.forEach { (name, p) -> FilterChip(f == p, { onChange(p) }, label = { Text(name) }) }
-    }
-    SliderRow("Smooth skin", f.smooth, 0f..1f) { onChange(f.copy(smooth = it)) }
-    SliderRow("Brightness", f.brightness, -1f..1f) { onChange(f.copy(brightness = it)) }
-    SliderRow("Contrast", f.contrast, -1f..1f) { onChange(f.copy(contrast = it)) }
-    SliderRow("Colour", f.saturation, -1f..1f) { onChange(f.copy(saturation = it)) }
-    SliderRow("Warmth", f.warmth, -1f..1f) { onChange(f.copy(warmth = it)) }
-}
 
 @Composable
 private fun TextDialog(onDone: (String) -> Unit, onCancel: () -> Unit) {

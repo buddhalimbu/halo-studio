@@ -6,17 +6,23 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.util.Log
 import android.view.Surface
+import app.halostudio.core.FramePacer
 import io.github.jqssun.airplay.renderer.DecoderSelector.Companion.videoCaps
 
 class VideoRenderer(ctx: Context) {
 
     private val lock = Object()
-    private val pipeline = VideoPipeline()
     val selector = DecoderSelector(ctx)
     private var avcDecoder: MediaCodecInfo? = null
     private var hevcDecoder: MediaCodecInfo? = null
     private var maxFps = 0
-    private var codec: MediaCodec? = null
+    @Volatile private var codec: MediaCodec? = null
+    private var drainer: Thread? = null
+    /** The decoder stopped working on its own thread; the next picture starts it again. */
+    @Volatile private var broken = false
+    private val pacer = FramePacer()
+    /** Told when a picture is to be shown, just before it is handed over. */
+    @Volatile var onPaced: ((Long) -> Unit)? = null
     private var displaySurface: Surface? = null
     private var currentH265 = false
     private var videoWidth = 0
@@ -32,8 +38,8 @@ class VideoRenderer(ctx: Context) {
     @Volatile var framePacingJitterUs = 0L; private set
 
     var enforceSdr = true
-    var keyAllowFrameDrop = true
-    var scheduledOutputBufferRelease = true
+    /** The studio picks the pictures itself, so the decoder must hand over every one. */
+    var keyAllowFrameDrop = false
     var benchmarkLog = false
     var benchmarkLogCallback: ((String) -> Unit)? = null
     private var _framesThisSec = 0
@@ -43,28 +49,25 @@ class VideoRenderer(ctx: Context) {
     private var _frameIntervalIdx = 0
     private var _frameIntervalCount = 0
     private var _lastOutputFrameNs = 0L
-    // anchors that map decoder PTS (us) to System.nanoTime() for scheduled rendering
-    private var _ptsBaseUs = Long.MIN_VALUE
-    private var _wallBaseNs = 0L
 
     fun setResolution(w: Int, h: Int) = synchronized(lock) {
         if (w == videoWidth && h == videoHeight) return@synchronized
         videoWidth = w
         videoHeight = h
-        pipeline.setVideoSize(w, h)
         stopCodec()
     }
 
-    // doesn't restart codec; decoder renders into pipeline's own persistent surface
+    // Sajilo Live: the decoder draws straight into the studio's texture, without a copy in between
     fun setSurface(surface: Surface) = synchronized(lock) {
+        if (displaySurface === surface) return@synchronized
         displaySurface = surface
-        pipeline.setDisplaySurface(surface)
+        codec?.let { c -> try { c.setOutputSurface(surface) } catch (e: Exception) { Log.w(TAG, "new surface", e); stopCodec() } }
     }
 
     fun clearSurface(surface: Surface) = synchronized(lock) {
         if (displaySurface !== surface) return@synchronized
+        stopCodec()
         displaySurface = null
-        pipeline.setDisplaySurface(null)
     }
 
     fun selectDecoders(w: Int, h: Int, fps: Int, h265: Boolean?): Boolean = synchronized(lock) {
@@ -84,7 +87,7 @@ class VideoRenderer(ctx: Context) {
             }
             .reduceOrNull { (w1, h1), (w2, h2) -> minOf(w1, w2) to minOf(h1, h2) } ?: (1920 to 1080)
 
-    // codec per mirror session; pipeline persists across sessions
+    // codec per mirror session
     fun startSession() = synchronized(lock) { _resetStats() }
 
     fun stopSession() = synchronized(lock) { stopCodec() }
@@ -125,6 +128,7 @@ class VideoRenderer(ctx: Context) {
             _updateStats(data.size)
             if (videoWidth == 0 || videoHeight == 0) return
 
+            if (broken) { Log.w(TAG, "decoder stopped, resetting"); stopCodec() }
             if (codec == null || isH265 != currentH265) {
                 // a stale reference frame decodes to corruption, so wait for a keyframe to (re)start
                 if (!_isKeyframe(data, isH265)) {
@@ -137,7 +141,6 @@ class VideoRenderer(ctx: Context) {
             try {
                 if (codec == null) startCodec(isH265)
                 _feedToCodec(data, ntpTimeNs)
-                drainOutput()
             } catch (e: Exception) {
                 Log.w(TAG, "Codec error, resetting", e)
                 stopCodec()
@@ -159,7 +162,7 @@ class VideoRenderer(ctx: Context) {
                 firstFrameQueued = true
                 return
             }
-            drainOutput()
+            if (broken) return
         }
         droppedFrames++
         Log.w(TAG, "Decoder input queue full; dropping frame. drops=$droppedFrames")
@@ -186,9 +189,7 @@ class VideoRenderer(ctx: Context) {
     }
 
     private fun startCodec(h265: Boolean) {
-        pipeline.start()
-        pipeline.setVideoSize(videoWidth, videoHeight)
-        val s = pipeline.inputSurface ?: return
+        val s = displaySurface ?: return
         currentH265 = h265
         val mime = if (h265) DecoderSelector.HEVC else DecoderSelector.AVC
         val info = (if (h265) hevcDecoder else avcDecoder) ?: error("no decoder selected for $mime")
@@ -246,7 +247,9 @@ class VideoRenderer(ctx: Context) {
             try { c.release() } catch (_: Exception) {}
             throw e
         }
+        pacer.reset(); broken = false
         codec = c
+        drainer = Thread({ drainOutput(c) }, "AirPlayDecoder").also { it.start() }
         codecName = (if (h265) "H.265" else "H.264") + " (${c.name})"
     }
 
@@ -254,47 +257,38 @@ class VideoRenderer(ctx: Context) {
         _frameIntervalIdx = 0
         _frameIntervalCount = 0
         _lastOutputFrameNs = 0L
-        _ptsBaseUs = Long.MIN_VALUE
-        _wallBaseNs = 0L
-        codec?.let {
-            try {
-                it.stop()
-                it.release()
-            } catch (_: Exception) {}
-        }
-        codec = null
+        val c = codec ?: return
+        codec = null                 // ends the drain thread
+        broken = false
+        val t = drainer; drainer = null
+        if (t != null && t !== Thread.currentThread()) runCatching { t.join(500) }
+        runCatching { c.stop() }
+        runCatching { c.release() }
     }
 
-    private fun drainOutput() {
-        val c = codec ?: return
+    /**
+     * Hands every picture over the moment it is decoded, with the time it is to be shown. (It used to
+     * happen when the next picture came in, so each one waited for the one after it.)
+     */
+    private fun drainOutput(c: MediaCodec) {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
         val info = MediaCodec.BufferInfo()
-        while (true) {
-            val idx = c.dequeueOutputBuffer(info, 0)
-            if (idx < 0) break
-            _recordOutputFrameTime()
-            if (scheduledOutputBufferRelease) {
-                // schedule frame at VSYNC matching its NTP presentation time
-                // Sajilo Live: frames are shown at the iPhone's own timing plus a short steadying
-                // delay, so frames that arrive in Wi-Fi bursts still come out evenly spaced.
-                // If the network falls further behind (or the clock jumps), the timing restarts.
-                val ptsUs = info.presentationTimeUs
-                val nowNs = System.nanoTime()
-                var dueNs = if (_ptsBaseUs == Long.MIN_VALUE) Long.MIN_VALUE else _wallBaseNs + (ptsUs - _ptsBaseUs) * 1000L
-                if (_ptsBaseUs == Long.MIN_VALUE || dueNs < nowNs - STEADY_RESYNC_NS || dueNs > nowNs + 500_000_000L) {
-                    _ptsBaseUs = ptsUs
-                    _wallBaseNs = nowNs + STEADY_DELAY_NS
-                    dueNs = _wallBaseNs
-                }
+        try {
+            while (codec === c) {
+                val idx = c.dequeueOutputBuffer(info, 20_000)
+                if (idx < 0) continue
+                _recordOutputFrameTime()
+                val dueNs = pacer.due(info.presentationTimeUs * 1000L, System.nanoTime())
+                onPaced?.invoke(dueNs)
                 c.releaseOutputBuffer(idx, dueNs)
-            } else {
-                c.releaseOutputBuffer(idx, true)
             }
+        } catch (e: Exception) {
+            if (codec === c) { Log.w(TAG, "decoder output", e); broken = true }
         }
     }
 
     fun release() = synchronized(lock) {
         stopCodec()
-        pipeline.release()
         _resetStats()
     }
 
@@ -325,11 +319,6 @@ class VideoRenderer(ctx: Context) {
     }
 
     companion object {
-        /** How long decoded iPhone frames wait so Wi-Fi bursts even out (keep small: it adds delay). */
-        private const val STEADY_DELAY_NS = 50_000_000L
-        /** A frame this late means the network slowed down for good: start the timing again. */
-        private const val STEADY_RESYNC_NS = 120_000_000L
-
         private const val TAG = "VideoRenderer"
         private const val BENCH_TAG = "BENCHMARK"
         private const val FEED_WAIT_US = 20_000L

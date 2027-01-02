@@ -104,11 +104,10 @@ class AirPlayReceiver(
         if (surface != null) video.setSurface(surface) else if (old != null) video.clearSurface(old)
     }
 
-    /** Re-attaches the output so the blit picks up a new buffer size. */
-    fun refreshOutputSurface() {
-        val s = outputSurface ?: return
-        video.clearSurface(s); video.setSurface(s)
-    }
+    /** Called on the decoder's thread with the moment the next picture is to be shown. */
+    var onPaced: ((Long) -> Unit)?
+        get() = video.onPaced
+        set(v) { video.onPaced = v }
 
     /** Mixer side: interleaved stereo 44.1 kHz. Returns frames of real audio. */
     fun readAudio(dst: ShortArray, frames: Int): Int = handleLock.read {
@@ -227,8 +226,16 @@ class AirPlayReceiver(
 
     // ------------------------------------------------------------------ native callbacks
 
-    override fun onVideoData(data: ByteArray, ntpTimeNs: Long, isH265: Boolean) =
+    private var fastThread: Thread? = null
+
+    override fun onVideoData(data: ByteArray, ntpTimeNs: Long, isH265: Boolean) {
+        // the thread that takes the picture off the Wi-Fi must not wait behind background work
+        if (fastThread !== Thread.currentThread()) {
+            fastThread = Thread.currentThread()
+            runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) }
+        }
         video.feedFrame(data, ntpTimeNs, isH265)
+    }
 
     override fun onVideoSize(srcW: Float, srcH: Float, w: Float, h: Float) {
         val vw = w.toInt(); val vh = h.toInt()
