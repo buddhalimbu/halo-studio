@@ -38,7 +38,7 @@ class SmoothTest {
         l
     }
 
-    private fun scene() = Scene("t", "t", Orientation.LANDSCAPE, listOf(Layer("g", "g", LayerKind.VIDEO, SourceIds.GAME, NRect.FULL, fit = FitMode.FIT)))
+    private fun scene(bars: Boolean) = Scene("t", "t", Orientation.LANDSCAPE, listOf(Layer("g", "g", LayerKind.VIDEO, SourceIds.GAME, NRect.FULL, fit = FitMode.FIT, blurBars = bars)))
 
     private fun play(src: Int, c: Compositor, late: (Int, Random) -> Double) {
         val sink = c.sinkFor(SourceIds.GAME)
@@ -50,6 +50,7 @@ class SmoothTest {
         v.startSession()
         val rnd = Random(3); val t0 = System.nanoTime() + 100_000_000L; var before = 0L
         clip(src).forEachIndexed { i, d ->
+            if (i % (src * 2) == src) Log.i("SMOOTH", "  at $i: arriving %.1f, drawn %s, decoder out %d".format(sink.fps, c.stats.value, v.frameCount))
             val at = maxOf(before, t0 + (i * 1e9 / src + late(i, rnd) * 1e6).toLong()); before = at
             while (true) { val w = at - System.nanoTime(); if (w <= 0) break; Thread.sleep(w / 1_000_000, (w % 1_000_000).toInt()) }
             v.feedFrame(d, 5_000_000_000L + (i * 1e9 / src).toLong(), false)
@@ -76,7 +77,7 @@ class SmoothTest {
             i.close()
         }, Handler(t.looper))
         val c = Compositor()
-        c.setFormat(OutputFormat(Orientation.LANDSCAPE, Resolution.HD_720, out)); c.scene = scene()
+        c.setFormat(OutputFormat(Orientation.LANDSCAPE, Resolution.HD_720, out)); c.scene = scene(false)
         c.setEncoderSurface(r.surface); c.start()
         play(src, c, late)
         val stats = c.stats.value
@@ -85,6 +86,7 @@ class SmoothTest {
         val step = (src / out).coerceAtLeast(1)
         val steps = l.zipWithNext { a, b -> b.second - a.second }
         val bad = steps.count { it != step } * 100.0 / steps.size.coerceAtLeast(1)
+        Log.i("SMOOTH", "all ${seen.size}: " + seen.toList().drop(seen.size / 2).take(60).joinToString(" ") { "${it.second}" })
         Log.i("SMOOTH", "%-7s %d -> %d: %d frames, uneven %.1f%%, steps %s, drawing %.1f fps, skipped %d".format(name, src, out, l.size, bad,
             steps.groupingBy { it }.eachCount().toSortedMap(), stats.renderFps, stats.droppedFrames))
         return bad
@@ -99,7 +101,7 @@ class SmoothTest {
     @Test fun recordsToAFile() {
         val f = File(ins.targetContext.filesDir, "smooth.mp4")
         val c = Compositor(); val e = BroadcastEngine()
-        c.setFormat(OutputFormat(Orientation.LANDSCAPE, Resolution.HD_720, 30)); c.scene = scene()
+        c.setFormat(OutputFormat(Orientation.LANDSCAPE, Resolution.HD_720, 30)); c.scene = scene(true)
         val s = e.start(BroadcastEngine.Settings(1280, 720, 30), emptyList(), null, f.absolutePath)
         c.setEncoderSurface(s); c.start()
         val pcm = ShortArray(882); var on = true
